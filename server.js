@@ -283,8 +283,9 @@ app.post('/login', async (req, res) => {
     }
 });
 
-// ─── API Login សម្រាប់ Flutter Mobile App (ប្រើ bcrypt & avatar_url ដូច Web) ───
-// ─── API Login សម្រាប់ Flutter Mobile App (ប្រើ bcrypt & avatar_url + ពិនិត្យសិទ្ធិ is_active) ───
+// ============================================================================
+// ២. MOBILE LOGIN API (ពិនិត្យ Password, is_active និងបញ្ជូន Permissions)
+// ============================================================================
 app.post('/api/mobile/login', async (req, res) => {
     try {
         const identifier = (req.body.identifier || req.body.username || req.body.email || '').trim();
@@ -340,11 +341,8 @@ app.post('/api/mobile/login', async (req, res) => {
         const isAdmin = ['platform_admin', 'school_admin'].includes(role);
 
         const permissions = {
-            // Admin មិនបាច់បញ្ចូលពិន្ទុ និងស្រង់អវត្តមានទេ (false)
             can_enter_scores: ['homeroom_teacher', 'subject_teacher'].includes(role),
             can_enter_attendance: ['homeroom_teacher', 'monitor'].includes(role),
-
-            // សិទ្ធិសម្រាប់ Admin (មើលគ្រូបន្ទុកថ្នាក់, មើលលទ្ធផល, កំណត់សិទ្ធិ និងកាលប្រើប្រាស់)
             can_manage_teachers: isAdmin,
             can_view_all_results: isAdmin || ['homeroom_teacher', 'subject_teacher', 'monitor'].includes(role),
             can_manage_permissions: isAdmin,
@@ -352,7 +350,6 @@ app.post('/api/mobile/login', async (req, res) => {
             can_switch_school: role === 'platform_admin'
         };
 
-        // រក្សាទុកក្នុង session ផង (បើមាន) និងបញ្ជូន token = user.id ទៅ Mobile App
         if (req.session) req.session.user = user;
 
         return res.json({
@@ -468,7 +465,7 @@ app.post('/api/mobile/attendance', verifyMobileNonAdmin, async (req, res) => {
     }
 });
 
-// ─── Middleware ពិនិត្យសិទ្ធិ Admin សម្រាប់ Mobile App ───
+// Middleware ពិនិត្យសិទ្ធិ Admin សម្រាប់ Mobile App
 async function verifyMobileAdmin(req, res, next) {
     try {
         const authHeader = req.headers.authorization || '';
@@ -491,7 +488,7 @@ async function verifyMobileAdmin(req, res, next) {
     }
 }
 
-// ១. API មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ និងថ្នាក់ទទួលបន្ទុក
+// មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ និងថ្នាក់ទទួលបន្ទុក
 app.get('/api/mobile/admin/teachers', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = req.query.school_id || req.adminUser.school_id;
@@ -513,7 +510,7 @@ app.get('/api/mobile/admin/teachers', verifyMobileAdmin, async (req, res) => {
     }
 });
 
-// ២. API មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ ដើម្បីកំណត់សិទ្ធិចូលប្រើ និងតម្លៃ
+// មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ ដើម្បីកំណត់សិទ្ធិចូលប្រើ និងតម្លៃ
 app.get('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = req.query.school_id || req.adminUser.school_id;
@@ -536,7 +533,7 @@ app.get('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res)
     }
 });
 
-// API កែប្រែសិទ្ធិចូលប្រើប្រាស់ និងតម្លៃរបស់គ្រូបន្ទុកថ្នាក់
+// កែប្រែសិទ្ធិចូលប្រើប្រាស់ និងតម្លៃរបស់គ្រូបន្ទុកថ្នាក់
 app.post('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res) => {
     try {
         const { user_id, is_active, subscription_fee, is_paid } = req.body;
@@ -560,8 +557,7 @@ app.post('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res
     }
 });
 
-// ៣. API កំណត់កាលប្រើប្រាស់ (រក្សាទុកក្នុងតារាង app_settings ឬ school_settings)
-// ចំណាំ៖ បើមិនទាន់មានតារាង system_schedules ក្នុង Supabase សូមបង្កើតតាម SQL ខាងក្រោម
+// ទាញការកំណត់កាលប្រើប្រាស់
 app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = Number(req.query.school_id || req.adminUser.school_id || 1);
@@ -587,6 +583,7 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     }
 });
 
+// រក្សាទុកការកំណត់កាលប្រើប្រាស់
 app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = Number(req.body.school_id || req.adminUser.school_id || 1);
@@ -2591,10 +2588,34 @@ app.get('/api/scores', requireAuth, async (req, res) => {
     }
 });
 
-// រក្សាទុកពិន្ទុ និងចំណាត់ថ្នាក់សិស្សតាមថ្នាក់ និងរយៈពេល (គាំទ្រទាំង Web & Mobile + ហាម Admin)
+// ពិនិត្យថាតើ Admin បានបើកឱ្យបញ្ចូលពិន្ទុ/វត្តមាន ឬផុតកំណត់ថ្ងៃឬនៅ
+async function checkSchoolScheduleOpen(schoolId) {
+    if (!schoolId) return { allowed: true };
+    const { data: sch } = await supabase
+        .from('system_schedules')
+        .select('is_open, start_date, end_date, note')
+        .eq('school_id', schoolId)
+        .maybeSingle();
+
+    if (!sch) return { allowed: true };
+    if (sch.is_open === false) {
+        return { allowed: false, message: sch.note || 'Admin បានបិទការបញ្ចូលពិន្ទុ និងវត្តមានបណ្តោះអាសន្ន!' };
+    }
+    const today = new Date().toISOString().split('T')[0];
+    if (sch.start_date && today < sch.start_date) {
+        return { allowed: false, message: `មិនទាន់ដល់ថ្ងៃកំណត់បញ្ចូលទិន្នន័យទេ (ចាប់ផ្តើមថ្ងៃ ${sch.start_date})` };
+    }
+    if (sch.end_date && today > sch.end_date) {
+        return { allowed: false, message: `បានផុតកំណត់ថ្ងៃបញ្ចូលទិន្នន័យហើយ (ផុតកំណត់ថ្ងៃ ${sch.end_date})` };
+    }
+    return { allowed: true };
+}
+
+// ============================================================================
+// ៣. SCORE SAVE API (គាំទ្រ Web & Mobile + ហាម Admin + ពិនិត្យកាលប្រើប្រាស់)
+// ============================================================================
 app.post('/api/scores/save-batch', async (req, res) => {
     try {
-        // ១. ផ្ទៀងផ្ទាត់សិទ្ធិពី Mobile Token ឬ Web Session
         const authHeader = req.headers.authorization || '';
         const tokenUserId = authHeader.replace('Bearer ', '').trim();
         const currentUserId = tokenUserId || req.user?.id || req.session?.user?.id;
@@ -2605,7 +2626,7 @@ app.post('/api/scores/save-batch', async (req, res) => {
 
         const { data: currentUser, error: userErr } = await supabase
             .from('users')
-            .select('id, role, school_id, assigned_class_id')
+            .select('id, role, school_id, assigned_class_id, is_active')
             .eq('id', currentUserId)
             .maybeSingle();
 
@@ -2613,7 +2634,11 @@ app.post('/api/scores/save-batch', async (req, res) => {
             return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
         }
 
-        // ២. ហាម Admin (platform_admin និង school_admin) បញ្ចូលពិន្ទុ
+        if (currentUser.is_active === false) {
+            return res.status(403).json({ error: 'គណនីរបស់អ្នកត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់!' });
+        }
+
+        // ហាម Admin (platform_admin និង school_admin) បញ្ចូលពិន្ទុ
         if (['platform_admin', 'school_admin'].includes(currentUser.role)) {
             return res.status(403).json({
                 error: 'Admin មានសិទ្ធិត្រឹមត្រួតពិនិត្យប៉ុណ្ណោះ មិនអាចបញ្ចូលពិន្ទុបានទេ!'
@@ -2643,15 +2668,20 @@ app.post('/api/scores/save-batch', async (req, res) => {
             return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិរក្សាទុកពិន្ទុនៃសាលាផ្សេងទេ' });
         }
 
+        // ពិនិត្យកាលប្រើប្រាស់ (បើ Admin បិទ ឬផុតកំណត់ថ្ងៃ ហាមមិនឱ្យរក្សាទុកពិន្ទុ)
+        const scheduleCheck = await checkSchoolScheduleOpen(targetSchoolId);
+        if (!scheduleCheck.allowed) {
+            return res.status(403).json({ error: scheduleCheck.message });
+        }
+
         const periodLabel = String(body.period_label || 'ខែវិច្ឆិកា').trim();
         const academicYear = String(body.academic_year || cls.academic_year || '២០២៦-២០២៧').trim();
         const nowIso = new Date().toISOString();
 
-        // ៣. ករណីផ្ញើមកពី Flutter Mobile App (បញ្ចូលតាមមុខវិជ្ជាតែមួយ: body.entries)
+        // ករណីផ្ញើមកពី Flutter Mobile App (បញ្ចូលតាមមុខវិជ្ជាតែមួយ: body.entries)
         if (Array.isArray(body.entries) && body.entries.length > 0 && body.subject_id) {
             const subjectKey = String(body.subject_id);
 
-            // ទាញពិន្ទុចាស់របស់ថ្នាក់នេះសិន ដើម្បីកុំឱ្យបាត់ពិន្ទុមុខវិជ្ជាផ្សេងៗដែលគ្រូដទៃបានបញ្ចូល
             const { data: existingScores } = await supabase
                 .from('student_scores')
                 .select('*')
@@ -2672,10 +2702,8 @@ app.post('/api/scores/save-batch', async (req, res) => {
                     ? JSON.parse(oldRow.scores_by_subject)
                     : { ...(oldRow.scores_by_subject || {}) };
 
-                // បញ្ចូល/កែប្រែតែពិន្ទុមុខវិជ្ជាដែលកំពុងជ្រើសរើស
                 oldBySubject[subjectKey] = Number(item.score) || 0;
 
-                // គណនាពិន្ទុសរុប និងមធ្យមភាគឡើងវិញដោយស្វ័យប្រវត្តិ
                 const values = Object.values(oldBySubject).map(v => Number(v?.total ?? v) || 0);
                 const total = values.reduce((a, b) => a + b, 0);
                 const avg = values.length > 0 ? Number((total / values.length).toFixed(2)) : 0;
@@ -2706,7 +2734,7 @@ app.post('/api/scores/save-batch', async (req, res) => {
             return res.json({ success: true, count: (data || []).length });
         }
 
-        // ៤. ករណីផ្ញើមកពី Web (body.rows ពេញតារាង)
+        // ករណីផ្ញើមកពី Web (body.rows ពេញតារាង)
         const rowsInput = Array.isArray(body.rows) ? body.rows : [];
         if (rowsInput.length === 0) {
             return res.status(400).json({ error: 'មិនមានទិន្នន័យពិន្ទុសិស្សដើម្បីរក្សាទុកទេ' });
@@ -2938,7 +2966,9 @@ app.get('/api/attendance', async (req, res) => {
     }
 });
 
-// ២. រក្សាទុកវត្តមាន (ព្រឹក/រសៀល) និងកំណត់សម្គាល់ចូល Database (គាំទ្រទាំង Web & Mobile)
+// ============================================================================
+// ៤. ATTENDANCE SAVE API (គាំទ្រ Web & Mobile + ហាម Admin + ពិនិត្យកាលប្រើប្រាស់)
+// ============================================================================
 app.post('/api/attendance/save', async (req, res) => {
     try {
         const authHeader = req.headers.authorization || '';
@@ -2951,12 +2981,16 @@ app.post('/api/attendance/save', async (req, res) => {
 
         const { data: user, error: userErr } = await supabase
             .from('users')
-            .select('id, role, school_id, assigned_class_id')
+            .select('id, role, school_id, assigned_class_id, is_active')
             .eq('id', currentUserId)
             .maybeSingle();
 
         if (userErr || !user) {
             return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
+        }
+
+        if (user.is_active === false) {
+            return res.status(403).json({ error: 'គណនីរបស់អ្នកត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់!' });
         }
 
         // ហាម Admin បញ្ចូលពិន្ទុ ឬស្រង់អវត្តមាន
@@ -2969,7 +3003,6 @@ app.post('/api/attendance/save', async (req, res) => {
         const schoolId = Number(req.body.school_id || user.school_id) || null;
         const classId = Number(req.body.class_id || user.assigned_class_id) || null;
 
-        // បើផ្ញើពី Mobile (មាន attendance_date) ទាញយក year និង month ដោយស្វ័យប្រវត្តិ
         const now = new Date();
         const attDate = req.body.attendance_date ? new Date(req.body.attendance_date) : now;
         const year = Number(req.body.year) || attDate.getFullYear();
@@ -2980,7 +3013,12 @@ app.post('/api/attendance/save', async (req, res) => {
             return res.status(400).json({ error: 'ខ្វះព័ត៌មាន school_id, class_id, year ឬ month' });
         }
 
-        // ទាញទិន្នន័យចាស់សិន ដើម្បីកុំឱ្យបាត់ records ឬ remarks ពេលរក្សាទុកមួយផ្នែកណា
+        // ពិនិត្យកាលប្រើប្រាស់ (បើ Admin បិទ ឬផុតកំណត់ថ្ងៃ ហាមមិនឱ្យស្រង់វត្តមាន)
+        const scheduleCheck = await checkSchoolScheduleOpen(schoolId);
+        if (!scheduleCheck.allowed) {
+            return res.status(403).json({ error: scheduleCheck.message });
+        }
+
         const { data: existing } = await supabase
             .from('student_attendance')
             .select('records, remarks')
