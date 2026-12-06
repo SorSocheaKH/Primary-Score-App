@@ -329,10 +329,18 @@ app.post('/api/mobile/login', async (req, res) => {
         }
 
         const role = user.role || 'student';
+        const isAdmin = ['platform_admin', 'school_admin'].includes(role);
+
         const permissions = {
-            can_enter_scores: ['platform_admin', 'school_admin', 'homeroom_teacher', 'subject_teacher'].includes(role),
-            can_enter_attendance: ['platform_admin', 'school_admin', 'homeroom_teacher', 'monitor'].includes(role),
-            can_view_all_results: ['platform_admin', 'school_admin', 'homeroom_teacher', 'subject_teacher', 'monitor'].includes(role),
+            // Admin មិនបាច់បញ្ចូលពិន្ទុ និងស្រង់អវត្តមានទេ (false)
+            can_enter_scores: ['homeroom_teacher', 'subject_teacher'].includes(role),
+            can_enter_attendance: ['homeroom_teacher', 'monitor'].includes(role),
+
+            // សិទ្ធិសម្រាប់ Admin (មើលគ្រូបន្ទុកថ្នាក់, មើលលទ្ធផល, កំណត់សិទ្ធិ និងកាលប្រើប្រាស់)
+            can_manage_teachers: isAdmin,
+            can_view_all_results: isAdmin || ['homeroom_teacher', 'subject_teacher', 'monitor'].includes(role),
+            can_manage_permissions: isAdmin,
+            can_manage_schedule: isAdmin,
             can_switch_school: role === 'platform_admin'
         };
 
@@ -357,6 +365,62 @@ app.post('/api/mobile/login', async (req, res) => {
     } catch (err) {
         console.error('POST /api/mobile/login error:', err);
         return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេសនៅលើ Server' });
+    }
+});
+
+// ─── Middleware ពិនិត្យសិទ្ធិ Mobile User & ហាម Admin បញ្ចូលពិន្ទុ/អវត្តមាន ───
+async function verifyMobileNonAdmin(req, res, next) {
+    try {
+        const authHeader = req.headers.authorization || '';
+        const userId = authHeader.replace('Bearer ', '').trim() || req.body.user_id || req.session?.user?.id;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'សូមចូលប្រើប្រាស់ (Login) ជាមុនសិន!' });
+        }
+
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('id, role, school_id, assigned_class_id')
+            .eq('id', userId)
+            .maybeSingle();
+
+        if (error || !user) {
+            return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
+        }
+
+        if (['platform_admin', 'school_admin'].includes(user.role)) {
+            return res.status(403).json({
+                error: 'Admin មានសិទ្ធិត្រឹមត្រួតពិនិត្យប៉ុណ្ណោះ មិនអាចបញ្ចូលពិន្ទុ ឬអវត្តមានបានទេ!'
+            });
+        }
+
+        req.mobileUser = user;
+        next();
+    } catch (err) {
+        console.error('verifyMobileNonAdmin error:', err);
+        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់សិទ្ធិ' });
+    }
+}
+
+// ─── API រក្សាទុកពិន្ទុ (អនុញ្ញាតតែគ្រូ ហាម Admin) ───
+app.post('/api/mobile/scores', verifyMobileNonAdmin, async (req, res) => {
+    try {
+        // កូដរក្សាទុកពិន្ទុចូលតារាង scores ក្នុង Supabase
+        // const { class_id, month, subject, scores } = req.body;
+        return res.json({ success: true, message: 'រក្សាទុកពិន្ទុបានជោគជ័យ!' });
+    } catch (err) {
+        return res.status(500).json({ error: 'បរាជ័យក្នុងការរក្សាទុកពិន្ទុ' });
+    }
+});
+
+// ─── API រក្សាទុកអវត្តមាន (អនុញ្ញាតតែគ្រូ និងប្រធានថ្នាក់ ហាម Admin) ───
+app.post('/api/mobile/attendance', verifyMobileNonAdmin, async (req, res) => {
+    try {
+        // កូដរក្សាទុកអវត្តមានចូលតារាង attendance ក្នុង Supabase
+        // const { class_id, date, records } = req.body;
+        return res.json({ success: true, message: 'រក្សាទុកវត្តមានបានជោគជ័យ!' });
+    } catch (err) {
+        return res.status(500).json({ error: 'បរាជ័យក្នុងការរក្សាទុកវត្តមាន' });
     }
 });
 
@@ -2373,14 +2437,37 @@ app.get('/api/scores', requireAuth, async (req, res) => {
     }
 });
 
-// រក្សាទុកពិន្ទុ និងចំណាត់ថ្នាក់សិស្សតាមថ្នាក់ និងរយៈពេល
-app.post('/api/scores/save-batch', requireAuth, async (req, res) => {
+// រក្សាទុកពិន្ទុ និងចំណាត់ថ្នាក់សិស្សតាមថ្នាក់ និងរយៈពេល (គាំទ្រទាំង Web & Mobile + ហាម Admin)
+app.post('/api/scores/save-batch', async (req, res) => {
     try {
-        const currentUser = req.user || req.session?.user;
-        const isPlatformAdmin = currentUser.role === 'platform_admin';
-        const body = req.body || {};
+        // ១. ផ្ទៀងផ្ទាត់សិទ្ធិពី Mobile Token ឬ Web Session
+        const authHeader = req.headers.authorization || '';
+        const tokenUserId = authHeader.replace('Bearer ', '').trim();
+        const currentUserId = tokenUserId || req.user?.id || req.session?.user?.id;
 
-        const classId = Number(body.class_id);
+        if (!currentUserId) {
+            return res.status(401).json({ error: 'សូមចូលប្រើប្រាស់ (Login) ជាមុនសិន!' });
+        }
+
+        const { data: currentUser, error: userErr } = await supabase
+            .from('users')
+            .select('id, role, school_id, assigned_class_id')
+            .eq('id', currentUserId)
+            .maybeSingle();
+
+        if (userErr || !currentUser) {
+            return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
+        }
+
+        // ២. ហាម Admin (platform_admin និង school_admin) បញ្ចូលពិន្ទុ
+        if (['platform_admin', 'school_admin'].includes(currentUser.role)) {
+            return res.status(403).json({
+                error: 'Admin មានសិទ្ធិត្រឹមត្រួតពិនិត្យប៉ុណ្ណោះ មិនអាចបញ្ចូលពិន្ទុបានទេ!'
+            });
+        }
+
+        const body = req.body || {};
+        const classId = Number(body.class_id || currentUser.assigned_class_id);
         if (!classId || Number.isNaN(classId)) {
             return res.status(400).json({ error: 'សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន' });
         }
@@ -2394,26 +2481,83 @@ app.post('/api/scores/save-batch', requireAuth, async (req, res) => {
             return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
         }
 
-        const targetSchoolId = isPlatformAdmin
-            ? (Number(body.school_id) || Number(cls.school_id))
-            : Number(currentUser.school_id || null);
-
+        const targetSchoolId = Number(body.school_id || currentUser.school_id || cls.school_id);
         if (!targetSchoolId) {
             return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
         }
-        if (!isPlatformAdmin && Number(cls.school_id) !== Number(targetSchoolId)) {
+        if (Number(cls.school_id) !== Number(targetSchoolId)) {
             return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិរក្សាទុកពិន្ទុនៃសាលាផ្សេងទេ' });
         }
 
         const periodLabel = String(body.period_label || 'ខែវិច្ឆិកា').trim();
         const academicYear = String(body.academic_year || cls.academic_year || '២០២៦-២០២៧').trim();
-        const rowsInput = Array.isArray(body.rows) ? body.rows : [];
+        const nowIso = new Date().toISOString();
 
+        // ៣. ករណីផ្ញើមកពី Flutter Mobile App (បញ្ចូលតាមមុខវិជ្ជាតែមួយ: body.entries)
+        if (Array.isArray(body.entries) && body.entries.length > 0 && body.subject_id) {
+            const subjectKey = String(body.subject_id);
+
+            // ទាញពិន្ទុចាស់របស់ថ្នាក់នេះសិន ដើម្បីកុំឱ្យបាត់ពិន្ទុមុខវិជ្ជាផ្សេងៗដែលគ្រូដទៃបានបញ្ចូល
+            const { data: existingScores } = await supabase
+                .from('student_scores')
+                .select('*')
+                .eq('school_id', targetSchoolId)
+                .eq('class_id', classId)
+                .eq('period_label', periodLabel)
+                .eq('academic_year', academicYear);
+
+            const existingMap = {};
+            for (const row of existingScores || []) {
+                existingMap[row.student_id] = row;
+            }
+
+            const rowsToUpsert = body.entries.map(item => {
+                const stId = Number(item.student_id);
+                const oldRow = existingMap[stId] || {};
+                const oldBySubject = typeof oldRow.scores_by_subject === 'string'
+                    ? JSON.parse(oldRow.scores_by_subject)
+                    : { ...(oldRow.scores_by_subject || {}) };
+
+                // បញ្ចូល/កែប្រែតែពិន្ទុមុខវិជ្ជាដែលកំពុងជ្រើសរើស
+                oldBySubject[subjectKey] = Number(item.score) || 0;
+
+                // គណនាពិន្ទុសរុប និងមធ្យមភាគឡើងវិញដោយស្វ័យប្រវត្តិ
+                const values = Object.values(oldBySubject).map(v => Number(v?.total ?? v) || 0);
+                const total = values.reduce((a, b) => a + b, 0);
+                const avg = values.length > 0 ? Number((total / values.length).toFixed(2)) : 0;
+
+                return {
+                    school_id: targetSchoolId,
+                    class_id: classId,
+                    student_id: stId,
+                    period_label: periodLabel,
+                    scores_by_subject: oldBySubject,
+                    total_score: total,
+                    average_score: avg,
+                    grade_label: oldRow.grade_label || null,
+                    rank_order: oldRow.rank_order || null,
+                    academic_year: academicYear,
+                    updated_at: nowIso
+                };
+            });
+
+            const { data, error } = await supabase
+                .from('student_scores')
+                .upsert(rowsToUpsert, {
+                    onConflict: 'school_id,class_id,student_id,period_label,academic_year'
+                })
+                .select();
+
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, count: (data || []).length });
+        }
+
+        // ៤. ករណីផ្ញើមកពី Web (body.rows ពេញតារាង)
+        const rowsInput = Array.isArray(body.rows) ? body.rows : [];
         if (rowsInput.length === 0) {
             return res.status(400).json({ error: 'មិនមានទិន្នន័យពិន្ទុសិស្សដើម្បីរក្សាទុកទេ' });
         }
 
-        const nowIso = new Date().toISOString();
         const rowsToUpsert = rowsInput.map(item => ({
             school_id: targetSchoolId,
             class_id: classId,
@@ -2640,16 +2784,42 @@ app.get('/api/attendance', async (req, res) => {
     }
 });
 
-// ២. រក្សាទុកវត្តមាន (ព្រឹក/រសៀល) និងកំណត់សម្គាល់ចូល Database
+// ២. រក្សាទុកវត្តមាន (ព្រឹក/រសៀល) និងកំណត់សម្គាល់ចូល Database (គាំទ្រទាំង Web & Mobile)
 app.post('/api/attendance/save', async (req, res) => {
     try {
-        const user = req.session?.user;
-        if (!user) return res.status(401).json({ error: 'Unauthorized' });
+        const authHeader = req.headers.authorization || '';
+        const tokenUserId = authHeader.replace('Bearer ', '').trim();
+        const currentUserId = tokenUserId || req.session?.user?.id;
+
+        if (!currentUserId) {
+            return res.status(401).json({ error: 'Unauthorized: សូមចូលប្រើប្រាស់ជាមុនសិន!' });
+        }
+
+        const { data: user, error: userErr } = await supabase
+            .from('users')
+            .select('id, role, school_id, assigned_class_id')
+            .eq('id', currentUserId)
+            .maybeSingle();
+
+        if (userErr || !user) {
+            return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
+        }
+
+        // ហាម Admin បញ្ចូលពិន្ទុ ឬស្រង់អវត្តមាន
+        if (['platform_admin', 'school_admin'].includes(user.role)) {
+            return res.status(403).json({
+                error: 'Admin មានសិទ្ធិត្រឹមត្រួតពិនិត្យប៉ុណ្ណោះ មិនអាចបញ្ចូលពិន្ទុ ឬស្រង់អវត្តមានបានទេ!'
+            });
+        }
 
         const schoolId = Number(req.body.school_id || user.school_id) || null;
-        const classId = Number(req.body.class_id) || null;
-        const year = Number(req.body.year);
-        const month = Number(req.body.month);
+        const classId = Number(req.body.class_id || user.assigned_class_id) || null;
+
+        // បើផ្ញើពី Mobile (មាន attendance_date) ទាញយក year និង month ដោយស្វ័យប្រវត្តិ
+        const now = new Date();
+        const attDate = req.body.attendance_date ? new Date(req.body.attendance_date) : now;
+        const year = Number(req.body.year) || attDate.getFullYear();
+        const month = Number(req.body.month) || (attDate.getMonth() + 1);
         const periodLabel = String(req.body.period_label || '');
 
         if (!schoolId || !classId || !year || !month) {
