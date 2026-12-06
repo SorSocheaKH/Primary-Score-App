@@ -368,6 +368,39 @@ app.post('/api/mobile/login', async (req, res) => {
     }
 });
 
+app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
+app.get('/auth/google/callback', passport.authenticate('google', { failureRedirect: '/login' }), (req, res) => {
+    if (req.user) req.session.user = req.user;
+    res.redirect('/dashboard');
+});
+
+app.get('/logout', (req, res, next) => {
+    const destroySessionAndRedirect = () => {
+        if (req.session) {
+            req.session.destroy((err) => {
+                if (err) {
+                    console.error('Session destroy error:', err);
+                }
+                res.clearCookie('connect.sid');
+                return res.redirect('/login');
+            });
+        } else {
+            return res.redirect('/login');
+        }
+    };
+
+    if (typeof req.logout === 'function') {
+        req.logout((err) => {
+            if (err) {
+                console.error('Passport logout error:', err);
+            }
+            destroySessionAndRedirect();
+        });
+    } else {
+        destroySessionAndRedirect();
+    }
+});
+
 // ─── Middleware ពិនិត្យសិទ្ធិ Mobile User & ហាម Admin បញ្ចូលពិន្ទុ/អវត្តមាន ───
 async function verifyMobileNonAdmin(req, res, next) {
     try {
@@ -424,36 +457,143 @@ app.post('/api/mobile/attendance', verifyMobileNonAdmin, async (req, res) => {
     }
 });
 
-app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
-app.get('/auth/google/callback', passport.authenticate('google', { failureRedirect: '/login' }), (req, res) => {
-    if (req.user) req.session.user = req.user;
-    res.redirect('/dashboard');
+// ─── Middleware ពិនិត្យសិទ្ធិ Admin សម្រាប់ Mobile App ───
+async function verifyMobileAdmin(req, res, next) {
+    try {
+        const authHeader = req.headers.authorization || '';
+        const userId = authHeader.replace('Bearer ', '').trim() || req.session?.user?.id;
+        if (!userId) return res.status(401).json({ error: 'សូមចូលប្រើប្រាស់ជាមុនសិន!' });
+
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('id, role, school_id')
+            .eq('id', userId)
+            .maybeSingle();
+
+        if (error || !user || !['platform_admin', 'school_admin'].includes(user.role)) {
+            return res.status(403).json({ error: 'មានតែ Admin ប៉ុណ្ណោះដែលមានសិទ្ធិប្រើមុខងារនេះ!' });
+        }
+        req.adminUser = user;
+        next();
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការផ្ទៀងផ្ទាត់សិទ្ធិ Admin' });
+    }
+}
+
+// ១. API មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ និងថ្នាក់ទទួលបន្ទុក
+app.get('/api/mobile/admin/teachers', verifyMobileAdmin, async (req, res) => {
+    try {
+        const schoolId = req.query.school_id || req.adminUser.school_id;
+        let query = supabase
+            .from('classes')
+            .select('id, class_name, grade_level, academic_year, homeroom_teacher_id, homeroom_teacher_name, homeroom_teacher_email, teacher_photo_url')
+            .order('id', { ascending: true });
+
+        if (schoolId && req.adminUser.role !== 'platform_admin') {
+            query = query.eq('school_id', schoolId);
+        }
+
+        const { data: classes, error } = await query;
+        if (error) throw error;
+
+        res.json({ success: true, classes: classes || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.get('/logout', (req, res, next) => {
-    const destroySessionAndRedirect = () => {
-        if (req.session) {
-            req.session.destroy((err) => {
-                if (err) {
-                    console.error('Session destroy error:', err);
-                }
-                res.clearCookie('connect.sid');
-                return res.redirect('/login');
-            });
-        } else {
-            return res.redirect('/login');
-        }
-    };
+// ២. API មើលបញ្ជីអ្នកប្រើប្រាស់ និងកែប្រែសិទ្ធិ (Role)
+app.get('/api/mobile/admin/users', verifyMobileAdmin, async (req, res) => {
+    try {
+        const schoolId = req.query.school_id || req.adminUser.school_id;
+        let query = supabase
+            .from('users')
+            .select('id, full_name, username, email, role, school_id, assigned_class_id')
+            .order('id', { ascending: true });
 
-    if (typeof req.logout === 'function') {
-        req.logout((err) => {
-            if (err) {
-                console.error('Passport logout error:', err);
+        if (schoolId && req.adminUser.role !== 'platform_admin') {
+            query = query.eq('school_id', schoolId);
+        }
+
+        const { data: users, error } = await query;
+        if (error) throw error;
+
+        res.json({ success: true, users: users || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/mobile/admin/users/role', verifyMobileAdmin, async (req, res) => {
+    try {
+        const { user_id, role } = req.body;
+        const allowedRoles = ['school_admin', 'homeroom_teacher', 'subject_teacher', 'monitor'];
+        if (req.adminUser.role === 'platform_admin') allowedRoles.push('platform_admin');
+
+        if (!user_id || !allowedRoles.includes(role)) {
+            return res.status(400).json({ error: 'តួនាទីដែលជ្រើសរើសមិនត្រឹមត្រូវទេ!' });
+        }
+
+        const { error } = await supabase
+            .from('users')
+            .update({ role })
+            .eq('id', user_id);
+
+        if (error) throw error;
+        res.json({ success: true, message: 'កែប្រែសិទ្ធិប្រើប្រាស់បានជោគជ័យ!' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ៣. API កំណត់កាលប្រើប្រាស់ (រក្សាទុកក្នុងតារាង app_settings ឬ school_settings)
+// ចំណាំ៖ បើមិនទាន់មានតារាង system_schedules ក្នុង Supabase សូមបង្កើតតាម SQL ខាងក្រោម
+app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
+    try {
+        const schoolId = Number(req.query.school_id || req.adminUser.school_id || 1);
+        const { data } = await supabase
+            .from('system_schedules')
+            .select('*')
+            .eq('school_id', schoolId)
+            .maybeSingle();
+
+        res.json({
+            success: true,
+            schedule: data || {
+                school_id: schoolId,
+                is_open: true,
+                active_period: 'ខែវិច្ឆិកា',
+                start_date: '',
+                end_date: '',
+                note: ''
             }
-            destroySessionAndRedirect();
         });
-    } else {
-        destroySessionAndRedirect();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
+    try {
+        const schoolId = Number(req.body.school_id || req.adminUser.school_id || 1);
+        const { is_open, active_period, start_date, end_date, note } = req.body;
+
+        const { error } = await supabase
+            .from('system_schedules')
+            .upsert({
+                school_id: schoolId,
+                is_open: Boolean(is_open),
+                active_period: String(active_period || 'ខែវិច្ឆិកា'),
+                start_date: start_date || null,
+                end_date: end_date || null,
+                note: note || '',
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'school_id' });
+
+        if (error) throw error;
+        res.json({ success: true, message: 'រក្សាទុកកាលប្រើប្រាស់បានជោគជ័យ!' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
 });
 
