@@ -284,6 +284,7 @@ app.post('/login', async (req, res) => {
 });
 
 // ─── API Login សម្រាប់ Flutter Mobile App (ប្រើ bcrypt & avatar_url ដូច Web) ───
+// ─── API Login សម្រាប់ Flutter Mobile App (ប្រើ bcrypt & avatar_url + ពិនិត្យសិទ្ធិ is_active) ───
 app.post('/api/mobile/login', async (req, res) => {
     try {
         const identifier = (req.body.identifier || req.body.username || req.body.email || '').trim();
@@ -301,6 +302,13 @@ app.post('/api/mobile/login', async (req, res) => {
 
         if (error || !user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
             return res.status(401).json({ error: 'Username/Email ឬ Password មិនត្រឹមត្រូវ!' });
+        }
+
+        // ពិនិត្យថាតើ Admin បានបិទសិទ្ធិចូលប្រើប្រាស់ (is_active = false) ឬនៅ
+        if (user.is_active === false) {
+            return res.status(403).json({
+                error: 'គណនីរបស់អ្នកត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់បណ្តោះអាសន្ន។ សូមទាក់ទង Admin!'
+            });
         }
 
         // ទាញ teacher_photo_url ពីតារាង classes មកធ្វើជា avatar_url ដូច Web ដែរ
@@ -358,7 +366,10 @@ app.post('/api/mobile/login', async (req, res) => {
                 role: role,
                 school_id: user.school_id,
                 assigned_class_id: user.assigned_class_id,
-                avatar_url: user.avatar_url || null
+                avatar_url: user.avatar_url || null,
+                is_active: user.is_active ?? true,
+                subscription_fee: user.subscription_fee ?? 0,
+                is_paid: user.is_paid ?? false
             },
             permissions
         });
@@ -502,45 +513,48 @@ app.get('/api/mobile/admin/teachers', verifyMobileAdmin, async (req, res) => {
     }
 });
 
-// ២. API មើលបញ្ជីអ្នកប្រើប្រាស់ និងកែប្រែសិទ្ធិ (Role)
-app.get('/api/mobile/admin/users', verifyMobileAdmin, async (req, res) => {
+// ២. API មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ ដើម្បីកំណត់សិទ្ធិចូលប្រើ និងតម្លៃ
+app.get('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = req.query.school_id || req.adminUser.school_id;
         let query = supabase
             .from('users')
-            .select('id, full_name, username, email, role, school_id, assigned_class_id')
+            .select('id, full_name, username, email, role, school_id, assigned_class_id, is_active, subscription_fee, is_paid')
+            .eq('role', 'homeroom_teacher')
             .order('id', { ascending: true });
 
         if (schoolId && req.adminUser.role !== 'platform_admin') {
             query = query.eq('school_id', schoolId);
         }
 
-        const { data: users, error } = await query;
+        const { data: teachers, error } = await query;
         if (error) throw error;
 
-        res.json({ success: true, users: users || [] });
+        res.json({ success: true, teachers: teachers || [] });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-app.post('/api/mobile/admin/users/role', verifyMobileAdmin, async (req, res) => {
+// API កែប្រែសិទ្ធិចូលប្រើប្រាស់ និងតម្លៃរបស់គ្រូបន្ទុកថ្នាក់
+app.post('/api/mobile/admin/teachers-access', verifyMobileAdmin, async (req, res) => {
     try {
-        const { user_id, role } = req.body;
-        const allowedRoles = ['school_admin', 'homeroom_teacher', 'subject_teacher', 'monitor'];
-        if (req.adminUser.role === 'platform_admin') allowedRoles.push('platform_admin');
-
-        if (!user_id || !allowedRoles.includes(role)) {
-            return res.status(400).json({ error: 'តួនាទីដែលជ្រើសរើសមិនត្រឹមត្រូវទេ!' });
+        const { user_id, is_active, subscription_fee, is_paid } = req.body;
+        if (!user_id) {
+            return res.status(400).json({ error: 'ខ្វះលេខសម្គាល់គ្រូ (user_id)' });
         }
 
         const { error } = await supabase
             .from('users')
-            .update({ role })
+            .update({
+                is_active: Boolean(is_active),
+                subscription_fee: Number(subscription_fee) || 0,
+                is_paid: Boolean(is_paid)
+            })
             .eq('id', user_id);
 
         if (error) throw error;
-        res.json({ success: true, message: 'កែប្រែសិទ្ធិប្រើប្រាស់បានជោគជ័យ!' });
+        res.json({ success: true, message: 'រក្សាទុកសិទ្ធិ និងតម្លៃប្រើប្រាស់បានជោគជ័យ!' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
