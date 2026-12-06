@@ -307,8 +307,23 @@ app.post('/api/mobile/login', async (req, res) => {
 
         // ពិនិត្យថាតើ Admin បានបិទសិទ្ធិចូលប្រើប្រាស់ (is_active = false) ឬនៅ
         if (user.is_active === false) {
+            const { data: sch } = await supabase
+                .from('system_schedules')
+                .select('payment_qr_url')
+                .eq('school_id', user.school_id || 1)
+                .maybeSingle();
+
             return res.status(403).json({
-                error: 'គណនីរបស់អ្នកត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់បណ្តោះអាសន្ន។ សូមទាក់ទង Admin!'
+                code: 'ACCOUNT_SUSPENDED',
+                error: 'គណនីរបស់អ្នកត្រូវបានផ្អាកសិទ្ធិប្រើប្រាស់បណ្តោះអាសន្ន។ សូមទូទាត់សេវា ឬស្នើសុំបន្តសិទ្ធិ!',
+                renewal_info: {
+                    user_id: user.id,
+                    school_id: user.school_id,
+                    full_name: user.full_name || user.username,
+                    username: user.username,
+                    subscription_fee: user.subscription_fee ?? 0,
+                    payment_qr_url: sch?.payment_qr_url || ''
+                }
             });
         }
 
@@ -598,11 +613,122 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 start_date: start_date || null,
                 end_date: end_date || null,
                 note: note || '',
+                payment_qr_url: req.body.payment_qr_url || '',
                 updated_at: new Date().toISOString()
             }, { onConflict: 'school_id' });
 
         if (error) throw error;
         res.json({ success: true, message: 'រក្សាទុកកាលប្រើប្រាស់បានជោគជ័យ!' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── API សម្រាប់គ្រូផ្ញើសំណើសុំបន្តសិទ្ធិប្រើប្រាស់ (មិនបាច់ Login ចូល Dashboard ទេ) ───
+app.post('/api/mobile/renewal-request', async (req, res) => {
+    try {
+        const { user_id, note } = req.body;
+        if (!user_id) return res.status(400).json({ error: 'ខ្វះលេខសម្គាល់គណនី!' });
+
+        const { data: user } = await supabase
+            .from('users')
+            .select('id, school_id, full_name, username, subscription_fee')
+            .eq('id', user_id)
+            .maybeSingle();
+
+        if (!user) return res.status(404).json({ error: 'រកមិនឃើញគណនីនេះទេ!' });
+
+        // ពិនិត្យក្រែងលោគ្រូបានផ្ញើសំណើរួចហើយ និងកំពុងរង់ចាំ Admin អនុម័ត
+        const { data: existing } = await supabase
+            .from('renewal_requests')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('status', 'pending')
+            .maybeSingle();
+
+        if (existing) {
+            return res.json({
+                success: true,
+                message: 'សំណើរបស់អ្នកត្រូវបានបញ្ជូនរួចហើយ និងកំពុងរង់ចាំ Admin អនុម័ត!'
+            });
+        }
+
+        const { error } = await supabase.from('renewal_requests').insert({
+            user_id: user.id,
+            school_id: user.school_id,
+            full_name: user.full_name || user.username,
+            username: user.username,
+            amount: user.subscription_fee ?? 0,
+            note: note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់',
+            status: 'pending'
+        });
+
+        if (error) throw error;
+        return res.json({
+            success: true,
+            message: 'បានផ្ញើសំណើជូនដំណឹងទៅកាន់ Admin រួចរាល់! សូមរង់ចាំការអនុម័ត។'
+        });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── API សម្រាប់ Admin មើលបញ្ជីសំណើសុំបន្តសិទ្ធិ ───
+app.get('/api/mobile/admin/renewal-requests', verifyMobileAdmin, async (req, res) => {
+    try {
+        const schoolId = req.query.school_id || req.adminUser.school_id;
+        let query = supabase
+            .from('renewal_requests')
+            .select('*')
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false });
+
+        if (schoolId && req.adminUser.role !== 'platform_admin') {
+            query = query.eq('school_id', schoolId);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+        res.json({ success: true, requests: data || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── API សម្រាប់ Admin អនុម័ត (Approve) ឬ បដិសេធ (Reject) សំណើ ───
+app.post('/api/mobile/admin/renewal-requests/action', verifyMobileAdmin, async (req, res) => {
+    try {
+        const { request_id, action } = req.body; // action: 'approve' ឬ 'reject'
+        const { data: reqItem } = await supabase
+            .from('renewal_requests')
+            .select('*')
+            .eq('id', request_id)
+            .maybeSingle();
+
+        if (!reqItem) return res.status(404).json({ error: 'រកមិនឃើញសំណើនេះទេ!' });
+
+        if (action === 'approve') {
+            // ១. បើកសិទ្ធិឱ្យគ្រូចូលប្រើប្រាស់វិញ (is_active = true, is_paid = true)
+            await supabase
+                .from('users')
+                .update({ is_active: true, is_paid: true })
+                .eq('id', reqItem.user_id);
+
+            // ២. ប្តូរស្ថានភាពសំណើទៅជា approved
+            await supabase
+                .from('renewal_requests')
+                .update({ status: 'approved', updated_at: new Date().toISOString() })
+                .eq('id', request_id);
+
+            return res.json({ success: true, message: 'បានអនុម័ត និងបើកសិទ្ធិជូនគ្រូរួចរាល់!' });
+        } else {
+            await supabase
+                .from('renewal_requests')
+                .update({ status: 'rejected', updated_at: new Date().toISOString() })
+                .eq('id', request_id);
+
+            return res.json({ success: true, message: 'បានបដិសេធសំណើ!' });
+        }
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
