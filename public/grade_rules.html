@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ការកំណត់និទ្ទេស (ខ្មែរ / EN)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0 18px 36px 18px;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .mode-switch {
+            display: inline-flex;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 999px;
+            gap: 3px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: #0284c7;
+            color: #fff;
+        }
+
+        .box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        h3 {
+            font-size: 15px;
+            color: #0284c7;
+            margin-bottom: 12px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+        .color-picker-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        input[type="color"] {
+            width: 46px;
+            height: 34px;
+            padding: 2px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #fff;
+        }
+        .row-color-input {
+            width: 34px !important;
+            height: 28px !important;
+            padding: 1px !important;
+            border-radius: 6px !important;
+        }
+        .color-presets {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1px #cbd5e1;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; }
+        .btn-slate { background: #475569; }
+        .btn-slate:hover { background: #334155; }
+
+        .btn-sm-edit {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 6px;
+            background: #0284c7;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-family: inherit;
+        }
+        .btn-sm-del {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 6px;
+            background: #ef4444;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-family: inherit;
+        }
+
+        .grade-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+        }
+        .color-swatch-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            min-width: 860px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 12.5px;
+            vertical-align: middle;
+        }
+        th {
+            background: #f1f5f9;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="grade-rules-app">កំពុងទាញទិន្នន័យការកំណត់និទ្ទេស...</div>
+
+    <script>
+        let currentSchool = null;
+        let gradeRulesList = [];
+        let editingRuleId = null;
+        let gradeDisplayMode = localStorage.getItem('grade_display_mode') || 'km';
+
+        const DEFAULT_EN_BY_INDEX = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const PRESET_COLORS = ['#15803d', '#0284c7', '#4f46e5', '#b45309', '#d97706', '#dc2626'];
+        const COLOR_STORAGE_KEY = 'grade_colors_map_v1';
+
+        function normalizeHex(hex) {
+            const s = String(hex || '').trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+            return '#0284c7';
+        }
+
+        function getColorStorageMap() {
+            try {
+                const raw = localStorage.getItem(COLOR_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function saveColorToStorage(ruleId, kmLabel, enCode, hexColor) {
+            const cleanHex = normalizeHex(hexColor);
+            const map = getColorStorageMap();
+            if (ruleId !== null && ruleId !== undefined && String(ruleId) !== '') {
+                map['id_' + String(ruleId)] = cleanHex;
+            }
+            if (kmLabel) map['km_' + String(kmLabel).trim()] = cleanHex;
+            if (enCode) map['en_' + String(enCode).trim().toUpperCase()] = cleanHex;
+            localStorage.setItem(COLOR_STORAGE_KEY, JSON.stringify(map));
+            return cleanHex;
+        }
+
+        function getDefaultColorByGrade(rule, index = 0) {
+            const km = String(rule?.grade_label || '').trim();
+            const en = String(rule?.grade_code_en || '').trim().toUpperCase();
+            if (km.includes('ល្អប្រសើរ') || en === 'A') return '#15803d';
+            if (km.includes('ល្អណាស់') || en === 'B') return '#0284c7';
+            if (km === 'ល្អ' || en === 'C') return '#4f46e5';
+            if (km.includes('បង្គួរ') || en === 'D') return '#b45309';
+            if (km.includes('មធ្យម') || en === 'E') return '#d97706';
+            if (km.includes('ខ្សោយ') || en === 'F') return '#dc2626';
+            return PRESET_COLORS[index % PRESET_COLORS.length] || '#0284c7';
+        }
+
+        function resolveRuleColor(rule, index = 0) {
+            const map = getColorStorageMap();
+            const idKey = rule?.id ? map['id_' + String(rule.id)] : null;
+            const kmKey = rule?.grade_label ? map['km_' + String(rule.grade_label).trim()] : null;
+            const enKey = rule?.grade_code_en ? map['en_' + String(rule.grade_code_en).trim().toUpperCase()] : null;
+            const chosen = idKey || kmKey || enKey || rule?.color_hex || getDefaultColorByGrade(rule, index);
+            return normalizeHex(chosen);
+        }
+
+        function pickPresetColor(hex) {
+            const input = document.getElementById('color_hex');
+            if (input) {
+                input.value = normalizeHex(hex);
+                updateColorPreview();
+            }
+        }
+
+        function updateColorPreview() {
+            const hex = normalizeHex(document.getElementById('color_hex')?.value || '#0284c7');
+            const lbl = document.getElementById('color_hex_text');
+            const badge = document.getElementById('grade-preview-badge');
+            const kmVal = document.getElementById('grade_label')?.value?.trim() || '';
+            const enVal = document.getElementById('grade_code_en')?.value?.trim().toUpperCase() || '';
+            const gradeText = (gradeDisplayMode === 'en' && enVal) ? enVal : (kmVal || enVal || 'និទ្ទេស');
+
+            if (lbl) lbl.textContent = hex.toUpperCase();
+            if (badge) {
+                badge.textContent = gradeText;
+                badge.style.backgroundColor = hex + '22';
+                badge.style.color = hex;
+                badge.style.borderColor = hex + '77';
+            }
+        }
+
+        // ប្តូរពណ៌ផ្ទាល់នៅលើជួរនិទ្ទេសក្នុងតារាង
+        async function onRowColorChange(ruleId, newHex) {
+            const idx = gradeRulesList.findIndex(item => Number(item.id) === Number(ruleId));
+            const rule = gradeRulesList[idx];
+            if (!rule) return;
+
+            const cleanHex = saveColorToStorage(rule.id, rule.grade_label, rule.grade_code_en, newHex);
+            rule.color_hex = cleanHex;
+
+            renderRulesTable();
+
+            try {
+                await fetch('/api/grade-rules/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: rule.id,
+                        school_id: rule.school_id || currentSchool?.id || null,
+                        grade_label: rule.grade_label,
+                        grade_code_en: rule.grade_code_en || '',
+                        color_hex: cleanHex,
+                        scale_type: rule.scale_type || '10',
+                        min_score: rule.min_score ?? 0,
+                        max_score: rule.max_score ?? 10,
+                        sort_order: rule.sort_order ?? (idx + 1),
+                        remark: rule.remark || '',
+                        academic_year: rule.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧'
+                    })
+                });
+            } catch (_) {}
+        }
+
+        function broadcastGradeSettings(mode) {
+            const normalized = mode === 'en' ? 'en' : 'km';
+            localStorage.setItem('grade_display_mode', normalized);
+
+            const colorPayload = {};
+            (gradeRulesList || []).forEach((r, idx) => {
+                const c = resolveRuleColor(r, idx);
+                if (r.grade_label) colorPayload[String(r.grade_label).trim()] = c;
+                if (r.grade_code_en) colorPayload[String(r.grade_code_en).trim().toUpperCase()] = c;
+            });
+            localStorage.setItem('grade_colors_by_label', JSON.stringify(colorPayload));
+
+            const msg = {
+                type: 'GRADE_DISPLAY_MODE_CHANGED',
+                mode: normalized,
+                colors: colorPayload
+            };
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage(msg, '*');
+                    const frames = window.parent.document?.querySelectorAll('iframe') || [];
+                    frames.forEach(fr => {
+                        if (fr.contentWindow && fr.contentWindow !== window) {
+                            fr.contentWindow.postMessage(msg, '*');
+                        }
+                    });
+                }
+            } catch (_) {}
+        }
+
+        function getDisplayedGradeText(rule, index) {
+            if (gradeDisplayMode === 'en') {
+                return (rule.grade_code_en && String(rule.grade_code_en).trim())
+                    || DEFAULT_EN_BY_INDEX[index]
+                    || rule.grade_label;
+            }
+            return rule.grade_label;
+        }
+
+        async function setGradeDisplayMode(mode) {
+            gradeDisplayMode = mode === 'en' ? 'en' : 'km';
+            localStorage.setItem('grade_display_mode', gradeDisplayMode);
+
+            document.getElementById('mode-btn-km')?.classList.toggle('active', gradeDisplayMode === 'km');
+            document.getElementById('mode-btn-en')?.classList.toggle('active', gradeDisplayMode === 'en');
+
+            updateColorPreview();
+            renderRulesTable();
+            broadcastGradeSettings(gradeDisplayMode);
+
+            try {
+                await fetch('/api/grade-rules/mode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        school_id: currentSchool?.id || null,
+                        display_mode: gradeDisplayMode
+                    })
+                });
+            } catch (_) {}
+        }
+
+        function resetRuleForm() {
+            editingRuleId = null;
+            document.getElementById('rule_id').value = '';
+            document.getElementById('grade-rule-form').reset();
+            document.getElementById('scale_type').value = '10';
+            document.getElementById('min_score').value = '0';
+            document.getElementById('max_score').value = '10';
+            document.getElementById('sort_order').value = String((gradeRulesList.length || 0) + 1);
+            document.getElementById('color_hex').value = '#0284c7';
+            document.getElementById('academic_year').value = currentSchool?.academic_year || '២០២៦-២០២៧';
+            document.getElementById('rule-form-title').textContent = '➕ បន្ថែមកម្រិតនិទ្ទេសថ្មី';
+            document.getElementById('submit-rule-btn').textContent = 'រក្សាទុកនិទ្ទេស';
+            updateColorPreview();
+        }
+
+        function startEditRule(id) {
+            const idx = gradeRulesList.findIndex(item => Number(item.id) === Number(id));
+            const r = gradeRulesList[idx];
+            if (!r) return;
+
+            editingRuleId = r.id;
+            document.getElementById('rule_id').value = r.id;
+            document.getElementById('grade_label').value = r.grade_label || '';
+            document.getElementById('grade_code_en').value = r.grade_code_en || '';
+            document.getElementById('scale_type').value = r.scale_type || '10';
+            document.getElementById('min_score').value = r.min_score ?? 0;
+            document.getElementById('max_score').value = r.max_score ?? 10;
+            document.getElementById('sort_order').value = r.sort_order ?? 1;
+            document.getElementById('color_hex').value = resolveRuleColor(r, idx);
+            document.getElementById('remark').value = r.remark || '';
+            document.getElementById('academic_year').value = r.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+
+            document.getElementById('rule-form-title').textContent = `✏️ កែប្រែនិទ្ទេស (#${r.id})`;
+            document.getElementById('submit-rule-btn').textContent = 'រក្សាទុកការកែប្រែ';
+            updateColorPreview();
+            document.getElementById('rule-form-box').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function handleRuleSubmit(e) {
+            e.preventDefault();
+            const ruleIdVal = document.getElementById('rule_id').value || null;
+            const kmLabel = document.getElementById('grade_label').value.trim();
+            const enCode = document.getElementById('grade_code_en').value.trim();
+            const colorHex = saveColorToStorage(ruleIdVal, kmLabel, enCode, document.getElementById('color_hex').value);
+
+            const payload = {
+                id: ruleIdVal,
+                school_id: currentSchool?.id || null,
+                grade_label: kmLabel,
+                grade_code_en: enCode,
+                color_hex: colorHex,
+                scale_type: document.getElementById('scale_type').value,
+                min_score: document.getElementById('min_score').value,
+                max_score: document.getElementById('max_score').value,
+                sort_order: document.getElementById('sort_order').value,
+                remark: document.getElementById('remark').value,
+                academic_year: document.getElementById('academic_year').value
+            };
+
+            const res = await fetch('/api/grade-rules/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('រក្សាទុកបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            if (data?.rule?.id) {
+                saveColorToStorage(data.rule.id, kmLabel, enCode, colorHex);
+            }
+            alert(editingRuleId ? 'បានកែប្រែនិទ្ទេស និងពណ៌ជោគជ័យ!' : 'បានបន្ថែមនិទ្ទេស និងពណ៌ជោគជ័យ!');
+            await loadGradeRulesPage();
+        }
+
+        async function seedDefaultRules() {
+            if (!confirm('តើអ្នកចង់បន្ថែមនិទ្ទេសគំរូ (ខ្មែរ: ល្អប្រសើរ, ល្អណាស់, ល្អ, ល្អបង្គួរ, មធ្យម, ខ្សោយ / EN: A, B, C, D, E, F) ចូលក្នុងបញ្ជីមែនទេ?')) return;
+
+            const defaults = [
+                { km: 'ល្អប្រសើរ', en: 'A', color: '#15803d' },
+                { km: 'ល្អណាស់', en: 'B', color: '#0284c7' },
+                { km: 'ល្អ', en: 'C', color: '#4f46e5' },
+                { km: 'ល្អបង្គួរ', en: 'D', color: '#b45309' },
+                { km: 'មធ្យម', en: 'E', color: '#d97706' },
+                { km: 'ខ្សោយ', en: 'F', color: '#dc2626' }
+            ];
+            defaults.forEach(d => saveColorToStorage(null, d.km, d.en, d.color));
+
+            const res = await fetch('/api/grade-rules/seed-default', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    school_id: currentSchool?.id || null,
+                    academic_year: currentSchool?.academic_year || '២០២៦-២០២៧'
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('បន្ថែមនិទ្ទេសគំរូបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            alert(`បានបន្ថែមនិទ្ទេសគំរូចំនួន ${data.count} កម្រិតជោគជ័យ!`);
+            await loadGradeRulesPage();
+        }
+
+        async function deleteRule(id, label) {
+            if (!confirm(`តើអ្នកប្រាកដថាចង់លុបនិទ្ទេស "${label}" មែនទេ?`)) return;
+
+            const res = await fetch('/api/grade-rules/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('លុបបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            await loadGradeRulesPage();
+        }
+
+        function renderRulesTable() {
+            const tbody = document.getElementById('grade-rules-tbody');
+            const headerLabel = document.getElementById('th-grade-display');
+            if (headerLabel) {
+                headerLabel.textContent = gradeDisplayMode === 'en' ? 'និទ្ទេស (EN: A, B, C...)' : 'និទ្ទេស (ខ្មែរ)';
+            }
+            if (!tbody) return;
+
+            if (gradeRulesList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9">មិនទាន់មានការកំណត់និទ្ទេសនៅឡើយ</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = gradeRulesList.map((r, idx) => {
+                const scaleText = r.scale_type === '100' ? 'ភាគរយ (០ - ១០០)' : 'មាត្រដ្ឋាន ១០ (០ - ១០)';
+                const shownGrade = getDisplayedGradeText(r, idx);
+                const hexColor = resolveRuleColor(r, idx);
+                const badgeStyle = `background-color:${hexColor}22;color:${hexColor};border-color:${hexColor}77;`;
+
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${r.sort_order ?? (idx + 1)}</strong></td>
+                        <td><span class="grade-badge" style="${badgeStyle}">${shownGrade}</span></td>
+                        <td>
+                            <span class="color-swatch-box">
+                                <input type="color" class="row-color-input" value="${hexColor}" title="ប្តូរពណ៌និទ្ទេសនេះ" onchange="onRowColorChange(${r.id}, this.value)">
+                                <span>${hexColor.toUpperCase()}</span>
+                            </span>
+                        </td>
+                        <td>${scaleText}</td>
+                        <td><strong>${r.min_score}</strong> — <strong>${r.max_score}</strong></td>
+                        <td>${r.remark || '-'}</td>
+                        <td>${r.academic_year || '-'}</td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="btn-sm-edit" onclick="startEditRule(${r.id})">កែប្រែ</button>
+                            <button type="button" class="btn-sm-del" onclick="deleteRule(${r.id}, '${(shownGrade || '').replace(/'/g, "\\'")}')">លុប</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            broadcastGradeSettings(gradeDisplayMode);
+        }
+
+        async function loadGradeRulesPage() {
+            const app = document.getElementById('grade-rules-app');
+            try {
+                const res = await fetch('/api/grade-rules');
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const data = await res.json();
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                gradeRulesList = data.rules || [];
+
+                if (currentSchool?.grade_display_mode === 'en' || currentSchool?.grade_display_mode === 'km') {
+                    gradeDisplayMode = currentSchool.grade_display_mode;
+                    localStorage.setItem('grade_display_mode', gradeDisplayMode);
+                }
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">🏅 ការកំណត់និទ្ទេស</span>
+                            </div>
+                        </div>
+                        <div class="notice">
+                            គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។ សូមរង់ចាំ Admin កំណត់សាលាឱ្យអ្នក។
+                        </div>
+                    `;
+                    return;
+                }
+
+                const presetDotsHtml = PRESET_COLORS.map(c =>
+                    `<button type="button" class="color-dot" style="background:${c};" title="${c}" onclick="pickPresetColor('${c}')"></button>`
+                ).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">🏅 ការកំណត់និទ្ទេស</span>
+                            <span class="school-pill">សាលា៖ ${currentSchool?.school_name || '-'}</span>
+                        </div>
+                        <div class="toolbar">
+                            <div class="mode-switch" title="ជ្រើសរើសទម្រង់បង្ហាញនិទ្ទេស">
+                                <button type="button" id="mode-btn-km" class="mode-btn ${gradeDisplayMode === 'km' ? 'active' : ''}" onclick="setGradeDisplayMode('km')">ខ្មែរ</button>
+                                <button type="button" id="mode-btn-en" class="mode-btn ${gradeDisplayMode === 'en' ? 'active' : ''}" onclick="setGradeDisplayMode('en')">EN (A, B, C)</button>
+                            </div>
+                            <button type="button" class="btn btn-amber" onclick="seedDefaultRules()">⚡ ផ្ទុកនិទ្ទេសគំរូ</button>
+                        </div>
+                    </div>
+
+                    <div id="rule-form-box" class="box">
+                        <h3 id="rule-form-title">➕ បន្ថែមកម្រិតនិទ្ទេសថ្មី</h3>
+                        <form id="grade-rule-form" onsubmit="handleRuleSubmit(event)">
+                            <input type="hidden" id="rule_id">
+                            <div class="grid">
+                                <div class="field-group">
+                                    <label>និទ្ទេស ខ្មែរ *</label>
+                                    <input type="text" id="grade_label" list="khmer-grade-suggestions" placeholder="ឧ. ល្អប្រសើរ, ល្អ, មធ្យម, ខ្សោយ" oninput="updateColorPreview()" required>
+                                    <datalist id="khmer-grade-suggestions">
+                                        <option value="ល្អប្រសើរ">
+                                        <option value="ល្អណាស់">
+                                        <option value="ល្អ">
+                                        <option value="ល្អបង្គួរ">
+                                        <option value="មធ្យម">
+                                        <option value="ខ្សោយ">
+                                    </datalist>
+                                </div>
+                                <div class="field-group">
+                                    <label>និទ្ទេស EN (A, B, C...)</label>
+                                    <input type="text" id="grade_code_en" list="en-grade-suggestions" placeholder="ឧ. A, B, C, D, E" oninput="updateColorPreview()">
+                                    <datalist id="en-grade-suggestions">
+                                        <option value="A">
+                                        <option value="B">
+                                        <option value="C">
+                                        <option value="D">
+                                        <option value="E">
+                                        <option value="F">
+                                    </datalist>
+                                </div>
+                                <div class="field-group">
+                                    <label>ពណ៌និទ្ទេស (Color)</label>
+                                    <div class="color-picker-wrap">
+                                        <input type="color" id="color_hex" value="#0284c7" oninput="updateColorPreview()" onchange="updateColorPreview()">
+                                        <span id="color_hex_text" style="font-size:12px; font-weight:bold; color:#475569;">#0284C7</span>
+                                        <span id="grade-preview-badge" class="grade-badge" style="background:#0284c722;color:#0284c7;border-color:#0284c777;">និទ្ទេស</span>
+                                    </div>
+                                    <div class="color-presets">${presetDotsHtml}</div>
+                                </div>
+                                <div class="field-group">
+                                    <label>ប្រភេទមាត្រដ្ឋានពិន្ទុ</label>
+                                    <select id="scale_type">
+                                        <option value="10">មាត្រដ្ឋាន ១០ (០ - ១០)</option>
+                                        <option value="100">ភាគរយ (០ - ១០០)</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ពិន្ទុអប្បបរមា (Min) *</label>
+                                    <input type="number" step="0.01" id="min_score" value="0" required>
+                                </div>
+                                <div class="field-group">
+                                    <label>ពិន្ទុអតិបរមា (Max) *</label>
+                                    <input type="number" step="0.01" id="max_score" value="10" required>
+                                </div>
+                                <div class="field-group">
+                                    <label>លំដាប់ (Sort)</label>
+                                    <input type="number" id="sort_order" value="${gradeRulesList.length + 1}">
+                                </div>
+                                <div class="field-group">
+                                    <label>កំណត់សម្គាល់ / ការវាយតម្លៃ</label>
+                                    <input type="text" id="remark" placeholder="ឧ. សម្រេចបានល្អប្រសើរ">
+                                </div>
+                                <div class="field-group">
+                                    <label>ឆ្នាំសិក្សា</label>
+                                    <input type="text" id="academic_year" value="${currentSchool?.academic_year || '២០២៦-២០២៧'}">
+                                </div>
+                            </div>
+
+                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                                <button type="submit" id="submit-rule-btn" class="btn btn-teal">រក្សាទុកនិទ្ទេស</button>
+                                <button type="button" class="btn btn-slate" onclick="resetRuleForm()">សម្អាត / បោះបង់</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="box">
+                        <h3>📋 បញ្ជីការកំណត់និទ្ទេស</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ល.រ</th>
+                                        <th>លំដាប់</th>
+                                        <th id="th-grade-display">និទ្ទេស</th>
+                                        <th>ពណ៌ (ចុចប្តូរផ្ទាល់បាន)</th>
+                                        <th>មាត្រដ្ឋាន</th>
+                                        <th>ជួរពិន្ទុ (អប្បបរមា — អតិបរមា)</th>
+                                        <th>ការវាយតម្លៃ</th>
+                                        <th>ឆ្នាំសិក្សា</th>
+                                        <th>សកម្មភាព</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="grade-rules-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+                updateColorPreview();
+                renderRulesTable();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = '<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យការកំណត់និទ្ទេស។</div>';
+            }
+        }
+
+        loadGradeRulesPage();
+    </script>
+</body>
+</html>

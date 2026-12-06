@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>បញ្ជីឈ្មោះសិស្ស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 auto 18px auto;
+            max-width: 1120px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 ផ្តេក (Landscape) ─── */
+        .a4-landscape {
+            width: 297mm;
+            min-height: 210mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 11mm 12mm 11mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+        }
+
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 2px;
+        }
+        .school-logo-top {
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 3px auto;
+        }
+        .school-info-left {
+            font-size: 12px;
+            line-height: 1.65;
+            text-align: center;
+        }
+        .motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13px;
+            line-height: 1.6;
+            padding-top: 4px;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .doc-center-title {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14.5px;
+            font-weight: normal;
+            line-height: 1.75;
+            margin: -6px 0 10px 0;
+        }
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: #000;
+            outline: none;
+            padding: 0 4px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        /* ─── តារាងបញ្ជីឈ្មោះសិស្ស (១១ ជួរឈរ) ─── */
+        .roster-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.4px solid #000;
+        }
+        .roster-table th,
+        .roster-table td {
+            border: 1px solid #000;
+            padding: 3px 4px;
+            font-size: 11px;
+            vertical-align: middle;
+            height: 26px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .roster-table th {
+            background: #f8d7c4 !important;
+            font-weight: bold;
+            text-align: center;
+            font-size: 11.5px;
+        }
+
+        .cell-inp {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11px;
+            color: #000;
+            outline: none;
+            padding: 0 2px;
+        }
+        .cell-inp.center { text-align: center; }
+        .cell-inp.bold { font-weight: bold; }
+
+        .editable-wrap-cell {
+            width: 100%;
+            min-height: 18px;
+            font-family: inherit;
+            font-size: 10.5px;
+            line-height: 1.35;
+            color: #000;
+            outline: none;
+            white-space: normal;
+            word-break: break-word;
+            padding: 1px 2px;
+        }
+        .editable-wrap-cell:focus {
+            background: #f0f9ff;
+        }
+
+        /* ─── ផ្នែកបញ្ចប់បញ្ជី និងស្ថិតិតាមអាយុ ─── */
+        .closing-stats-grid {
+            margin-top: 10px;
+            font-size: 11.5px;
+            line-height: 1.85;
+        }
+        .closing-line-top {
+            display: grid;
+            grid-template-columns: 26% 24% 26% 24%;
+            margin-bottom: 2px;
+        }
+        .age-stats-rows {
+            display: grid;
+            grid-template-columns: 33.3% 33.3% 33.4%;
+            row-gap: 2px;
+        }
+        .age-stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .stat-val {
+            font-weight: bold;
+            display: inline-block;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        /* ─── ផ្នែកហត្ថលេខា ─── */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 45% 55%;
+            margin-top: 14px;
+            font-size: 12px;
+            line-height: 1.75;
+        }
+        .sig-left {
+            text-align: center;
+            padding-top: 14px;
+        }
+        .sig-right {
+            text-align: center;
+        }
+        .sig-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        .sig-name-space {
+            margin-top: 42px;
+            font-weight: bold;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 8mm 10mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .a4-landscape {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .roster-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .closing-stats-grid, .signatures-grid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="roster-app">កំពុងទាញទិន្នន័យបញ្ជីឈ្មោះសិស្ស...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let metaState = {};
+        let customOverrides = {};
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function toKhmerTwoDigits(num) {
+            const n = Math.max(0, Number(num) || 0);
+            return toKhmerNum(String(n).padStart(2, '0'));
+        }
+
+        function fromKhmerNum(val) {
+            return String(val ?? '').replace(/[០-៩]/g, d => String(KHMER_DIGITS.indexOf(d)));
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatGenderShort(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            if (g === 'f' || g === 'female' || g.includes('ស្រី')) return 'ស្រី';
+            if (g === 'm' || g === 'male' || g.includes('ប្រុស')) return 'ប្រុស';
+            return raw || '';
+        }
+
+        function isFemaleGender(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            return g === 'f' || g === 'female' || g.includes('ស្រី');
+        }
+
+        function formatDobKhmer(dobStr) {
+            if (!dobStr) return '';
+            const clean = String(dobStr).trim();
+            const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (isoMatch) {
+                const [, y, m, d] = isoMatch;
+                return toKhmerNum(`${d.padStart(2, '0')}-${m.padStart(2, '0')}-${y}`);
+            }
+            return toKhmerNum(clean);
+        }
+
+        function calcAgeFromDob(dobStr, refYear) {
+            if (!dobStr) return null;
+            const m = fromKhmerNum(String(dobStr)).match(/\d{4}/);
+            if (!m) return null;
+            const birthYear = Number(m[0]);
+            if (Number.isNaN(birthYear) || birthYear <= 1900 || birthYear > refYear) return null;
+            return refYear - birthYear;
+        }
+
+        function buildBirthPlace(stu) {
+            if (stu.place_of_birth) return stu.place_of_birth;
+            const v = stu.birth_village || stu.current_village || '';
+            const c = stu.birth_commune || stu.current_commune || '';
+            const d = stu.birth_district || stu.current_district || '';
+            const p = stu.birth_province || stu.current_province || '';
+            const parts = [
+                v ? `${v}` : '',
+                c ? `${c}` : '',
+                d ? `${d}` : '',
+                p ? `${p}` : ''
+            ].filter(Boolean);
+            return parts.join(' ');
+        }
+
+        function getStorageKey() {
+            const sId = currentSchool?.id || 'default';
+            const cId = selectedClassId || 'default';
+            return `student_roster_v2_${sId}_${cId}`;
+        }
+
+        function loadLocalState(clsObj) {
+            const defaultMeta = {
+                office_department: currentSchool?.office_department || 'មន្ទីរអប់រំយុវជននិងកីឡា',
+                school_name: currentSchool?.school_name || '',
+                class_name: clsObj?.class_name || '',
+                academic_year: clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧',
+                management_role: currentSchool?.management_role || 'នាយក',
+                principal_name: currentSchool?.principal_name || '',
+                teacher_name: clsObj?.homeroom_teacher_name || currentUser?.full_name || '',
+                lunar_date: 'ថ្ងៃ............ខែ............ឆ្នាំ............ព.ស.២៥៦...',
+                solar_date: 'ធ្វើនៅ.....................ថ្ងៃទី........ខែ.............ឆ្នាំ ២០២...'
+            };
+
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    metaState = {
+                        ...defaultMeta,
+                        ...(parsed.meta || {}),
+                        school_name: parsed.meta?.school_name || defaultMeta.school_name,
+                        class_name: parsed.meta?.class_name || defaultMeta.class_name,
+                        academic_year: parsed.meta?.academic_year || defaultMeta.academic_year,
+                        teacher_name: parsed.meta?.teacher_name || defaultMeta.teacher_name
+                    };
+                    customOverrides = parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {};
+                    return;
+                }
+            } catch (_) {}
+
+            metaState = defaultMeta;
+            customOverrides = {};
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify({
+                    meta: metaState,
+                    overrides: customOverrides
+                }));
+            } catch (_) {}
+        }
+
+        async function resetOverrides() {
+            // លុបរាល់ទិន្នន័យដែលបានកែសម្រួលទុកក្នុង localStorage សម្រាប់បញ្ជីឈ្មោះសិស្ស
+            Object.keys(localStorage).forEach(k => {
+                if (k.startsWith('student_roster_')) {
+                    localStorage.removeItem(k);
+                }
+            });
+            customOverrides = {};
+            metaState = {};
+
+            const app = document.getElementById('roster-app');
+            if (app) {
+                app.style.opacity = '0.6';
+            }
+
+            // ទាញទិន្នន័យស្រស់ៗពី Database ឡើងវិញ (មិនយក Cache ពី Parent ទេ)
+            await loadRosterData(true);
+
+            if (app) {
+                app.style.opacity = '1';
+            }
+            alert('✓ បានទាញទិន្នន័យដើមពី Database ឡើងវិញរួចរាល់!');
+        }
+
+        function onMetaInput(field, val) {
+            metaState[field] = val;
+            saveLocalState();
+            if (field === 'academic_year') {
+                renderPage();
+            }
+        }
+
+        function onRowCellInput(stuId, field, val) {
+            const sid = String(stuId);
+            if (!customOverrides[sid]) customOverrides[sid] = {};
+            customOverrides[sid][field] = val;
+            saveLocalState();
+            if (field === 'age' || field === 'dob') {
+                recalcAgeStatsDOM();
+            }
+        }
+
+        function getRefYear() {
+            const yrMatch = fromKhmerNum(metaState.academic_year || '').match(/\d{4}/);
+            return yrMatch ? Number(yrMatch[0]) : new Date().getFullYear();
+        }
+
+        function getEffectiveStudentRow(stu) {
+            const ov = customOverrides[String(stu.id)] || {};
+            const refYear = getRefYear();
+            const computedAge = calcAgeFromDob(stu.date_of_birth || stu.dob, refYear);
+
+            const ageStr = ov.age !== undefined
+                ? ov.age
+                : (computedAge !== null ? toKhmerNum(computedAge) : '');
+
+            const specialDefault = stu.child_status || '';
+            const noteDefault = stu.remarks || (stu.from_class ? `មកពី${stu.from_class}` : '');
+
+            return {
+                student_code: ov.student_code !== undefined ? ov.student_code : (stu.student_code || ''),
+                full_name: ov.full_name !== undefined ? ov.full_name : (stu.full_name || ''),
+                gender: ov.gender !== undefined ? ov.gender : formatGenderShort(stu.gender),
+                dob: ov.dob !== undefined ? ov.dob : formatDobKhmer(stu.date_of_birth || stu.dob),
+                age: ageStr,
+                pob: ov.pob !== undefined ? ov.pob : buildBirthPlace(stu),
+                father_name: ov.father_name !== undefined ? ov.father_name : (stu.father_name || ''),
+                mother_name: ov.mother_name !== undefined ? ov.mother_name : (stu.mother_name || ''),
+                special: ov.special !== undefined ? ov.special : specialDefault,
+                note: ov.note !== undefined ? ov.note : noteDefault
+            };
+        }
+
+        function recalcAgeStatsDOM() {
+            const totalStu = studentsList.length;
+            let totalFemale = 0;
+
+            const buckets = {
+                lt6: { t: 0, f: 0 },
+                a6: { t: 0, f: 0 },
+                a7: { t: 0, f: 0 },
+                a8: { t: 0, f: 0 },
+                a9: { t: 0, f: 0 },
+                a10: { t: 0, f: 0 },
+                a11: { t: 0, f: 0 },
+                a12: { t: 0, f: 0 },
+                gt12: { t: 0, f: 0 }
+            };
+
+            studentsList.forEach(stu => {
+                const eff = getEffectiveStudentRow(stu);
+                const isF = isFemaleGender(eff.gender || stu.gender);
+                if (isF) totalFemale++;
+
+                const ageNum = parseInt(fromKhmerNum(eff.age).trim(), 10);
+                if (!Number.isNaN(ageNum)) {
+                    let key = null;
+                    if (ageNum < 6) key = 'lt6';
+                    else if (ageNum >= 6 && ageNum <= 12) key = `a${ageNum}`;
+                    else if (ageNum > 12) key = 'gt12';
+
+                    if (key && buckets[key]) {
+                        buckets[key].t++;
+                        if (isF) buckets[key].f++;
+                    }
+                }
+            });
+
+            const lastStu = studentsList[studentsList.length - 1] || null;
+            const lastName = lastStu ? getEffectiveStudentRow(lastStu).full_name : '....................';
+
+            const setTxt = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = v;
+            };
+
+            setTxt('end_seq_num', toKhmerTwoDigits(totalStu));
+            setTxt('end_stu_name', lastName);
+            setTxt('total_all_stu', toKhmerTwoDigits(totalStu));
+            setTxt('total_all_fem', toKhmerTwoDigits(totalFemale));
+
+            Object.keys(buckets).forEach(k => {
+                setTxt(`st_${k}_t`, toKhmerTwoDigits(buckets[k].t));
+                setTxt(`st_${k}_f`, toKhmerTwoDigits(buckets[k].f));
+            });
+        }
+
+        function renderPage() {
+            const app = document.getElementById('roster-app');
+            const totalRows = studentsList.length;
+
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl
+                ? `<img src="${escapeHtml(logoUrl)}" alt="School Logo" class="school-logo-top">`
+                : '';
+
+            let tbodyHtml = '';
+            if (totalRows === 0) {
+                tbodyHtml = `
+                    <tr>
+                        <td colspan="11" style="text-align:center; padding:12px; color:#64748b;">
+                            មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ
+                        </td>
+                    </tr>
+                `;
+            } else {
+                for (let i = 0; i < totalRows; i++) {
+                    const stu = studentsList[i];
+                    const eff = getEffectiveStudentRow(stu);
+                    tbodyHtml += `
+                        <tr>
+                            <td style="text-align:center;">${toKhmerNum(i + 1)}</td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.student_code)}" oninput="onRowCellInput(${stu.id}, 'student_code', this.value)"></td>
+                            <td><input type="text" class="cell-inp bold" style="padding-left:4px;" value="${escapeHtml(eff.full_name)}" oninput="onRowCellInput(${stu.id}, 'full_name', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.gender)}" oninput="onRowCellInput(${stu.id}, 'gender', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.dob)}" oninput="onRowCellInput(${stu.id}, 'dob', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.age)}" oninput="onRowCellInput(${stu.id}, 'age', this.value)"></td>
+                            <td><div class="editable-wrap-cell" contenteditable="true" oninput="onRowCellInput(${stu.id}, 'pob', this.innerText)">${escapeHtml(eff.pob)}</div></td>
+                            <td><input type="text" class="cell-inp" value="${escapeHtml(eff.father_name)}" oninput="onRowCellInput(${stu.id}, 'father_name', this.value)"></td>
+                            <td><input type="text" class="cell-inp" value="${escapeHtml(eff.mother_name)}" oninput="onRowCellInput(${stu.id}, 'mother_name', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.special)}" oninput="onRowCellInput(${stu.id}, 'special', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(eff.note)}" oninput="onRowCellInput(${stu.id}, 'note', this.value)"></td>
+                        </tr>
+                    `;
+                }
+            }
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📋 បញ្ជីឈ្មោះសិស្ស</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || metaState.school_name || '-')}</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-rose" onclick="resetOverrides()">↺ ទាញទិន្នន័យដើមឡើងវិញ</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពបញ្ជី (A4 ផ្តេក)</button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="filter-grid">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select id="filter_class_id" onchange="onClassChanged()">
+                                ${classesList.length > 0
+                                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>'
+                                }
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ចំនួនសិស្សក្នុងថ្នាក់</label>
+                            <div style="padding:7px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:bold;">
+                                សរុប ${toKhmerNum(studentsList.length)} នាក់
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-landscape">
+                    <div class="header-top-row">
+                        <div class="school-info-left">
+                            ${logoHtml}
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center;" value="${escapeHtml(metaState.office_department)}" oninput="onMetaInput('office_department', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.school_name)}" oninput="onMetaInput('school_name', this.value)"></div>
+                        </div>
+                        <div class="motto-right">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="motto-tacteng">═══════❖═══════</div>
+                        </div>
+                    </div>
+
+                    <div class="doc-center-title">
+                        បញ្ជីឈ្មោះសិស្ស<br>
+                        "<input type="text" class="inline-edit" style="width:115px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.class_name)}" oninput="onMetaInput('class_name', this.value)">"
+                        ឆ្នាំសិក្សាៈ <input type="text" class="inline-edit" style="width:160px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.academic_year)}" oninput="onMetaInput('academic_year', this.value)">
+                    </div>
+
+                    <table class="roster-table">
+                        <colgroup>
+                            <col style="width:3.5%;">
+                            <col style="width:6.8%;">
+                            <col style="width:14%;">
+                            <col style="width:4.2%;">
+                            <col style="width:9.2%;">
+                            <col style="width:4.2%;">
+                            <col style="width:21.5%;">
+                            <col style="width:10.5%;">
+                            <col style="width:10.5%;">
+                            <col style="width:8.6%;">
+                            <col style="width:7%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>ល.រ</th>
+                                <th>អត្តលេខ</th>
+                                <th>គោត្តនាម-នាមខ្លួន</th>
+                                <th>ភេទ</th>
+                                <th>ថ្ងៃខែឆ្នាំកំណើត</th>
+                                <th>អាយុ</th>
+                                <th>ទីកន្លែងកំណើត</th>
+                                <th>ឈ្មោះឪពុក</th>
+                                <th>ឈ្មោះម្តាយ</th>
+                                <th>លក្ខណៈពិសេស</th>
+                                <th>ផ្សេងៗ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tbodyHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="closing-stats-grid">
+                        <div class="closing-line-top">
+                            <div>បញ្ឈប់បញ្ជីសិស្សត្រឹមលេខរៀងទី <span id="end_seq_num" class="stat-val">០០</span></div>
+                            <div>ត្រង់ឈ្មោះ៖ <span id="end_stu_name" style="font-weight:bold;">....................</span></div>
+                            <div>ចំនួនសិស្សសរុប៖ <span id="total_all_stu" class="stat-val">០០</span> នាក់</div>
+                            <div>មានស្រីសរុប៖ <span id="total_all_fem" class="stat-val">០០</span> នាក់</div>
+                        </div>
+
+                        <div class="age-stats-rows">
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុតិចជាង៦ឆ្នាំ <span id="st_lt6_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_lt6_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ៦ឆ្នាំ <span id="st_a6_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a6_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ៧ឆ្នាំ <span id="st_a7_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a7_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ៨ឆ្នាំ <span id="st_a8_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a8_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ៩ឆ្នាំ <span id="st_a9_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a9_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ១០ឆ្នាំ <span id="st_a10_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a10_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ១១ឆ្នាំ <span id="st_a11_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a11_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុ១២ឆ្នាំ <span id="st_a12_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_a12_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                            <div class="age-stat-item">
+                                <span>សិស្សអាយុលើស១២ឆ្នាំ <span id="st_gt12_t" class="stat-val">០០</span> នាក់</span>
+                                <span>ស្រី <span id="st_gt12_f" class="stat-val">០០</span> នាក់</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signatures-grid">
+                        <div class="sig-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sig-moul" style="margin-top:2px;">${escapeHtml(metaState.management_role)}</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.principal_name)}</div>
+                        </div>
+                        <div class="sig-right">
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="onMetaInput('lunar_date', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="onMetaInput('solar_date', this.value)"></div>
+                            <div class="sig-moul" style="margin-top:2px;">គ្រូទទួលបន្ទុកថ្នាក់</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.teacher_name)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            recalcAgeStatsDOM();
+        }
+
+        function getParentContextFallback() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    const pWin = window.parent;
+                    return {
+                        school: pWin.currentSchool || pWin.activeSchool || null,
+                        user: pWin.currentUser || pWin.user || null,
+                        classes: Array.isArray(pWin.classesList) ? pWin.classesList : (Array.isArray(pWin.allClasses) ? pWin.allClasses : []),
+                        students: Array.isArray(pWin.studentsList) ? pWin.studentsList : (Array.isArray(pWin.allStudents) ? pWin.allStudents : []),
+                        selectedClassId: pWin.selectedClassId || null
+                    };
+                }
+            } catch (_) {}
+            return { school: null, user: null, classes: [], students: [], selectedClassId: null };
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function onClassChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            selectedClassId = Number(clsEl?.value) || null;
+            await loadRosterData();
+        }
+
+        async function loadRosterData(forceFresh = false) {
+            const app = document.getElementById('roster-app');
+            try {
+                const parentCtx = forceFresh
+                    ? { school: null, user: null, classes: [], students: [], selectedClassId: null }
+                    : getParentContextFallback();
+
+                if (parentCtx.school && !currentSchool) currentSchool = parentCtx.school;
+                if (parentCtx.user && !currentUser) currentUser = parentCtx.user;
+
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                if (selectedClassId) p.set('class_id', String(selectedClassId));
+                p.set('_t', String(Date.now()));
+
+                const [priRes, scoresRes, meRes] = await Promise.all([
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    safeFetchJson('/api/scores?' + p.toString()),
+                    safeFetchJson('/api/me?_t=' + Date.now())
+                ]);
+
+                if (priRes.status === 401 && scoresRes.status === 401 && meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const priData = priRes.data || {};
+                const scData = scoresRes.data || {};
+                const meData = meRes.data || {};
+
+                currentUser = meData?.user || (meData?.id ? meData : currentUser);
+                currentSchool = priData?.school || scData?.school || meData?.school || currentSchool;
+
+                const candidateClasses = [
+                    ...parentCtx.classes,
+                    ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                    ...(Array.isArray(priData?.classes) ? priData.classes : [])
+                ];
+
+                const clsMap = new Map();
+                candidateClasses.forEach(c => {
+                    if (c && c.id !== undefined) {
+                        const existing = clsMap.get(Number(c.id)) || {};
+                        clsMap.set(Number(c.id), { ...existing, ...c });
+                    }
+                });
+                classesList = Array.from(clsMap.values());
+
+                selectedClassId = priData?.selectedClassId
+                    || scData?.selectedClassId
+                    || selectedClassId
+                    || parentCtx.selectedClassId
+                    || (classesList[0]?.id ?? null);
+
+                const candidateStudents = [
+                    ...parentCtx.students,
+                    ...(Array.isArray(scData?.students) ? scData.students : []),
+                    ...(Array.isArray(priData?.students) ? priData.students : [])
+                ];
+
+                const stuMap = new Map();
+                candidateStudents.forEach(s => {
+                    if (s && s.id !== undefined) {
+                        if (!selectedClassId || !s.class_id || Number(s.class_id) === Number(selectedClassId)) {
+                            const existing = stuMap.get(Number(s.id)) || {};
+                            stuMap.set(Number(s.id), { ...existing, ...s });
+                        }
+                    }
+                });
+                studentsList = Array.from(stuMap.values());
+
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+                loadLocalState(clsObj);
+                renderPage();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadRosterData();
+    </script>
+</body>
+</html>

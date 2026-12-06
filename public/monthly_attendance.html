@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Battambang', 'Siemreap', sans-serif; background: #f1f5f9; color: #0f172a; padding: 0 18px 40px 18px; }
+        .sticky-header { position: sticky; top: 0; z-index: 50; background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(10px); padding: 12px 6px; margin-bottom: 14px; border-bottom: 2px solid #e2e8f0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill { background: #e0f2fe; color: #0369a1; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: bold; }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn { padding: 8px 13px; border: none; border-radius: 8px; color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-green { background: #059669; } .btn-green:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .control-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03); }
+        .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"] { width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 12.5px; background: #fff; }
+        .remark-input { padding: 4px 7px !important; font-size: 12px !important; border-radius: 6px !important; border: 1px solid #cbd5e1; min-width: 110px; }
+        .sheet-paper { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 22px 24px 30px 24px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); }
+        .official-top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 10px; }
+        .official-left-block { text-align: left; font-size: 13px; line-height: 1.65; font-weight: bold; }
+        .official-logo-img { width: 54px; height: 54px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; padding: 2px; margin-bottom: 5px; display: block; }
+        .official-right-motto { text-align: center; font-size: 13.5px; line-height: 1.7; font-weight: bold; }
+        .kingdom-motto-title { font-family: 'Moul', 'Battambang', serif; font-size: 15px; font-weight: normal; }
+        .sheet-heading { text-align: center; margin: 8px 0 16px 0; }
+        .sheet-title { font-family: 'Moul', 'Battambang', serif; font-size: 19px; font-weight: normal; color: #0f172a; margin-bottom: 4px; }
+        .sheet-sub { font-size: 13.5px; font-weight: bold; color: #334155; }
+        .table-wrap { overflow-x: auto; }
+        table.summary-att-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        table.summary-att-table th, table.summary-att-table td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: center; white-space: nowrap; }
+        table.summary-att-table th { background: #f8fafc; font-weight: bold; color: #0f172a; }
+        td.left-text { text-align: left; }
+        .badge-p-txt { color: #b45309; font-weight: bold; }
+        .badge-a-txt { color: #dc2626; font-weight: bold; }
+        .badge-l-txt { color: #4338ca; font-weight: bold; }
+        .badge-tot-txt { color: #0f172a; font-weight: bold; background: #f8fafc; }
+        .summary-footer-clean { margin-top: 16px; padding: 4px 2px; font-size: 13px; line-height: 1.9; color: #0f172a; }
+        .summary-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; }
+        .red-num { color: #dc2626; font-weight: bold; margin: 0 3px; }
+        .signatures-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 24px; text-align: center; font-size: 13px; line-height: 1.8; }
+        .sig-bold { font-weight: bold; } .sig-space { height: 54px; }
+        .status-msg { font-size: 12.5px; font-weight: bold; color: #059669; }
+        .notice { padding: 16px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 14px; text-align: center; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            .sticky-header, .control-panel { display: none !important; }
+            body { background: #fff; padding: 0; }
+            .sheet-paper { border: none; box-shadow: none; padding: 0; width: 100%; }
+            .table-wrap { overflow: visible !important; width: 100%; }
+            table.summary-att-table {
+                width: 100% !important;
+                max-width: 100% !important;
+                font-size: 10.5px;
+                border-collapse: collapse;
+            }
+            table.summary-att-table th,
+            table.summary-att-table td {
+                border: 1px solid #000 !important;
+                padding: 4px 3px;
+            }
+            .remark-input {
+                width: 100% !important;
+                min-width: 0 !important;
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                text-align: center;
+                font-size: 10.5px;
+            }
+            .summary-stats-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="monthly-att-app">កំពុងទាញទិន្នន័យតារាងអវត្តមានប្រចាំខែ...</div>
+
+    <script>
+        let isPlatformAdmin = false;
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let selectedMonthNum = new Date().getMonth() + 1;
+        let selectedYearNum = new Date().getFullYear();
+        let attendanceMap = {};
+        let remarksMap = {};
+        let statusMessage = '';
+
+        const KHMER_MONTHS = [
+            { num: 1, name: 'ខែមករា' }, { num: 2, name: 'ខែកុម្ភៈ' }, { num: 3, name: 'ខែមីនា' },
+            { num: 4, name: 'ខែមេសា' }, { num: 5, name: 'ខែឧសភា' }, { num: 6, name: 'ខែមិថុនា' },
+            { num: 7, name: 'ខែកក្កដា' }, { num: 8, name: 'ខែសីហា' }, { num: 9, name: 'ខែកញ្ញា' },
+            { num: 10, name: 'ខែតុលា' }, { num: 11, name: 'ខែវិច្ឆិកា' }, { num: 12, name: 'ខែធ្នូ' }
+        ];
+        const DEFAULT_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#e0f2fe"/><text x="32" y="40" text-anchor="middle" font-size="26">🏫</text></svg>');
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function formatClassLabelForHeader(rawClassName) {
+            const name = String(rawClassName || '').trim();
+            if (!name || name === '-') return 'ថ្នាក់៖ -';
+            return name.startsWith('ថ្នាក់') ? name : `ថ្នាក់៖ ${name}`;
+        }
+        function formatDobDisplay(rawDob) {
+            const s = String(rawDob || '').trim();
+            if (!s) return '-';
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+        }
+        function getDaysCountInMonth(year, month1To12) { return new Date(year, month1To12, 0).getDate(); }
+
+        async function fetchMonthlyDataFromDatabase() {
+            if (!selectedClassId) {
+                attendanceMap = {};
+                remarksMap = {};
+                return;
+            }
+            const params = new URLSearchParams();
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+            if (activeSchoolId) params.set('school_id', String(activeSchoolId));
+            params.set('class_id', String(selectedClassId));
+            params.set('year', String(selectedYearNum));
+            params.set('month', String(selectedMonthNum));
+
+            const res = await fetch('/api/attendance?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                attendanceMap = (data.records && typeof data.records === 'object') ? data.records : {};
+                remarksMap = (data.remarks && typeof data.remarks === 'object') ? data.remarks : {};
+            } else {
+                attendanceMap = {};
+                remarksMap = {};
+            }
+        }
+
+        function onRemarkInput(studentId, val) {
+            remarksMap[String(studentId)] = val;
+        }
+
+        function isFemaleStudent(stu) {
+            const g = String(stu?.gender || '').trim();
+            return g.includes('ស្រី') || g.toUpperCase() === 'F' || g.toLowerCase() === 'female';
+        }
+
+        function computeStudentMonthlySummary(studentId, totalDays) {
+            let countP = 0, countA = 0, countL = 0;
+            const stuRecord = attendanceMap?.[String(studentId)] || {};
+            for (let d = 1; d <= totalDays; d++) {
+                ['M', 'A'].forEach(sess => {
+                    const code = stuRecord[`${d}_${sess}`] || '';
+                    if (code === 'P') countP++;
+                    else if (code === 'A') countA++;
+                    else if (code === 'L') countL++;
+                });
+            }
+            const totalAbsentSessions = countP + countA;
+            const totalAbsentDays = (totalAbsentSessions / 2).toFixed(1).replace(/\.0$/, '');
+            return { countP, countA, countL, totalAbsentSessions, totalAbsentDays };
+        }
+
+        async function saveRemarksToDatabase() {
+            const monthObj = KHMER_MONTHS.find(m => m.num === Number(selectedMonthNum));
+            const periodLabel = monthObj ? monthObj.name : `ខែទី${selectedMonthNum}`;
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || null;
+
+            statusMessage = 'កំពុងរក្សាទុកក្នុង Database...';
+            renderMonthlySummarySheet();
+
+            try {
+                const res = await fetch('/api/attendance/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        school_id: activeSchoolId,
+                        class_id: selectedClassId,
+                        year: selectedYearNum,
+                        month: selectedMonthNum,
+                        period_label: periodLabel,
+                        remarks: remarksMap
+                    })
+                });
+                const json = await res.json();
+                if (!res.ok || json.error) throw new Error(json.error || `HTTP ${res.status}`);
+                statusMessage = '✅ រក្សាទុកកំណត់សម្គាល់ក្នុង Database រួចរាល់!';
+            } catch (err) {
+                console.error(err);
+                statusMessage = `❌ រក្សាទុកមិនបាន៖ ${err.message}`;
+            }
+            renderMonthlySummarySheet();
+        }
+
+        function renderMonthlySummarySheet() {
+            const container = document.getElementById('monthly-att-sheet-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const provinceText = currentSchool?.province ? `ខេត្ត${String(currentSchool.province).replace(/^ខេត្ត/, '').trim()}` : '';
+            const schoolNameText = currentSchool?.school_name ? String(currentSchool.school_name).trim() : 'សាលាបឋមសិក្សា';
+            const principalNameText = currentSchool?.principal_name ? String(currentSchool.principal_name).trim() : '';
+            const mgmtRoleText = currentSchool?.management_role ? String(currentSchool.management_role).trim() : 'នាយកសាលា';
+            const homeroomTeacherText = clsObj?.homeroom_teacher_name ? String(clsObj.homeroom_teacher_name).trim() : '';
+            const classDisplay = formatClassLabelForHeader(clsObj?.class_name);
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const logoSrc = currentSchool?.logo_url ? escapeHtml(currentSchool.logo_url) : DEFAULT_LOGO;
+
+            const monthObj = KHMER_MONTHS.find(m => m.num === Number(selectedMonthNum)) || KHMER_MONTHS[0];
+            const totalDays = getDaysCountInMonth(Number(selectedYearNum), Number(selectedMonthNum));
+
+            let sumAllP = 0, sumAllA = 0, sumAllL = 0;
+
+            const rowsHtml = studentsList.length > 0
+                ? studentsList.map((stu, idx) => {
+                    const s = computeStudentMonthlySummary(stu.id, totalDays);
+                    sumAllP += s.countP; sumAllA += s.countA; sumAllL += s.countL;
+                    const remVal = remarksMap[String(stu.id)] || '';
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td><strong>${escapeHtml(stu.student_code || '-')}</strong></td>
+                            <td class="left-text"><strong>${escapeHtml(stu.full_name || '')}</strong></td>
+                            <td>${escapeHtml(stu.gender || '-')}</td>
+                            <td>${escapeHtml(formatDobDisplay(stu.date_of_birth || stu.dob))}</td>
+                            <td class="badge-p-txt">${s.countP}</td>
+                            <td class="badge-a-txt">${s.countA}</td>
+                            <td class="badge-l-txt">${s.countL}</td>
+                            <td class="badge-tot-txt">${s.totalAbsentSessions} ពេល (${s.totalAbsentDays} ថ្ងៃ)</td>
+                            <td><input type="text" class="remark-input" value="${escapeHtml(remVal)}" placeholder="-" oninput="onRemarkInput(${stu.id}, this.value)"></td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="10" style="padding:16px;">មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ។</td></tr>`;
+
+            container.innerHTML = `
+                <div class="sheet-paper">
+                    <div class="official-top-bar">
+                        <div class="official-left-block">
+                            <img src="${logoSrc}" alt="Logo" class="official-logo-img" onerror="this.onerror=null;this.src='${DEFAULT_LOGO}';">
+                            <div>មន្ទីរអប់រំ យុវជន និងកីឡា ${escapeHtml(provinceText)}</div>
+                            <div>${escapeHtml(schoolNameText)}</div>
+                        </div>
+                        <div class="official-right-motto">
+                            <div class="kingdom-motto-title">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                        </div>
+                    </div>
+                    <div class="sheet-heading">
+                        <div class="sheet-title">តារាងសរុបអវត្តមានសិស្សប្រចាំ${escapeHtml(monthObj.name)} ឆ្នាំ${selectedYearNum}</div>
+                        <div class="sheet-sub">${escapeHtml(classDisplay)} &nbsp;|&nbsp; ឆ្នាំសិក្សា៖ ${escapeHtml(academicYearText)}</div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="summary-att-table">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">ល.រ</th>
+                                    <th rowspan="2">អត្តលេខ</th>
+                                    <th rowspan="2">គោត្តនាម និងនាម</th>
+                                    <th rowspan="2">ភេទ</th>
+                                    <th rowspan="2">ថ្ងៃខែឆ្នាំកំណើត</th>
+                                    <th colspan="4">ចំនួនអវត្តមាន និងមកយឺតប្រចាំខែ (គិតជាពេល ព្រឹក/រសៀល)</th>
+                                    <th rowspan="2">កំណត់សម្គាល់</th>
+                                </tr>
+                                <tr>
+                                    <th class="badge-p-txt">មានច្បាប់ (ច)</th>
+                                    <th class="badge-a-txt">អត់ច្បាប់ (អ)</th>
+                                    <th class="badge-l-txt">មកយឺត (យ)</th>
+                                    <th class="badge-tot-txt">សរុបអវត្តមាន (ច+អ)</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="summary-footer-clean">
+                        <div class="summary-stats-grid">
+                            <div>បញ្ឈប់បញ្ជីត្រឹមសិស្សសរុប៖ <span class="red-num">${studentsList.length}</span> នាក់ (ស្រី៖ <span class="red-num">${studentsList.filter(isFemaleStudent).length}</span> នាក់)</div>
+                            <div>សរុបមានច្បាប់ (ច)៖ <span class="red-num">${sumAllP}</span> ពេល</div>
+                            <div>សរុបអត់ច្បាប់ (អ)៖ <span class="red-num">${sumAllA}</span> ពេល</div>
+                            <div>សរុបមកយឺត (យ)៖ <span class="red-num">${sumAllL}</span> ពេល</div>
+                            <div>សរុបអវត្តមានរួម (ច+អ)៖ <span class="red-num">${sumAllP + sumAllA}</span> ពេល</div>
+                            <div>សម្គាល់៖ ២ ពេល (ព្រឹក+រសៀល) = ១ ថ្ងៃ</div>
+                        </div>
+                    </div>
+                    <div class="signatures-grid">
+                        <div>
+                            <div class="sig-bold">បានឃើញ និងឯកភាព</div>
+                            <div class="sig-bold">${escapeHtml(mgmtRoleText)}</div>
+                            <div class="sig-space"></div>
+                            ${principalNameText ? `<div class="sig-bold">${escapeHtml(principalNameText)}</div>` : ''}
+                        </div>
+                        <div>
+                            <div>ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥...</div>
+                            <div>ធ្វើនៅ.................... ថ្ងៃទី...... ខែ...... ឆ្នាំ${selectedYearNum}</div>
+                            <div class="sig-bold">គ្រូបន្ទុកថ្នាក់</div>
+                            <div class="sig-space"></div>
+                            ${homeroomTeacherText ? `<div class="sig-bold">${escapeHtml(homeroomTeacherText)}</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const statusEl = document.getElementById('monthly-att-status');
+            if (statusEl) statusEl.textContent = statusMessage;
+        }
+
+        async function onFilterChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const monthEl = document.getElementById('filter_month_num');
+            const yearEl = document.getElementById('filter_year_num');
+
+            const prevClassId = selectedClassId;
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (monthEl) selectedMonthNum = Number(monthEl.value) || 1;
+            if (yearEl) selectedYearNum = Number(yearEl.value) || new Date().getFullYear();
+
+            statusMessage = '';
+            if (selectedClassId !== prevClassId) {
+                await loadMonthlyAttendancePage();
+            } else {
+                await fetchMonthlyDataFromDatabase();
+                renderMonthlySummarySheet();
+            }
+        }
+
+        async function loadMonthlyAttendancePage() {
+            const app = document.getElementById('monthly-att-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = '<div class="notice">គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។</div>';
+                    return;
+                }
+
+                await fetchMonthlyDataFromDatabase();
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                const monthOptionsHtml = KHMER_MONTHS.map(m =>
+                    `<option value="${m.num}" ${m.num === Number(selectedMonthNum) ? 'selected' : ''}>${m.name} (${getDaysCountInMonth(selectedYearNum, m.num)} ថ្ងៃ)</option>`
+                ).join('');
+
+                const years = [2025, 2026, 2027, 2028];
+                const yearOptionsHtml = years.map(y =>
+                    `<option value="${y}" ${y === Number(selectedYearNum) ? 'selected' : ''}>ឆ្នាំ ${y}</option>`
+                ).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">📉 តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                            <span id="monthly-att-status" class="status-msg">${escapeHtml(statusMessage)}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-green" onclick="saveRemarksToDatabase()">💾 រក្សាទុកក្នុង Database</button>
+                            <button type="button" class="btn btn-blue" onclick="loadMonthlyAttendancePage()">🔄 ផ្ទុកឡើងវិញ</button>
+                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ព</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onFilterChanged()">${classOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ប្រចាំខែ</label>
+                                <select id="filter_month_num" onchange="onFilterChanged()">${monthOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ឆ្នាំសកល</label>
+                                <select id="filter_year_num" onchange="onFilterChanged()">${yearOptionsHtml}</select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="monthly-att-sheet-container"></div>
+                `;
+
+                renderMonthlySummarySheet();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យតារាងអវត្តមានប្រចាំខែ៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        window.addEventListener('focus', async () => {
+            await fetchMonthlyDataFromDatabase();
+            renderMonthlySummarySheet();
+        });
+
+        loadMonthlyAttendancePage();
+    </script>
+</body>
+</html>

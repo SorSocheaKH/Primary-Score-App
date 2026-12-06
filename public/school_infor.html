@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>គ្រប់គ្រងព័ត៌មានសាលា និងគ្រូបន្ទុកថ្នាក់</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0 18px 24px 18px;
+        }
+
+        /* ─── HEADER ថេបនៅជាប់ផ្នែកខាងលើជានិច្ចពេល Scroll ─── */
+        .sticky-tab-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .page-tab-btn {
+            padding: 9px 16px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .page-tab-btn:hover { background: #e2e8f0; }
+        .page-tab-btn.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #0284c7;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
+        }
+
+        .page-tab-pane { display: none; }
+        .page-tab-pane.active { display: block; }
+
+        .box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        h2 { font-size: 18px; color: #0f172a; margin-bottom: 6px; }
+        h3 { font-size: 15px; color: #0284c7; margin-bottom: 12px; }
+        p.desc { font-size: 13.5px; color: #64748b; margin-bottom: 14px; }
+
+        .logo-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+        .logo-preview {
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
+            object-fit: contain;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            padding: 4px;
+        }
+        .photo-preview {
+            width: 68px;
+            height: 82px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+        }
+        .placeholder-box {
+            width: 72px;
+            height: 72px;
+            border-radius: 12px;
+            background: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11.5px;
+            font-weight: bold;
+            text-align: center;
+            padding: 4px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+        }
+        input, select {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13.5px;
+            background: #fff;
+        }
+
+        .btn {
+            margin-top: 12px;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13.5px;
+        }
+        .btn-blue { background: #0284c7; }
+        .btn-blue:hover { background: #0369a1; }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-popup-teacher {
+            margin-top: 0;
+            background: #eff6ff;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+        .btn-popup-teacher:hover { background: #e0f2fe; }
+        .teacher-status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .teacher-status-badge.ready {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            min-width: 1120px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 12.5px;
+            vertical-align: middle;
+        }
+        th { background: #f1f5f9; font-weight: bold; }
+        .avatar-sm {
+            width: 36px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-edit {
+            padding: 5px 9px;
+            border: none;
+            border-radius: 6px;
+            background: #0284c7;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+        }
+        .btn-del {
+            padding: 5px 9px;
+            border: none;
+            border-radius: 6px;
+            background: #ef4444;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+        }
+        .notice {
+            padding: 14px;
+            border-radius: 8px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+
+        /* Modal + Tabs ខាងក្នុង Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 840px;
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 85vh; /* កែពី 92vh មក 85vh ដើម្បីឱ្យប៊ូតុងខាងក្រោមឃើញពេញលេញ */
+        }
+        .modal-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .modal-tab-btn {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .modal-tab-btn.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #0284c7;
+        }
+        .modal-tab-pane { display: none; }
+        .modal-tab-pane.active { display: block; }
+    </style>
+</head>
+<body>
+    <div id="school-content">កំពុងទាញទិន្នន័យ...</div>
+
+    <!-- Modal បន្ថែមព័ត៌មានគ្រូបន្ទុកថ្នាក់ -->
+    <div id="add-teacher-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; color:#0f172a;">➕ បំពេញព័ត៌មានគ្រូបន្ទុកថ្នាក់</h3>
+                <button type="button" onclick="closeAddTeacherModal()" style="border:none; background:#f1f5f9; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:bold; font-family:inherit;">✕ បិទ</button>
+            </div>
+
+            <div class="modal-tabs" id="add-modal-tabs">
+                <button type="button" class="modal-tab-btn active" onclick="switchModalTab('add-modal-tabs', 'add-tab-personal', this)">១. ព័ត៌មានផ្ទាល់ខ្លួន & រូបថត</button>
+                <button type="button" class="modal-tab-btn" onclick="switchModalTab('add-modal-tabs', 'add-tab-career', this)">២. ការងារ & កាំប្រាក់</button>
+            </div>
+
+            <div id="add-tab-personal" class="modal-tab-pane active">
+                <div class="logo-bar">
+                    <img id="modal-add-photo-preview" class="photo-preview" src="" alt="រូបថតគ្រូ" style="display:none;">
+                    <div id="modal-add-photo-placeholder" class="placeholder-box" style="width:68px; height:82px;">រូបថត</div>
+                    <div style="flex:1; min-width:220px;">
+                        <div style="font-size:13px; font-weight:bold; margin-bottom:6px;">រូបថតគ្រូបន្ទុកថ្នាក់</div>
+                        <input type="file" accept="image/*" onchange="previewImage(this, 'modal_add_photo_url', 'modal-add-photo-preview', 'modal-add-photo-placeholder')" style="margin-bottom:8px; padding:6px;">
+                        <input type="text" id="modal_add_photo_url" placeholder="URL រូបថត" oninput="syncImageUrl(this.value, 'modal-add-photo-preview', 'modal-add-photo-placeholder')">
+                    </div>
+                </div>
+
+                <div class="grid">
+                    <div class="field-group">
+                        <label>ឈ្មោះគ្រូបន្ទុកថ្នាក់</label>
+                        <input type="text" id="modal_add_teacher_name" placeholder="ឈ្មោះពេញ">
+                    </div>
+                    <div class="field-group">
+                        <label>ភេទ</label>
+                        <select id="modal_add_teacher_gender">
+                            <option value="">-- ជ្រើសរើសភេទ --</option>
+                            <option value="ប្រុស">ប្រុស</option>
+                            <option value="ស្រី">ស្រី</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>ថ្ងៃខែឆ្នាំកំណើត</label>
+                        <input type="date" id="modal_add_teacher_dob">
+                    </div>
+                    <div class="field-group">
+                        <label>លេខទូរស័ព្ទ</label>
+                        <input type="text" id="modal_add_teacher_phone" placeholder="លេខទូរស័ព្ទ">
+                    </div>
+                    <div class="field-group">
+                        <label>អ៊ីមែល (Email)</label>
+                        <input type="email" id="modal_add_teacher_email" placeholder="example@gmail.com">
+                    </div>
+                </div>
+            </div>
+
+            <div id="add-tab-career" class="modal-tab-pane">
+                <div class="grid">
+                    <div class="field-group">
+                        <label>ថ្ងៃខែឆ្នាំចូលបម្រើការងារ</label>
+                        <input type="date" id="modal_add_teacher_hire_date" onchange="autoCalcServiceYears(this, 'modal_add_teacher_service_years')">
+                    </div>
+                    <div class="field-group">
+                        <label>ចំនួនឆ្នាំចូលបម្រើការ</label>
+                        <input type="text" id="modal_add_teacher_service_years" placeholder="ឧ. ១២ ឆ្នាំ">
+                    </div>
+                    <div class="field-group">
+                        <label>ថ្ងៃខែឆ្នាំតាំងស៊ុប</label>
+                        <input type="date" id="modal_add_teacher_tenured_date">
+                    </div>
+                    <div class="field-group">
+                        <label>កាំប្រាក់</label>
+                        <input type="text" id="modal_add_teacher_salary_grade" placeholder="ឧ. ក.១.១ / ២.៤">
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-teal" onclick="applyTeacherModalData()">យល់ព្រម / បញ្ចូលព័ត៌មានគ្រូ</button>
+        </div>
+    </div>
+
+    <!-- Modal កែសម្រួលថ្នាក់ និងគ្រូបន្ទុកថ្នាក់ -->
+    <div id="edit-class-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; color:#0f172a;">✏️ កែសម្រួលព័ត៌មានថ្នាក់ និងគ្រូបន្ទុកថ្នាក់</h3>
+                <button type="button" onclick="closeEditModal()" style="border:none; background:#f1f5f9; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:bold; font-family:inherit;">✕ បិទ</button>
+            </div>
+
+            <div class="modal-tabs" id="edit-modal-tabs">
+                <button type="button" class="modal-tab-btn active" onclick="switchModalTab('edit-modal-tabs', 'edit-tab-personal', this)">១. ព័ត៌មានផ្ទាល់ខ្លួន & រូបថត</button>
+                <button type="button" class="modal-tab-btn" onclick="switchModalTab('edit-modal-tabs', 'edit-tab-career', this)">២. ការងារ & កាំប្រាក់</button>
+                <button type="button" class="modal-tab-btn" onclick="switchModalTab('edit-modal-tabs', 'edit-tab-class', this)">៣. ព័ត៌មានថ្នាក់រៀន</button>
+            </div>
+
+            <form action="/school/classes/update" method="POST">
+                <input type="hidden" name="class_id" id="edit_class_id">
+
+                <div id="edit-tab-personal" class="modal-tab-pane active">
+                    <div class="logo-bar">
+                        <img id="edit-photo-preview" class="photo-preview" src="" alt="រូបថតគ្រូ" style="display:none;">
+                        <div id="edit-photo-placeholder" class="placeholder-box" style="width:68px; height:82px;">រូបថត</div>
+                        <div style="flex:1; min-width:220px;">
+                            <div style="font-size:13px; font-weight:bold; margin-bottom:6px;">រូបថតគ្រូបន្ទុកថ្នាក់</div>
+                            <input type="file" accept="image/*" onchange="previewImage(this, 'edit_teacher_photo_url', 'edit-photo-preview', 'edit-photo-placeholder')" style="margin-bottom:8px; padding:6px;">
+                            <input type="text" id="edit_teacher_photo_url" name="teacher_photo_url" placeholder="URL រូបថត" oninput="syncImageUrl(this.value, 'edit-photo-preview', 'edit-photo-placeholder')">
+                        </div>
+                    </div>
+
+                    <div class="grid">
+                        <div class="field-group">
+                            <label>ឈ្មោះគ្រូបន្ទុកថ្នាក់</label>
+                            <input type="text" name="homeroom_teacher_name" id="edit_homeroom_teacher_name">
+                        </div>
+                        <div class="field-group">
+                            <label>ភេទ</label>
+                            <select name="teacher_gender" id="edit_teacher_gender">
+                                <option value="">-- ជ្រើសរើសភេទ --</option>
+                                <option value="ប្រុស">ប្រុស</option>
+                                <option value="ស្រី">ស្រី</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ថ្ងៃខែឆ្នាំកំណើត</label>
+                            <input type="date" name="teacher_dob" id="edit_teacher_dob">
+                        </div>
+                        <div class="field-group">
+                            <label>លេខទូរស័ព្ទ</label>
+                            <input type="text" name="homeroom_teacher_phone" id="edit_homeroom_teacher_phone">
+                        </div>
+                        <div class="field-group">
+                            <label>អ៊ីមែល (Email)</label>
+                            <input type="email" name="homeroom_teacher_email" id="edit_homeroom_teacher_email">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="edit-tab-career" class="modal-tab-pane">
+                    <div class="grid">
+                        <div class="field-group">
+                            <label>ថ្ងៃខែឆ្នាំចូលបម្រើការងារ</label>
+                            <input type="date" name="teacher_hire_date" id="edit_teacher_hire_date" onchange="autoCalcServiceYears(this, 'edit_teacher_service_years')">
+                        </div>
+                        <div class="field-group">
+                            <label>ចំនួនឆ្នាំចូលបម្រើការ</label>
+                            <input type="text" name="teacher_service_years" id="edit_teacher_service_years">
+                        </div>
+                        <div class="field-group">
+                            <label>ថ្ងៃខែឆ្នាំតាំងស៊ុប</label>
+                            <input type="date" name="teacher_tenured_date" id="edit_teacher_tenured_date">
+                        </div>
+                        <div class="field-group">
+                            <label>កាំប្រាក់</label>
+                            <input type="text" name="teacher_salary_grade" id="edit_teacher_salary_grade">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="edit-tab-class" class="modal-tab-pane">
+                    <div class="grid">
+                        <div class="field-group">
+                            <label>ឈ្មោះថ្នាក់</label>
+                            <input type="text" name="class_name" id="edit_class_name" required>
+                        </div>
+                        <div class="field-group">
+                            <label>ឆ្នាំសិក្សា</label>
+                            <input type="text" name="academic_year" id="edit_academic_year">
+                        </div>
+                        <div class="field-group">
+                            <label>User ID គ្រូបន្ទុកថ្នាក់</label>
+                            <input type="number" name="homeroom_teacher_id" id="edit_homeroom_teacher_id">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-blue">រក្សាទុកការកែសម្រួល</button>
+            </form>
+        </div>
+    </div>
+
+    <form id="delete-class-form" action="/school/classes/delete" method="POST" style="display:none;">
+        <input type="hidden" name="class_id" id="delete_class_id">
+    </form>
+
+    <script>
+        let loadedClasses = [];
+        let loadedSchools = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function switchPageTab(tabName, btnEl) {
+            document.querySelectorAll('.page-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.page-tab-pane').forEach(p => p.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            localStorage.setItem('schoolInforActiveTab', tabName);
+
+            const targetId = tabName === 'teacher' ? 'pane-teacher-tab' : 'pane-school-tab';
+            const targetPane = document.getElementById(targetId);
+            if (targetPane) targetPane.classList.add('active');
+        }
+
+        function switchModalTab(tabBarId, targetPaneId, btnEl) {
+            const modalCard = btnEl ? btnEl.closest('.modal-card') : null;
+            if (!modalCard) return;
+            modalCard.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+            modalCard.querySelectorAll('.modal-tab-pane').forEach(p => p.classList.remove('active'));
+            btnEl.classList.add('active');
+            const targetPane = document.getElementById(targetPaneId);
+            if (targetPane) targetPane.classList.add('active');
+        }
+
+        // បង្រួមទំហំរូបភាពមុនបំប្លែងជា Base64 ដើម្បីកុំឱ្យលើសទំហំ Payload ពេល Submit Form
+        function previewImage(fileInput, hiddenId, imgId, placeholderId) {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const tempImg = new Image();
+                tempImg.onload = function () {
+                    const maxDim = 320;
+                    let w = tempImg.width;
+                    let h = tempImg.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(tempImg, 0, 0, w, h);
+
+                    const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                    const compressedDataUrl = canvas.toDataURL(mimeType, 0.82);
+
+                    const hidden = document.getElementById(hiddenId);
+                    const img = document.getElementById(imgId);
+                    const ph = document.getElementById(placeholderId);
+                    if (hidden) hidden.value = compressedDataUrl;
+                    if (img) {
+                        img.src = compressedDataUrl;
+                        img.style.display = 'block';
+                    }
+                    if (ph) ph.style.display = 'none';
+                };
+                tempImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function syncImageUrl(val, imgId, placeholderId) {
+            const img = document.getElementById(imgId);
+            const ph = document.getElementById(placeholderId);
+            if (val && val.trim()) {
+                if (img) {
+                    img.src = val.trim();
+                    img.style.display = 'block';
+                }
+                if (ph) ph.style.display = 'none';
+            } else {
+                if (img) img.style.display = 'none';
+                if (ph) ph.style.display = 'flex';
+            }
+        }
+
+        function setFieldValue(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value ?? '';
+        }
+
+        function getFieldValue(id) {
+            const el = document.getElementById(id);
+            return el ? el.value : '';
+        }
+
+        // បំពេញទិន្នន័យសាលាដោយស្វ័យប្រវត្តិពេល Platform Admin ប្តូរសាលាក្នុង Dropdown
+        function onSchoolSelectChange(schoolId) {
+            const sc = loadedSchools.find(item => Number(item.id) === Number(schoolId)) || {};
+            setFieldValue('school_code_input', sc.school_code || '');
+            setFieldValue('office_department_input', sc.office_department || '');
+            setFieldValue('school_name_input', sc.school_name || '');
+            setFieldValue('management_role_input', sc.management_role || '');
+            setFieldValue('principal_name_input', sc.principal_name || '');
+            setFieldValue('issued_at_input', sc.issued_at || '');
+            setFieldValue('province_input', sc.province || '');
+            setFieldValue('phone_input', sc.phone || '');
+            setFieldValue('academic_year_input', sc.academic_year || '២០២៦-២០២៧');
+            setFieldValue('address_input', sc.address || '');
+            setFieldValue('logo_url_input', sc.logo_url || '');
+            syncImageUrl(sc.logo_url || '', 'logo-img-preview', 'logo-placeholder');
+        }
+
+        function openAddTeacherModal() {
+            const photoVal = getFieldValue('add_hidden_photo_url');
+            setFieldValue('modal_add_photo_url', photoVal);
+            syncImageUrl(photoVal, 'modal-add-photo-preview', 'modal-add-photo-placeholder');
+
+            setFieldValue('modal_add_teacher_name', getFieldValue('add_hidden_teacher_name'));
+            setFieldValue('modal_add_teacher_gender', getFieldValue('add_hidden_teacher_gender'));
+            setFieldValue('modal_add_teacher_dob', getFieldValue('add_hidden_teacher_dob'));
+            setFieldValue('modal_add_teacher_hire_date', getFieldValue('add_hidden_teacher_hire_date'));
+            setFieldValue('modal_add_teacher_service_years', getFieldValue('add_hidden_teacher_service_years'));
+            setFieldValue('modal_add_teacher_tenured_date', getFieldValue('add_hidden_teacher_tenured_date'));
+            setFieldValue('modal_add_teacher_salary_grade', getFieldValue('add_hidden_teacher_salary_grade'));
+            setFieldValue('modal_add_teacher_phone', getFieldValue('add_hidden_teacher_phone'));
+            setFieldValue('modal_add_teacher_email', getFieldValue('add_hidden_teacher_email'));
+
+            const firstTabBtn = document.querySelector('#add-modal-tabs .modal-tab-btn');
+            if (firstTabBtn) switchModalTab('add-modal-tabs', 'add-tab-personal', firstTabBtn);
+
+            const modalEl = document.getElementById('add-teacher-modal');
+            if (modalEl) modalEl.style.display = 'flex';
+        }
+
+        function closeAddTeacherModal() {
+            const modalEl = document.getElementById('add-teacher-modal');
+            if (modalEl) modalEl.style.display = 'none';
+        }
+
+        function applyTeacherModalData() {
+            const nameVal = getFieldValue('modal_add_teacher_name').trim();
+            const genderVal = getFieldValue('modal_add_teacher_gender');
+            const dobVal = getFieldValue('modal_add_teacher_dob');
+            const hireVal = getFieldValue('modal_add_teacher_hire_date');
+            const yearsVal = getFieldValue('modal_add_teacher_service_years').trim();
+            const tenuredVal = getFieldValue('modal_add_teacher_tenured_date');
+            const gradeVal = getFieldValue('modal_add_teacher_salary_grade').trim();
+            const phoneVal = getFieldValue('modal_add_teacher_phone').trim();
+            const emailVal = getFieldValue('modal_add_teacher_email').trim();
+            const photoVal = getFieldValue('modal_add_photo_url').trim();
+
+            setFieldValue('add_hidden_teacher_name', nameVal);
+            setFieldValue('add_hidden_teacher_gender', genderVal);
+            setFieldValue('add_hidden_teacher_dob', dobVal);
+            setFieldValue('add_hidden_teacher_hire_date', hireVal);
+            setFieldValue('add_hidden_teacher_service_years', yearsVal);
+            setFieldValue('add_hidden_teacher_tenured_date', tenuredVal);
+            setFieldValue('add_hidden_teacher_salary_grade', gradeVal);
+            setFieldValue('add_hidden_teacher_phone', phoneVal);
+            setFieldValue('add_hidden_teacher_email', emailVal);
+            setFieldValue('add_hidden_photo_url', photoVal);
+
+            const badge = document.getElementById('add-teacher-status');
+            if (badge) {
+                if (nameVal || genderVal || dobVal || hireVal || yearsVal || tenuredVal || gradeVal || phoneVal || emailVal || photoVal) {
+                    badge.textContent = `✓ បានបំពេញ៖ ${nameVal || 'ព័ត៌មានគ្រូ'}`;
+                    badge.classList.add('ready');
+                } else {
+                    badge.textContent = 'មិនទាន់បំពេញព័ត៌មានគ្រូ';
+                    badge.classList.remove('ready');
+                }
+            }
+
+            closeAddTeacherModal();
+        }
+
+        function autoCalcServiceYears(hireInput, targetId) {
+            const yearsInput = document.getElementById(targetId);
+            if (!hireInput || !hireInput.value || !yearsInput) return;
+            const hire = new Date(hireInput.value);
+            if (isNaN(hire.getTime())) return;
+            const now = new Date();
+            let years = now.getFullYear() - hire.getFullYear();
+            const m = now.getMonth() - hire.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < hire.getDate())) {
+                years--;
+            }
+            if (years >= 0) {
+                yearsInput.value = `${years} ឆ្នាំ`;
+            }
+        }
+
+        function fmtDate(d) {
+            if (!d) return '-';
+            const match = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+            const dt = new Date(d);
+            if (isNaN(dt.getTime())) return d;
+            return dt.toLocaleDateString('km-KH', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        }
+
+        function openEditClass(classId) {
+            const c = loadedClasses.find(item => Number(item.id) === Number(classId));
+            if (!c) return;
+
+            setFieldValue('edit_class_id', c.id);
+            setFieldValue('edit_class_name', c.class_name || '');
+            setFieldValue('edit_academic_year', c.academic_year || '២០២៦-២០២៧');
+            setFieldValue('edit_homeroom_teacher_id', c.homeroom_teacher_id || '');
+            setFieldValue('edit_homeroom_teacher_name', c.homeroom_teacher_name || '');
+            setFieldValue('edit_teacher_gender', c.teacher_gender || '');
+            setFieldValue('edit_teacher_dob', c.teacher_dob ? String(c.teacher_dob).slice(0, 10) : '');
+            setFieldValue('edit_teacher_hire_date', c.teacher_hire_date ? String(c.teacher_hire_date).slice(0, 10) : '');
+            setFieldValue('edit_teacher_service_years', c.teacher_service_years || '');
+            setFieldValue('edit_teacher_tenured_date', c.teacher_tenured_date ? String(c.teacher_tenured_date).slice(0, 10) : '');
+            setFieldValue('edit_teacher_salary_grade', c.teacher_salary_grade || '');
+            setFieldValue('edit_homeroom_teacher_phone', c.homeroom_teacher_phone || '');
+            setFieldValue('edit_homeroom_teacher_email', c.homeroom_teacher_email || '');
+            setFieldValue('edit_teacher_photo_url', c.teacher_photo_url || '');
+            syncImageUrl(c.teacher_photo_url || '', 'edit-photo-preview', 'edit-photo-placeholder');
+
+            const firstTabBtn = document.querySelector('#edit-modal-tabs .modal-tab-btn');
+            if (firstTabBtn) switchModalTab('edit-modal-tabs', 'edit-tab-personal', firstTabBtn);
+
+            const modalEl = document.getElementById('edit-class-modal');
+            if (modalEl) modalEl.style.display = 'flex';
+        }
+
+        function closeEditModal() {
+            const modalEl = document.getElementById('edit-class-modal');
+            if (modalEl) modalEl.style.display = 'none';
+        }
+
+        function submitDeleteClass(classId) {
+            const c = loadedClasses.find(item => Number(item.id) === Number(classId));
+            const className = c ? c.class_name : '';
+            if (!confirm(`តើអ្នកប្រាកដថាចង់លុបថ្នាក់ "${className}" (#${classId}) មែនទេ?`)) return;
+            setFieldValue('delete_class_id', classId);
+            const delForm = document.getElementById('delete-class-form');
+            if (delForm) delForm.submit();
+        }
+
+        function bindCreateClassFormGuard() {
+            const form = document.querySelector('#pane-teacher-tab form[action="/school/classes"]');
+            if (!form || form.dataset.guardBound === '1') return;
+            form.dataset.guardBound = '1';
+
+            form.addEventListener('submit', () => {
+                const modalEl = document.getElementById('add-teacher-modal');
+                if (modalEl && modalEl.style.display === 'flex') {
+                    applyTeacherModalData();
+                }
+                const teacherIdInput = form.querySelector('input[name="homeroom_teacher_id"]');
+                if (teacherIdInput && String(teacherIdInput.value).trim() !== '') {
+                    const parsedId = Number(teacherIdInput.value);
+                    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+                        teacherIdInput.value = '';
+                    }
+                }
+            });
+        }
+
+        // បិទ Modal ពេលចុចលើផ្ទៃខាងក្រៅ ឬចុចគ្រាប់ចុច Escape
+        window.addEventListener('click', (e) => {
+            if (e.target && e.target.id === 'add-teacher-modal') closeAddTeacherModal();
+            if (e.target && e.target.id === 'edit-class-modal') closeEditModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAddTeacherModal();
+                closeEditModal();
+            }
+        });
+
+        async function loadSchoolInfo() {
+            const container = document.getElementById('school-content');
+            try {
+                const res = await fetch('/api/school-info', { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    container.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const data = await res.json();
+
+                if (!data.canManageSchool) {
+                    container.innerHTML = '<div class="notice">គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។ សូមរង់ចាំ Admin កំណត់សាលាឱ្យអ្នក។</div>';
+                    return;
+                }
+
+                const s = data.school || {};
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                const currentLogo = s.logo_url || '';
+                loadedClasses = Array.isArray(data.classes) ? data.classes : [];
+                loadedSchools = Array.isArray(data.schools) ? data.schools : [];
+                const activeTab = localStorage.getItem('schoolInforActiveTab') || 'school';
+
+                const schoolSelect = isPlatformAdmin
+                    ? `<div class="field-group">
+                        <label>ជ្រើសរើសសាលា</label>
+                        <select name="school_id" onchange="onSchoolSelectChange(this.value)" required>
+                            <option value="">-- ជ្រើសរើសសាលា --</option>
+                            ${loadedSchools.map(sc => `<option value="${sc.id}" ${Number(s.id) === Number(sc.id) ? 'selected' : ''}>${escapeHtml(sc.school_code)} - ${escapeHtml(sc.school_name)}</option>`).join('')}
+                        </select>
+                       </div>`
+                    : `<input type="hidden" name="school_id" value="${escapeHtml(data.currentUser?.school_id || s.id || '')}">`;
+
+                const classSchoolSelect = isPlatformAdmin
+                    ? `<div class="field-group">
+                        <label>ជ្រើសរើសសាលា</label>
+                        <select name="school_id" required>
+                            <option value="">-- ជ្រើសរើសសាលា --</option>
+                            ${loadedSchools.map(sc => `<option value="${sc.id}" ${Number(s.id) === Number(sc.id) ? 'selected' : ''}>${escapeHtml(sc.school_code)} - ${escapeHtml(sc.school_name)}</option>`).join('')}
+                        </select>
+                       </div>`
+                    : `<input type="hidden" name="school_id" value="${escapeHtml(data.currentUser?.school_id || s.id || '')}">`;
+
+                const schoolListRows = (isPlatformAdmin && loadedSchools.length > 0 ? loadedSchools : (s.id ? [s] : []));
+                const schoolTableHtml = `
+                    <div class="table-wrap">
+                        <table style="min-width: 920px;">
+                            <thead>
+                                <tr>
+                                    <th>ល.រ</th>
+                                    <th>Logo</th>
+                                    <th>មន្ទីរ / ការិយាល័យ</th>
+                                    <th>ឈ្មោះសាលា</th>
+                                    <th>តួនាទីគណៈគ្រប់គ្រង</th>
+                                    <th>នាយក/គណៈគ្រប់គ្រង</th>
+                                    <th>ធ្វើនៅ</th>
+                                    <th>ឆ្នាំសិក្សា</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${schoolListRows.length > 0 ? schoolListRows.map((sc, idx) => {
+                                    const rowLogo = sc.logo_url || (Number(sc.id) === Number(s.id) ? currentLogo : '');
+                                    return `
+                                        <tr>
+                                            <td>${idx + 1}</td>
+                                            <td>${rowLogo ? `<img src="${escapeHtml(rowLogo)}" alt="Logo" style="width:36px;height:36px;object-fit:contain;border-radius:6px;">` : '-'}</td>
+                                            <td>${escapeHtml(sc.office_department || '-')}</td>
+                                            <td><strong>${escapeHtml(sc.school_name || '-')}</strong></td>
+                                            <td>${escapeHtml(sc.management_role || '-')}</td>
+                                            <td>${escapeHtml(sc.principal_name || '-')}</td>
+                                            <td>${escapeHtml(sc.issued_at || '-')}</td>
+                                            <td>${escapeHtml(sc.academic_year || '-')}</td>
+                                        </tr>
+                                    `;
+                                }).join('') : '<tr><td colspan="8">មិនទាន់មានទិន្នន័យសាលា</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                const teacherTableHtml = `
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ល.រ</th>
+                                    <th>រូបថត</th>
+                                    <th>ថ្នាក់ / ID</th>
+                                    <th>ឈ្មោះគ្រូបន្ទុក</th>
+                                    <th>ភេទ</th>
+                                    <th>ថ្ងៃខែឆ្នាំកំណើត</th>
+                                    <th>ថ្ងៃចូលបម្រើការ</th>
+                                    <th>ចំនួនឆ្នាំបម្រើការ</th>
+                                    <th>ថ្ងៃតាំងស៊ុប</th>
+                                    <th>កាំប្រាក់</th>
+                                    <th>ទូរស័ព្ទ</th>
+                                    <th>School ID</th>
+                                    <th>សកម្មភាព</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${loadedClasses.length > 0 ? loadedClasses.map((c, idx) => {
+                                    const teacherName = c.homeroom_teacher_name || c.teacher_name || '-';
+                                    const teacherPhone = c.homeroom_teacher_phone || c.teacher_phone || '-';
+                                    const teacherPhoto = c.teacher_photo_url || c.photo_url || '';
+                                    return `
+                                        <tr>
+                                            <td>${idx + 1}</td>
+                                            <td>
+                                                ${teacherPhoto
+                                                    ? `<img src="${escapeHtml(teacherPhoto)}" alt="រូបថត" class="avatar-sm">`
+                                                    : '-'}
+                                            </td>
+                                            <td><strong>${escapeHtml(c.class_name)}</strong> <span style="color:#64748b;">(#${escapeHtml(c.id)})</span></td>
+                                            <td>${escapeHtml(teacherName)}</td>
+                                            <td>${escapeHtml(c.teacher_gender || '-')}</td>
+                                            <td>${fmtDate(c.teacher_dob)}</td>
+                                            <td>${fmtDate(c.teacher_hire_date)}</td>
+                                            <td>${escapeHtml(c.teacher_service_years || '-')}</td>
+                                            <td>${fmtDate(c.teacher_tenured_date)}</td>
+                                            <td>${escapeHtml(c.teacher_salary_grade || '-')}</td>
+                                            <td>${escapeHtml(teacherPhone)}</td>
+                                            <td>${escapeHtml(c.school_id)}</td>
+                                            <td>
+                                                <button type="button" class="btn-edit" onclick="openEditClass(${Number(c.id)})">កែ</button>
+                                                <button type="button" class="btn-del" onclick="submitDeleteClass(${Number(c.id)})">លុប</button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('') : '<tr><td colspan="13">មិនទាន់មានថ្នាក់រៀន</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                container.innerHTML = `
+                    <div class="sticky-tab-header">
+                        <button type="button" class="page-tab-btn ${activeTab === 'school' ? 'active' : ''}" onclick="switchPageTab('school', this)">
+                            🏫 ព័ត៌មានសាលា
+                        </button>
+                        <button type="button" class="page-tab-btn ${activeTab === 'teacher' ? 'active' : ''}" onclick="switchPageTab('teacher', this)">
+                            👩‍🏫 ព័ត៌មានគ្រូបន្ទុកថ្នាក់
+                        </button>
+                    </div>
+
+                    <div id="pane-school-tab" class="page-tab-pane ${activeTab === 'school' ? 'active' : ''}">
+                        <form action="/school/save" method="POST" class="box">
+                            <h3>ព័ត៌មានសាលាបឋមសិក្សា និងគណៈគ្រប់គ្រង</h3>
+
+                            <div class="logo-bar">
+                                <img id="logo-img-preview" class="logo-preview" src="${escapeHtml(currentLogo)}" alt="Logo សាលា" style="display: ${currentLogo ? 'block' : 'none'};">
+                                <div id="logo-placeholder" class="placeholder-box" style="display: ${currentLogo ? 'none' : 'flex'};">គ្មាន Logo</div>
+                                <div style="flex: 1; min-width: 220px;">
+                                    <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">Logo សាលា (ជ្រើសរើសរូបភាព ឬដាក់ Link)</div>
+                                    <input type="file" accept="image/*" onchange="previewImage(this, 'logo_url_input', 'logo-img-preview', 'logo-placeholder')" style="margin-bottom: 8px; padding: 6px;">
+                                    <input type="text" id="logo_url_input" name="logo_url" value="${escapeHtml(currentLogo)}" placeholder="URL រូបភាព Logo សាលា" oninput="syncImageUrl(this.value, 'logo-img-preview', 'logo-placeholder')">
+                                </div>
+                            </div>
+
+                            <div class="grid">
+                                ${schoolSelect}
+                                ${isPlatformAdmin ? `
+                                <div class="field-group">
+                                    <label>លេខកូដសាលា</label>
+                                    <input type="text" id="school_code_input" name="school_code" value="${escapeHtml(s.school_code || '')}" placeholder="ឧ. SCH-001">
+                                </div>` : ''}
+                                <div class="field-group">
+                                    <label>មន្ទីរ / ការិយាល័យ</label>
+                                    <input type="text" id="office_department_input" name="office_department" value="${escapeHtml(s.office_department || '')}" placeholder="ឧ. ការិយាល័យអប់រំ យុវជន និងកីឡា...">
+                                </div>
+                                <div class="field-group">
+                                    <label>ឈ្មោះសាលាបឋមសិក្សា</label>
+                                    <input type="text" id="school_name_input" name="school_name" value="${escapeHtml(s.school_name || '')}" placeholder="ឈ្មោះសាលាបឋមសិក្សា" required>
+                                </div>
+                                <div class="field-group">
+                                    <label>តួនាទីគណៈគ្រប់គ្រង</label>
+                                    <input type="text" id="management_role_input" name="management_role" value="${escapeHtml(s.management_role || '')}" placeholder="ឧ. នាយកសាលា / នាយករងសាលា">
+                                </div>
+                                <div class="field-group">
+                                    <label>ឈ្មោះគណៈគ្រប់គ្រង / នាយកសាលា</label>
+                                    <input type="text" id="principal_name_input" name="principal_name" value="${escapeHtml(s.principal_name || '')}" placeholder="ឈ្មោះនាយក/នាយិកាសាលា">
+                                </div>
+                                <div class="field-group">
+                                    <label>ធ្វើនៅ</label>
+                                    <input type="text" id="issued_at_input" name="issued_at" value="${escapeHtml(s.issued_at || '')}" placeholder="ឧ. រាជធានីភ្នំពេញ / ថ្ងៃទី... ខែ... ឆ្នាំ...">
+                                </div>
+                                <div class="field-group">
+                                    <label>រាជធានី / ខេត្ត</label>
+                                    <input type="text" id="province_input" name="province" value="${escapeHtml(s.province || '')}" placeholder="រាជធានី / ខេត្ត">
+                                </div>
+                                <div class="field-group">
+                                    <label>លេខទូរស័ព្ទ</label>
+                                    <input type="text" id="phone_input" name="phone" value="${escapeHtml(s.phone || '')}" placeholder="លេខទូរស័ព្ទសាលា">
+                                </div>
+                                <div class="field-group">
+                                    <label>ឆ្នាំសិក្សា</label>
+                                    <input type="text" id="academic_year_input" name="academic_year" value="${escapeHtml(s.academic_year || '២០២៦-២០២៧')}" placeholder="២០២៦-២០២៧">
+                                </div>
+                                <div class="field-group">
+                                    <label>អាសយដ្ឋាន</label>
+                                    <input type="text" id="address_input" name="address" value="${escapeHtml(s.address || '')}" placeholder="អាសយដ្ឋានសាលា">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-blue">រក្សាទុកព័ត៌មានសាលា</button>
+                        </form>
+
+                        <div class="box">
+                            <h3>🏫 បញ្ជីលីសព័ត៌មានសាលា</h3>
+                            ${schoolTableHtml}
+                        </div>
+                    </div>
+
+                    <div id="pane-teacher-tab" class="page-tab-pane ${activeTab === 'teacher' ? 'active' : ''}">
+                        <form action="/school/classes" method="POST" class="box">
+                            <h3>បង្កើតថ្នាក់រៀន និងព័ត៌មានគ្រូបន្ទុកថ្នាក់</h3>
+
+                            <div class="grid" style="margin-bottom:12px;">
+                                ${classSchoolSelect}
+                                <div class="field-group">
+                                    <label>ឈ្មោះថ្នាក់</label>
+                                    <input type="text" name="class_name" placeholder="ឧ. ថ្នាក់ទី១ក" required>
+                                </div>
+                                <div class="field-group">
+                                    <label>ឆ្នាំសិក្សា</label>
+                                    <input type="text" name="academic_year" value="២០២៦-២០២៧" placeholder="ឆ្នាំសិក្សា">
+                                </div>
+                                <div class="field-group">
+                                    <label>User ID គ្រូបន្ទុកថ្នាក់</label>
+                                    <input type="number" name="homeroom_teacher_id" placeholder="លេខ ID គណនីគ្រូ (បើមាន)">
+                                </div>
+                            </div>
+
+                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                                <button type="button" class="btn btn-popup-teacher" onclick="openAddTeacherModal()">
+                                    ➕ បំពេញព័ត៌មានគ្រូបន្ទុកថ្នាក់ (លោតបង្ហាញ)
+                                </button>
+                                <span id="add-teacher-status" class="teacher-status-badge">មិនទាន់បំពេញព័ត៌មានគ្រូ</span>
+                            </div>
+
+                            <input type="hidden" name="homeroom_teacher_name" id="add_hidden_teacher_name">
+                            <input type="hidden" name="teacher_gender" id="add_hidden_teacher_gender">
+                            <input type="hidden" name="teacher_dob" id="add_hidden_teacher_dob">
+                            <input type="hidden" name="teacher_hire_date" id="add_hidden_teacher_hire_date">
+                            <input type="hidden" name="teacher_service_years" id="add_hidden_teacher_service_years">
+                            <input type="hidden" name="teacher_tenured_date" id="add_hidden_teacher_tenured_date">
+                            <input type="hidden" name="teacher_salary_grade" id="add_hidden_teacher_salary_grade">
+                            <input type="hidden" name="homeroom_teacher_phone" id="add_hidden_teacher_phone">
+                            <input type="hidden" name="homeroom_teacher_email" id="add_hidden_teacher_email">
+                            <input type="hidden" name="teacher_photo_url" id="add_hidden_photo_url">
+
+                            <button type="submit" class="btn btn-teal">រក្សាទុកថ្នាក់រៀន និងគ្រូបន្ទុកថ្នាក់</button>
+                        </form>
+
+                        <div class="box">
+                            <h3>👩‍🏫 បញ្ជីលីសព័ត៌មានគ្រូបន្ទុកថ្នាក់</h3>
+                            ${teacherTableHtml}
+                        </div>
+                    </div>
+                `;
+
+                bindCreateClassFormGuard();
+
+                // ធ្វើបច្ចុប្បន្នភាពរូបថតប្រូហ្វាល់លើ Topbar របស់ Dashboard ភ្លាមៗ
+                if (window.parent && typeof window.parent.initDashboard === 'function') {
+                    window.parent.initDashboard();
+                }
+            } catch (err) {
+                console.error(err);
+                container.innerHTML = '<div class="notice">មិនអាចទាញទិន្នន័យព័ត៌មានសាលាបានទេ។</div>';
+            }
+        }
+
+        loadSchoolInfo();
+    </script>
+</body>
+</html>

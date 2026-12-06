@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមានបឋមសិក្សា</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background-color: #f1f5f9;
+            display: flex;
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .sidebar {
+            width: 300px;
+            min-width: 300px;
+            background: #0f172a;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            z-index: 110;
+            border-right: 1px solid #1e293b;
+        }
+        .brand {
+            padding: 15px 20px;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .brand h2 { font-size: 17px; color: #38bdf8; line-height: 1.3; }
+        .brand p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+        .nav-scroll { overflow-y: auto; flex: 1; padding: 10px 0; }
+        .nav-item { list-style: none; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 18px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            border-left: 3px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            background: #1e293b;
+            color: #ffffff;
+            border-left-color: #38bdf8;
+        }
+        .sub-menu {
+            list-style: none;
+            background: #020617;
+            display: none;
+        }
+        .sub-menu.open { display: block; }
+        .sub-menu .nav-link { padding: 9px 18px 9px 38px; font-size: 13px; color: #94a3b8; }
+        .sub-menu .nav-link:hover, .sub-menu .nav-link.active {
+            color: #38bdf8;
+            background: #0f172a;
+            border-left-color: #38bdf8;
+        }
+
+        .logout-box {
+            padding: 14px 18px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            background: #0f172a;
+        }
+        .logout-btn {
+            display: block;
+            text-align: center;
+            background: #ef4444;
+            color: #fff;
+            text-decoration: none;
+            padding: 9px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .logout-btn:hover { background: #dc2626; }
+
+        /* ─── MAIN CONTENT ─── */
+        .main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        /* ─── HEADER ─── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            width: 100%;
+            min-height: 70px;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .content-body {
+            padding: 20px 24px 28px 24px;
+            flex: 1;
+        }
+
+        .user-badge { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px; }
+        .user-badge img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #38bdf8; }
+        .expiry-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        /* ─── SCHOOL SWITCHER FOR ADMIN ─── */
+        .school-switcher-box {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: #e0f2fe;
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1px solid #7dd3fc;
+        }
+        .school-switcher-box span {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0369a1;
+            white-space: nowrap;
+        }
+        .school-switcher-box select {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #38bdf8;
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0f172a;
+            background: #ffffff;
+            cursor: pointer;
+            outline: none;
+            max-width: 240px;
+        }
+        .school-switcher-box select:focus {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+        }
+
+        .panel {
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            display: none;
+        }
+        .panel.active { display: block; }
+        .panel h2 { font-size: 19px; color: #0f172a; margin-bottom: 10px; }
+        .panel p.desc { font-size: 14px; color: #475569; margin-bottom: 16px; }
+        .form-box {
+            margin-bottom: 22px;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+        }
+        input, select {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .btn-submit {
+            margin-top: 12px;
+            padding: 10px 18px;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }
+        th { background: #f8fafc; font-weight: bold; }
+
+        /* ═══════════════════════════════════════════════════════════
+           DASHBOARD HOME WEB APP & CHARTS STYLES
+           ═══════════════════════════════════════════════════════════ */
+        #dashboard-home.panel {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            padding: 0;
+        }
+        .dash-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0284c7 100%);
+            border-radius: 18px;
+            padding: 22px 26px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: 0 10px 25px rgba(30, 58, 138, 0.16);
+            margin-bottom: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+        .dash-hero::after {
+            content: "";
+            position: absolute;
+            right: -30px;
+            top: -30px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .dash-hero-left { display: flex; align-items: center; gap: 16px; z-index: 2; }
+        .dash-school-logo {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            background: #fff;
+            padding: 5px;
+            object-fit: contain;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .dash-greeting { font-size: 18px; font-weight: bold; margin-bottom: 3px; }
+        .dash-sub { font-size: 13px; color: #bae6fd; }
+        .dash-hero-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; z-index: 2; }
+        .dash-class-select {
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.35);
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+        .dash-class-select option { background: #0f172a; color: #fff; }
+
+        /* Quick Action Shortcuts */
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .qa-card-btn {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 11px 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+            text-align: left;
+        }
+        .qa-card-btn:hover {
+            transform: translateY(-2px);
+            border-color: #0284c7;
+            background: #f0f9ff;
+            color: #0369a1;
+            box-shadow: 0 6px 14px rgba(2, 132, 199, 0.12);
+        }
+        .qa-badge-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        /* KPI Cards */
+        .kpi-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-title { font-size: 12.5px; color: #64748b; font-weight: bold; margin-bottom: 4px; }
+        .kpi-num { font-size: 24px; font-weight: bold; color: #0f172a; line-height: 1.2; }
+        .kpi-sub { font-size: 11.5px; font-weight: bold; margin-top: 4px; }
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        /* Charts Layout */
+        .charts-row-top {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .charts-row-bottom {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        @media (max-width: 960px) {
+            .charts-row-top, .charts-row-bottom { grid-template-columns: 1fr; }
+        }
+        .chart-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px 18px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+        }
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .chart-header h3 { font-size: 14.5px; color: #1e293b; }
+        .chart-tag {
+            font-size: 11px;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: bold;
+        }
+        .chart-box {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        .top-st-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: #f8fafc;
+            margin-bottom: 7px;
+            font-size: 13px;
+        }
+        .top-st-item:last-child { margin-bottom: 0; }
+        .medal-badge {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .m-gold { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+        .m-silver { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; }
+        .m-bronze { background: #ffedd5; color: #9a3412; border: 1px solid #f97316; }
+        .m-blue { background: #e0f2fe; color: #0369a1; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div>
+            <div class="brand">
+                <h2>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន</h2>
+                <p>សម្រាប់បឋមសិក្សា</p>
+            </div>
+        </div>
+
+        <div class="nav-scroll">
+            <ul>
+                <li class="nav-item">
+                    <a class="nav-link active" onclick="openPanel('dashboard-home', this)">
+                        <span>🏠 ទំព័រដើម (Dashboard)</span>
+                    </a>
+                </li>
+
+                <!-- បង្ហាញតែពេល isPlatformAdmin === true -->
+                <li class="nav-item" id="admin-menu-item" style="display: none;">
+                    <a class="nav-link" onclick="openPanel('admin-control', this)">
+                        <span>🔐 គ្រប់គ្រងសាលា និងសិទ្ធិ (Admin)</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" onclick="openPanel('school-teachers', this)">
+                        <span>🏫 គ្រប់គ្រងព័ត៌មានសាលា/គ្រូ</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" onclick="openPanel('subject-teachers', this)">
+                        <span>📚 ព័ត៌មានគ្រូមុខវិជ្ជា</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" onclick="openPanel('students-info', this)">
+                        <span>👨‍🎓 គ្រប់គ្រងព័ត៌មានសិស្ស</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" onclick="openPanel('student-roles', this)">
+                        <span>🔀 បែងចែកតួនាទីសិស្ស</span>
+                    </a>
+                </li>
+
+                <!-- 📊 គ្រប់គ្រងពិន្ទុសិស្ស -->
+                <li class="nav-item">
+                    <a class="nav-link" onclick="toggleSub('sub-scores', this)">
+                        <span>📊 គ្រប់គ្រងពិន្ទុសិស្ស</span>
+                        <span>▾</span>
+                    </a>
+                    <ul id="sub-scores" class="sub-menu">
+                        <li><a class="nav-link" onclick="openPanel('subjects-list', this)">• បញ្ជីមុខវិជ្ជា</a></li>
+                        <li><a class="nav-link" onclick="openPanel('grades-scale', this)">• បញ្ជីកំណត់និទ្ទេស</a></li>
+                        <li><a class="nav-link" onclick="openPanel('scores-ranking', this)">• តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់</a></li>
+                        <li><a class="nav-link" onclick="openPanel('subject-ranking', this)">• តារាងចំណាត់ថ្នាក់តាមមុខវិជ្ជា</a></li>
+                        <li><a class="nav-link" onclick="openPanel('honor-roll', this)">• តារាងកិត្តិយស (មាន/គ្មានរូបថត)</a></li>
+                        <li><a class="nav-link" onclick="openPanel('semester-annual-rank', this)">• ចំណាត់ថ្នាក់ប្រចាំឆមាស និងប្រចាំឆ្នាំ</a></li>
+                    </ul>
+                </li>
+
+                <!-- 📉 គ្រប់គ្រងអវត្តមានសិស្ស -->
+                <li class="nav-item">
+                    <a class="nav-link" onclick="toggleSub('sub-attendance', this)">
+                        <span>📉 គ្រប់គ្រងអវត្តមានសិស្ស</span>
+                        <span>▾</span>
+                    </a>
+                    <ul id="sub-attendance" class="sub-menu">
+                        <li><a class="nav-link" onclick="openPanel('attendance-entry', this)">• បញ្ជីបញ្ចូលវត្តមាន</a></li>
+                        <li><a class="nav-link" onclick="openPanel('monthly-attendance', this)">• តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)</a></li>
+                    </ul>
+                </li>
+
+                <!-- 📋 រដ្ឋបាលថ្នាក់រៀន -->
+                <li class="nav-item">
+                    <a class="nav-link" onclick="toggleSub('sub-class-admin', this)">
+                        <span>📋 រដ្ឋបាលថ្នាក់រៀន</span>
+                        <span>▾</span>
+                    </a>
+                    <ul id="sub-class-admin" class="sub-menu">
+                        <li><a class="nav-link" onclick="openPanel('certificates-report', this)">• ព្រឹត្តិបត្រពិន្ទុ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('honor-certificates', this)">• ប័ណ្ណសរសើរ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('student-cards', this)">• កាតសិស្ស</a></li>
+                        <li><a class="nav-link" onclick="openPanel('class-schedule', this)">• កាលវិភាគ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('cleaning-duty', this)">• វេនសម្អាត</a></li>
+                        <li><a class="nav-link" onclick="openPanel('classroom-inventory', this)">• តារាងសារពើភណ្ឌ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('tracking-book', this)">• សៀវភៅតាមដាន</a></li>
+                        <li><a class="nav-link" onclick="openPanel('student-record-book', this)">• សៀវភៅសិក្ខាគារិក</a></li>
+                        <li><a class="nav-link" onclick="openPanel('pri-table', this)">• តារាង PRI</a></li>
+                        <li><a class="nav-link" onclick="openPanel('health-check-list', this)">• បញ្ជីពិនិត្យសុខភាព</a></li>
+                        <li><a class="nav-link" onclick="openPanel('student-name-list', this)">• បញ្ជីឈ្មោះសិស្ស</a></li>
+                        <li><a class="nav-link" onclick="openPanel('library-loans', this)">• បញ្ជីសិស្សខ្ចីសៀវភៅ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('leave-requests', this)">• ពាក្យសុំច្បាប់</a></li>
+                        <li><a class="nav-link" onclick="openPanel('curriculum-lesson-plans', this)">• កម្មវិធីសិក្សា និងកិច្ចតែងការ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('subject-score-list', this)">• បញ្ជីពិន្ទុតាមមុខវិជ្ជា</a></li>
+                        <li><a class="nav-link" onclick="openPanel('promoted-students', this)">• បញ្ជីសិស្សឡើងថ្នាក់</a></li>
+                        <li><a class="nav-link" onclick="openPanel('seating-chart', this)">• ប្លង់តុសិស្ស</a></li>
+                        <li><a class="nav-link" onclick="openPanel('children-council', this)">• ក្រុមប្រឹក្សាកុមារ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('class-structure', this)">• រចនាសម្ព័ន្ធថ្នាក់</a></li>
+                        <li><a class="nav-link" onclick="openPanel('homework-portfolio', this)">• កម្រង់កិច្ចការផ្ទះ</a></li>
+                        <li><a class="nav-link" onclick="openPanel('cover-page', this)">• ក្របទំព័រមុខ</a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" onclick="openPanel('supabase-users', this)">
+                        <span>👤 គណនីអ្នកប្រើប្រាស់ (Supabase)</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="logout-box">
+            <a href="/logout" class="logout-btn">ចាកចេញ (Logout)</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1 style="font-size: 18px; color: #0f172a;">ប្រព័ន្ធគ្រប់គ្រងកម្រិតបឋមសិក្សា</h1>
+                <p id="user-subtitle" style="font-size: 12.5px; color: #64748b;">កំពុងផ្ទុកព័ត៌មាន...</p>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <!-- ប្រអប់ប្តូរសាលាសម្រាប់ Platform Admin -->
+                <div id="admin-school-switcher-box" class="school-switcher-box">
+                    <span>🏫 ប្តូរសាលា៖</span>
+                    <select id="topbar-school-switcher" onchange="switchAdminSchool(this.value)">
+                        <option value="">-- គ្រប់សាលាទាំងអស់ --</option>
+                    </select>
+                </div>
+
+                <span id="school-expiry-badge" class="expiry-pill">
+                    ⏳ កំពុងពិនិត្យសុពលភាព...
+                </span>
+                <div class="user-badge" id="user-badge">
+                    <span>User</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-body">
+            <!-- 1. ទំព័រដើម (WEB APP DASHBOARD + CHARTS) -->
+            <div id="dashboard-home" class="panel active">
+                <div id="dashboard-home-app">កំពុងរៀបចំទិន្នន័យ និងក្រាហ្វិក...</div>
+            </div>
+
+            <!-- 🔐 ផ្ទាំងសម្រាប់ Platform Admin ប៉ុណ្ណោះ -->
+            <div id="admin-control" class="panel" style="display: none;">
+                <h2>🔐 ផ្ទាំងគ្រប់គ្រងសំខាន់សម្រាប់ Admin បង្កើតកម្មវិធី</h2>
+                <p class="desc">ក្រៅពី Platform Admin អ្នកប្រើប្រាស់ផ្សេងទៀតមិនអាចមើលឃើញ ឬចូលប្រើ Form នេះបានឡើយ។</p>
+
+                <form action="/admin/schools" method="POST" class="form-box">
+                    <h3 style="margin-bottom: 12px; color: #0284c7;">១. បង្កើតសាលា និងកំណត់រយៈកាលប្រើប្រាស់</h3>
+                    <div class="grid-inputs">
+                        <input type="text" name="school_code" placeholder="លេខកូដសាលា (ឧ. SCH-001)" required>
+                        <input type="text" name="school_name" placeholder="ឈ្មោះសាលាបឋមសិក្សា" required>
+                        <input type="text" name="province" placeholder="រាជធានី / ខេត្ត">
+                        <input type="date" name="expires_at" title="ថ្ងៃផុតកំណត់ប្រើប្រាស់">
+                        <select name="status">
+                            <option value="active">សកម្ម (Active)</option>
+                            <option value="suspended">ផ្អាកបណ្តោះអាសន្ន (Suspended)</option>
+                            <option value="expired">ផុតកំណត់ (Expired)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-submit" style="background: #0284c7;">រក្សាទុកសាលាថ្មី</button>
+                </form>
+
+                <form action="/admin/assign-role" method="POST" class="form-box">
+                    <h3 style="margin-bottom: 12px; color: #0f766e;">២. កំណត់សិទ្ធិ (Role) និងបែងចែកសាលា/ថ្នាក់</h3>
+                    <div class="grid-inputs">
+                        <select name="user_id" id="admin-user-select" required>
+                            <option value="">-- ជ្រើសរើសអ្នកប្រើប្រាស់ --</option>
+                        </select>
+                        <select name="role" required>
+                            <option value="school_admin">រដ្ឋបាលសាលា (School Admin)</option>
+                            <option value="homeroom_teacher">គ្រូបន្ទុកថ្នាក់ (Homeroom Teacher)</option>
+                            <option value="subject_teacher">គ្រូមុខវិជ្ជា (Subject Teacher)</option>
+                            <option value="monitor">ប្រធានថ្នាក់ (Class Monitor)</option>
+                            <option value="student">សិស្សទូទៅ (Student)</option>
+                            <option value="platform_admin">Admin បង្កើតកម្មវិធី (Platform Admin)</option>
+                        </select>
+                        <select name="school_id" id="admin-school-select">
+                            <option value="">-- ជ្រើសរើសសាលា --</option>
+                        </select>
+                        <input type="number" name="assigned_class_id" placeholder="លេខ ID ថ្នាក់ (បើជាគ្រូបន្ទុកថ្នាក់)">
+                    </div>
+                    <button type="submit" class="btn-submit" style="background: #0f766e;">កំណត់សិទ្ធិអ្នកប្រើប្រាស់</button>
+                </form>
+            </div>
+
+            <!-- 2. គ្រប់គ្រងព័ត៌មានសាលា/គ្រូ -->
+            <div id="school-teachers" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe src="/school_infor.html" style="width: 100%; min-height: 820px; height: 85vh; border: none; display: block; background: #f8fafc;"></iframe>
+            </div>
+
+            <!-- 3. ព័ត៌មានគ្រូមុខវិជ្ជា -->
+            <div id="subject-teachers" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe src="/subject_teacher_infor.html" style="width: 100%; min-height: 820px; height: 85vh; border: none; display: block; background: #f8fafc;"></iframe>
+            </div>
+
+            <!-- 4. គ្រប់គ្រងព័ត៌មានសិស្ស -->
+            <div id="students-info" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="student-info-frame" src="/student_infor.html" style="width: 100%; min-height: 860px; height: 88vh; border: none; display: block; background: #f8fafc;" title="គ្រប់គ្រងព័ត៌មានសិស្ស"></iframe>
+            </div>
+
+            <!-- 5. បំណែចែកប្រធានថ្នាក់ -->
+            <div id="student-roles" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="student-roles-frame" src="/student_roles.html" style="width: 100%; min-height: 820px; height: 86vh; border: none; display: block; background: #f8fafc;" title="បំណែចែកប្រធានថ្នាក់"></iframe>
+            </div>
+
+            <!-- 6. បញ្ជីមុខវិជ្ជា -->
+            <div id="subjects-list" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="subjects-list-frame" src="/subjects_list.html" style="width: 100%; min-height: 780px; height: 85vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីមុខវិជ្ជា"></iframe>
+            </div>
+
+            <!-- 7. បញ្ជីកំណត់និទ្ទេស -->
+            <div id="grades-scale" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="grade-rules-frame" src="/grade_rules.html" style="width: 100%; min-height: 780px; height: 85vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីកំណត់និទ្ទេស"></iframe>
+            </div>
+
+            <div id="scores-ranking" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="scores-ranking-frame" src="/scores_ranking.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់"></iframe>
+            </div>
+
+            <div id="subject-ranking" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="subject-ranking-frame" src="/subject_ranking.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងចំណាត់ថ្នាក់តាមមុខវិជ្ជា"></iframe>
+            </div>
+
+            <div id="honor-roll" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="honor-roll-frame" src="/honor_roll.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងកិត្តិយស"></iframe>
+            </div>
+
+            <div id="semester-annual-rank" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="semester-annual-rank-frame" src="/semester_annual_rank.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ចំណាត់ថ្នាក់ប្រចាំឆមាស និងប្រចាំឆ្នាំ"></iframe>
+            </div>
+
+            <!-- 📉 គ្រប់គ្រងអវត្តមានសិស្ស -->
+            <div id="attendance-entry" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="attendance-entry-frame" src="/attendance.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីបញ្ចូលវត្តមាន"></iframe>
+            </div>
+
+            <div id="monthly-attendance" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="monthly-attendance-frame" src="/monthly_attendance.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)"></iframe>
+            </div>
+
+            <div id="certificates-report" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="certificates-report-frame" src="/certificate.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ព្រឹត្តិបត្រពិន្ទុ"></iframe>
+            </div>
+
+            <div id="honor-certificates" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="honor-certificates-frame" src="/honor_roll.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ប័ណ្ណសរសើរ"></iframe>
+            </div>
+
+            <div id="student-cards" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="student-cards-frame" src="/student-card.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="កាតសិស្ស"></iframe>
+            </div>
+
+            <div id="class-schedule" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="class-schedule-frame" src="/schedule.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="កាលវិភាគ"></iframe>
+            </div>
+
+            <div id="cleaning-duty" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="cleaning-duty-frame" src="/cleaning-duty.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="វេនសម្អាត"></iframe>
+            </div>
+
+            <div id="classroom-inventory" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="classroom-inventory-frame" src="/inventory.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសារពើរភណ្ឌ"></iframe>
+            </div>
+
+            <div id="tracking-book" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="tracking-book-frame" src="/tracking-book.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តាមដានការសិក្សា"></iframe>
+            </div>
+
+            <div id="student-record-book" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="student-record-book-frame" src="/Sekhakirik.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="សិក្ខាគារិក"></iframe>
+            </div>
+
+            <div id="pri-table" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="pri-table-frame" src="/pri-class-stats.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាង PRI"></iframe>
+            </div>
+
+            <div id="health-check-list" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="health-check-list-frame" src="/health-check.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពិនិត្យសុខភាព"></iframe>
+            </div>
+
+            <div id="student-name-list" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="student-name-list-frame" src="/student-roster.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងឈ្មោះសិស្ស"></iframe>
+            </div>
+
+            <div id="library-loans" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="library-loans-frame" src="/book-loans.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសិស្សខ្ចីសៀវភៅ"></iframe>
+            </div>
+
+            <div id="leave-requests" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="leave-requests-frame" src="/leave-request.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពាក្យសុំច្បាប់"></iframe>
+            </div>
+
+            <div id="curriculum-lesson-plans" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="curriculum-lesson-plans-frame" src="/curriculum-lessons.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងគ្រូបង្រៀន"></iframe>
+            </div>
+
+            <div id="subject-score-list" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="subject-score-list-frame" src="/subject-score-stats.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពិន្ទុតាមមុខវិជ្ជា"></iframe>
+            </div>
+
+            <div id="promoted-students" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="promoted-students-frame" src="/promoted-students.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសិស្សឡើងថ្នាក់"></iframe>
+            </div>
+
+            <div id="seating-chart" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="seating-chart-frame" src="/seating-chart.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ប្លង់តុ"></iframe>
+            </div>
+
+            <div id="children-council" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="children-council-frame" src="/children-council.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ក្រុមប្រឹក្សាសិស្ស"></iframe>
+            </div>
+
+            <div id="class-structure" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="class-structure-frame" src="/class-structure.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="រចនាសម្ព័ន្ធ​ថ្នាក់"></iframe>
+            </div>
+
+            <div id="homework-portfolio" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="homework-portfolio-frame" src="/homework-bank.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="Portfolio ការផ្ទះ"></iframe>
+            </div>
+
+            <div id="cover-page" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="cover-page-frame" src="/cover-page.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="Cover Page"></iframe>
+            </div>
+
+            <!-- គណនីក្នុង Supabase -->
+            <div id="supabase-users" class="panel">
+                <h2>👤 គណនីអ្នកប្រើប្រាស់ក្នុង Supabase</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ល.រ</th>
+                            <th>ឈ្មោះពេញ</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>សិទ្ធិ (Role)</th>
+                            <th>សាលា ID</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                        <tr><td colspan="6">កំពុងផ្ទុកទិន្នន័យ...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let dashCharts = { subjectAvg: null, genderPie: null, ageBar: null };
+        let dashState = {
+            dashboardData: null,
+            classes: [],
+            selectedClassId: null,
+            selectedPeriod: '',
+            activePeriodLabel: '',
+            periods: [],
+            students: [],
+            subjects: [],
+            scores: [],
+            gradeRules: [],
+            gradeDisplayMode: 'km',
+            homeworksCount: 0,
+            school: null
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function toggleSub(id) {
+            const sub = document.getElementById(id);
+            if (sub) sub.classList.toggle('open');
+        }
+
+        function openPanel(panelId, el) {
+            document.querySelectorAll('.panel').forEach(p => {
+                p.classList.remove('active');
+                p.style.display = 'none';
+            });
+            document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+            const target = document.getElementById(panelId);
+            if (target) {
+                target.classList.add('active');
+                target.style.display = 'block';
+                const frame = target.querySelector('iframe');
+                if (frame && frame.contentWindow) {
+                    try {
+                        frame.contentWindow.dispatchEvent(new Event('focus'));
+                    } catch (_) {}
+                }
+            }
+            if (el) el.classList.add('active');
+
+            if (panelId === 'dashboard-home') {
+                loadAnalyticsCharts();
+            }
+        }
+
+        async function switchAdminSchool(schoolId) {
+            try {
+                if (schoolId) {
+                    localStorage.setItem('admin_selected_school_id', String(schoolId));
+                } else {
+                    localStorage.removeItem('admin_selected_school_id');
+                }
+                const res = await fetch('/admin/switch-school', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ school_id: schoolId || null })
+                });
+                if (res.ok) {
+                    dashState.selectedClassId = null;
+                    dashState.selectedPeriod = '';
+                    dashState.gradeRules = [];
+                    await initDashboard();
+                    document.querySelectorAll('iframe').forEach(frame => {
+                        try {
+                            frame.contentWindow.location.reload();
+                        } catch (e) {}
+                    });
+                } else {
+                    alert('មិនអាចប្តូរសាលាបានទេ សូមពិនិត្យ Route /admin/switch-school ក្នុង server.js');
+                }
+            } catch (err) {
+                console.error('Switch school error:', err);
+            }
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return null;
+                return await res.json().catch(() => null);
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function calcAge(dobStr) {
+            if (!dobStr) return null;
+            const d = new Date(dobStr);
+            if (isNaN(d.getTime())) return null;
+            const now = new Date();
+            let age = now.getFullYear() - d.getFullYear();
+            const m = now.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+            return age >= 3 && age <= 25 ? age : null;
+        }
+
+        function resolveGradeFromRules(avgScore, savedGradeLabel, gradeRules, displayMode, academicYear) {
+            const mode = String(displayMode || 'km').toLowerCase().trim();
+            let avg = Number(avgScore);
+            let matchedRule = null;
+
+            if (Array.isArray(gradeRules) && gradeRules.length > 0 && !isNaN(avg)) {
+                let applicableRules = gradeRules;
+                if (academicYear) {
+                    const yearMatched = gradeRules.filter(r => String(r.academic_year || '').trim() === String(academicYear).trim());
+                    if (yearMatched.length > 0) applicableRules = yearMatched;
+                }
+                applicableRules = [...applicableRules].sort((a, b) => Number(a.sort_order || 99) - Number(b.sort_order || 99));
+
+                const maxRuleScore = Math.max(...applicableRules.map(r => Number(r.max_score || 0)));
+                let normalizedAvg = avg;
+                if (maxRuleScore <= 10 && avg > 10) {
+                    normalizedAvg = avg <= 50 ? (avg / 5) : (avg / 10);
+                }
+
+                matchedRule = applicableRules.find((r, idx) => {
+                    const min = Number(r.min_score);
+                    const max = Number(r.max_score);
+                    if (idx === 0) return normalizedAvg >= min;
+                    return normalizedAvg >= min && normalizedAvg <= (max + 0.009);
+                }) || null;
+            }
+
+            const kmText = matchedRule?.grade_label || savedGradeLabel || '';
+            const fallbackLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+            const autoLetter = matchedRule?.sort_order ? (fallbackLetters[Number(matchedRule.sort_order) - 1] || '') : '';
+            const codeText = matchedRule?.grade_code || autoLetter;
+            const colorHex = (matchedRule?.color_hex && String(matchedRule.color_hex).trim() !== '')
+                ? String(matchedRule.color_hex).trim()
+                : '#059669';
+
+            let displayText = kmText;
+            if (mode === 'en' || mode === 'english' || mode === 'code' || mode === 'letter') {
+                displayText = codeText || kmText;
+            } else if ((mode === 'both' || mode === 'km_en') && codeText && kmText) {
+                displayText = `${codeText} (${kmText})`;
+            }
+
+            return { text: displayText, color: colorHex };
+        }
+
+        async function loadAnalyticsCharts() {
+            const d = dashState.dashboardData || {};
+            const u = d.currentUser || {};
+            const activeSchoolId = u.school_id || localStorage.getItem('admin_selected_school_id') || '';
+
+            const p = new URLSearchParams();
+            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+            if (dashState.selectedClassId) p.set('class_id', String(dashState.selectedClassId));
+            if (dashState.selectedPeriod) {
+                p.set('period_label', String(dashState.selectedPeriod));
+                p.set('period', String(dashState.selectedPeriod));
+            }
+            p.set('_t', String(Date.now()));
+
+            const [priData, scData, grData] = await Promise.all([
+                safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                safeFetchJson('/api/scores?' + p.toString()),
+                safeFetchJson('/api/grade-rules?' + p.toString())
+            ]);
+
+            if (priData?.school || scData?.school) {
+                dashState.school = priData?.school || scData?.school;
+            }
+
+            if (grData) {
+                if (Array.isArray(grData.rules) && grData.rules.length > 0) {
+                    dashState.gradeRules = grData.rules;
+                }
+                if (grData.school) {
+                    dashState.school = { ...(dashState.school || {}), ...grData.school };
+                }
+                dashState.gradeDisplayMode = grData.display_mode
+                    || grData.grade_display_mode
+                    || grData.school?.grade_display_mode
+                    || dashState.school?.grade_display_mode
+                    || 'km';
+            }
+
+            const clsMap = new Map();
+            [...(scData?.classes || []), ...(priData?.classes || [])].forEach(c => {
+                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+            });
+            dashState.classes = Array.from(clsMap.values());
+
+            if (!dashState.selectedClassId) {
+                dashState.selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (dashState.classes[0]?.id ?? null);
+            }
+
+            dashState.students = Array.isArray(scData?.students)
+                ? scData.students
+                : (Array.isArray(priData?.students) ? priData.students : []);
+            dashState.subjects = Array.isArray(scData?.subjects) ? scData.subjects : [];
+            dashState.scores = Array.isArray(scData?.scores) ? scData.scores : [];
+            dashState.periods = Array.isArray(scData?.periods) ? scData.periods : [];
+            dashState.activePeriodLabel = scData?.selectedPeriod || dashState.scores[0]?.period_label || dashState.selectedPeriod || '';
+
+            // ប្រសិនបើ /api/scores មិនទាន់បញ្ជូនពិន្ទុមក (ដោយសារអត់ស្គាល់ period_label) សូមស្វែងរកខែ/ឆមាសដែលមានពិន្ទុក្នុង Database
+            if (dashState.scores.length === 0 && dashState.selectedClassId) {
+                const candidatePeriods = [
+                    ...(dashState.periods || []),
+                    'ខែវិច្ឆិកា', 'ខែតុលា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា',
+                    'ឆមាសទី១', 'ឆមាសទី២'
+                ];
+                for (const per of candidatePeriods) {
+                    const pTry = new URLSearchParams(p);
+                    pTry.set('period_label', per);
+                    pTry.set('period', per);
+                    const tryData = await safeFetchJson('/api/scores?' + pTry.toString());
+                    if (Array.isArray(tryData?.scores) && tryData.scores.length > 0) {
+                        dashState.scores = tryData.scores;
+                        dashState.activePeriodLabel = per;
+                        if (Array.isArray(tryData?.subjects) && tryData.subjects.length > 0) {
+                            dashState.subjects = tryData.subjects;
+                        }
+                        if ((!dashState.gradeRules || dashState.gradeRules.length === 0) && Array.isArray(tryData?.gradeRules)) {
+                            dashState.gradeRules = tryData.gradeRules;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (dashState.selectedClassId) {
+                const hwData = await safeFetchJson(`/api/homeworks?class_id=${dashState.selectedClassId}&_t=${Date.now()}`);
+                if (Array.isArray(hwData?.homeworks)) {
+                    dashState.homeworksCount = hwData.homeworks.length;
+                } else {
+                    try {
+                        const localRaw = localStorage.getItem(`homework_bank_backup_${dashState.selectedClassId}`);
+                        const arr = localRaw ? JSON.parse(localRaw) : [];
+                        dashState.homeworksCount = Array.isArray(arr) ? arr.length : 0;
+                    } catch (_) {
+                        dashState.homeworksCount = 0;
+                    }
+                }
+            }
+
+            renderDashboardHomeUI();
+        }
+
+        function renderDashboardHomeUI() {
+            const container = document.getElementById('dashboard-home-app');
+            if (!container) return;
+
+            const d = dashState.dashboardData || {};
+            const u = d.currentUser || {};
+            const schoolName = dashState.school?.school_name || 'ប្រព័ន្ធគ្រប់គ្រងបឋមសិក្សា';
+            const logoUrl = dashState.school?.logo_url || '';
+            const clsObj = dashState.classes.find(c => Number(c.id) === Number(dashState.selectedClassId)) || null;
+            const className = clsObj?.class_name || 'គ្រប់ថ្នាក់ក្នុងសាលា';
+            const academicYear = clsObj?.academic_year || dashState.school?.academic_year || '២០២៦-២០២៧';
+            const teacherName = u.full_name || u.username || u.email || 'លោកគ្រូ / អ្នកគ្រូ';
+
+            const classStudentsCount = dashState.students.length;
+            const totalSchoolStudents = d.studentCount ?? classStudentsCount;
+            const visibleUsersCount = (d.visibleUsers || []).length;
+
+            const femaleStudents = dashState.students.filter(s => ['ស្រី', 'F', 'Female', 'female'].includes(String(s.gender || '').trim())).length;
+            const maleStudents = classStudentsCount - femaleStudents;
+
+            // ផ្គូផ្គង ID មុខវិជ្ជា -> ឈ្មោះមុខវិជ្ជា
+            const subjIdToName = new Map();
+            (dashState.subjects || []).forEach(sub => {
+                if (sub && sub.id !== undefined) {
+                    subjIdToName.set(String(sub.id), sub.subject_name || sub.name || `មុខវិជ្ជា #${sub.id}`);
+                }
+            });
+
+            const studentScoreMap = new Map();
+            dashState.students.forEach(st => {
+                studentScoreMap.set(Number(st.id), {
+                    student: st,
+                    avg: 0,
+                    total: 0,
+                    grade: '',
+                    rank: 999,
+                    hasScore: false
+                });
+            });
+
+            const subjectStatsMap = new Map();
+            (dashState.subjects || []).forEach(sub => {
+                const name = sub.subject_name || sub.name;
+                if (name && !subjectStatsMap.has(name)) {
+                    subjectStatsMap.set(name, { sum: 0, count: 0 });
+                }
+            });
+
+            // គណនាពិន្ទុពីតារាង student_scores (JSONB scores_by_subject និង average_score)
+            dashState.scores.forEach(row => {
+                const stId = Number(row.student_id);
+                const avgVal = Number(row.average_score ?? row.avg_score);
+                const totVal = Number(row.total_score ?? 0);
+
+                if (studentScoreMap.has(stId) && !isNaN(avgVal) && avgVal > 0) {
+                    const entry = studentScoreMap.get(stId);
+                    entry.avg = avgVal;
+                    entry.total = totVal;
+                    entry.grade = row.grade_label || '';
+                    entry.rank = Number(row.rank_order) || 999;
+                    entry.hasScore = true;
+                }
+
+                // បំបែកពិន្ទុតាមមុខវិជ្ជាចេញពី scores_by_subject: {"11":{"parts":{...},"total":33}, ...}
+                let bySubj = row.scores_by_subject;
+                if (typeof bySubj === 'string') {
+                    try { bySubj = JSON.parse(bySubj); } catch (_) { bySubj = null; }
+                }
+
+                if (bySubj && typeof bySubj === 'object') {
+                    Object.entries(bySubj).forEach(([subId, obj]) => {
+                        const subTotal = Number(obj?.total ?? obj?.score ?? obj);
+                        if (isNaN(subTotal)) return;
+                        const subName = subjIdToName.get(String(subId)) || `មុខវិជ្ជា #${subId}`;
+                        if (!subjectStatsMap.has(subName)) {
+                            subjectStatsMap.set(subName, { sum: 0, count: 0 });
+                        }
+                        const sEntry = subjectStatsMap.get(subName);
+                        sEntry.sum += subTotal;
+                        sEntry.count += 1;
+                    });
+                } else {
+                    const rawVal = row.score ?? row.points ?? row.mark;
+                    if (rawVal !== undefined && rawVal !== null && !isNaN(Number(rawVal))) {
+                        const subName = row.subject_name || subjIdToName.get(String(row.subject_id)) || 'មុខវិជ្ជាទូទៅ';
+                        if (!subjectStatsMap.has(subName)) subjectStatsMap.set(subName, { sum: 0, count: 0 });
+                        subjectStatsMap.get(subName).sum += Number(rawVal);
+                        subjectStatsMap.get(subName).count += 1;
+                    }
+                }
+            });
+
+            // តម្រៀបសិស្សឆ្នើមតាម rank_order ឬ average_score ពីខ្ពស់ទៅទាប
+            const rankedStudents = Array.from(studentScoreMap.values()).sort((a, b) => {
+                if (a.hasScore && b.hasScore) {
+                    if (a.rank !== b.rank) return a.rank - b.rank;
+                    return b.avg - a.avg;
+                }
+                if (a.hasScore) return -1;
+                if (b.hasScore) return 1;
+                return 0;
+            });
+
+            const scoredList = rankedStudents.filter(x => x.hasScore);
+            const classOverallAvg = scoredList.length > 0
+                ? (scoredList.reduce((acc, x) => acc + x.avg, 0) / scoredList.length).toFixed(2)
+                : '0.00';
+
+            const top5List = rankedStudents.slice(0, 5);
+            const activePeriodTag = dashState.activePeriodLabel ? ` • ${dashState.activePeriodLabel}` : '';
+            const displayMode = dashState.gradeDisplayMode
+                || dashState.school?.grade_display_mode
+                || clsObj?.grade_display_mode
+                || 'km';
+
+            const periodOptions = Array.from(new Set([
+                ...(dashState.periods || []),
+                'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា', 'ខែតុលា',
+                'ឆមាសទី១', 'ឆមាសទី២'
+            ]));
+
+            container.innerHTML = `
+                <!-- 1. Hero Banner -->
+                <div class="dash-hero">
+                    <div class="dash-hero-left">
+                        ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="dash-school-logo">` : `<div class="dash-school-logo">🏫</div>`}
+                        <div>
+                            <div class="dash-greeting">សួស្ដី, ${escapeHtml(teacherName)}! 👋</div>
+                            <div class="dash-sub">${escapeHtml(schoolName)} • ${escapeHtml(className)} • ឆ្នាំសិក្សា ${escapeHtml(academicYear)}</div>
+                        </div>
+                    </div>
+                    <div class="dash-hero-controls">
+                        <select class="dash-class-select" onchange="dashState.selectedClassId=Number(this.value); dashState.selectedPeriod=''; loadAnalyticsCharts();">
+                            ${dashState.classes.length === 0 ? `<option value="">-- មិនទាន់មានថ្នាក់ --</option>` : dashState.classes.map(c => `
+                                <option value="${c.id}" ${Number(c.id) === Number(dashState.selectedClassId) ? 'selected' : ''}>
+                                    📚 ${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})
+                                </option>
+                            `).join('')}
+                        </select>
+
+                        <select class="dash-class-select" onchange="dashState.selectedPeriod=this.value; loadAnalyticsCharts();" title="ជ្រើសរើសខែ ឬ ឆមាស">
+                            ${periodOptions.map(per => `
+                                <option value="${escapeHtml(per)}" ${per === dashState.activePeriodLabel ? 'selected' : ''}>
+                                    🗓️ ${escapeHtml(per)}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. ផ្លូវកាត់ចូលមុខងារក្នុង App ផ្ទាល់ -->
+                <div class="quick-actions-grid">
+                    <button type="button" class="qa-card-btn" onclick="openPanel('students-info', null)">
+                        <span class="qa-badge-icon" style="background:#e0f2fe; color:#0284c7;">👨‍🎓</span>
+                        <span>ព័ត៌មានសិស្ស</span>
+                    </button>
+                    <button type="button" class="qa-card-btn" onclick="openPanel('scores-ranking', null)">
+                        <span class="qa-badge-icon" style="background:#dcfce7; color:#059669;">📊</span>
+                        <span>បញ្ចូលពិន្ទុសិស្ស</span>
+                    </button>
+                    <button type="button" class="qa-card-btn" onclick="openPanel('attendance-entry', null)">
+                        <span class="qa-badge-icon" style="background:#fee2e2; color:#dc2626;">📉</span>
+                        <span>បញ្ចូលវត្តមាន</span>
+                    </button>
+                    <button type="button" class="qa-card-btn" onclick="openPanel('homework-portfolio', null)">
+                        <span class="qa-badge-icon" style="background:#fef3c7; color:#d97706;">📚</span>
+                        <span>កម្រង់កិច្ចការផ្ទះ</span>
+                    </button>
+                    <button type="button" class="qa-card-btn" onclick="openPanel('class-structure', null)">
+                        <span class="qa-badge-icon" style="background:#f3e8ff; color:#9333ea;">🏛️</span>
+                        <span>រចនាសម្ព័ន្ធថ្នាក់</span>
+                    </button>
+                    <button type="button" class="qa-card-btn" onclick="openPanel('cover-page', null)">
+                        <span class="qa-badge-icon" style="background:#e0e7ff; color:#4338ca;">📘</span>
+                        <span>ក្របទំព័រមុខ</span>
+                    </button>
+                </div>
+
+                <!-- 3. កាតស្ថិតិសង្ខេប (KPI Cards) -->
+                <div class="kpi-cards-grid">
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-title">សិស្សសរុប (តាមសិទ្ធិ / ក្នុងថ្នាក់)</div>
+                            <div class="kpi-num">${totalSchoolStudents} នាក់</div>
+                            <div class="kpi-sub" style="color:#0284c7;">ថ្នាក់នេះ៖ ប្រុស ${maleStudents} • ស្រី ${femaleStudents}</div>
+                        </div>
+                        <div class="kpi-icon" style="background:#e0f2fe; color:#0284c7;">👨‍🎓</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-title">ភាគរយសិស្សស្រីក្នុងថ្នាក់</div>
+                            <div class="kpi-num">${classStudentsCount > 0 ? Math.round((femaleStudents / classStudentsCount) * 100) : 0}%</div>
+                            <div class="kpi-sub" style="color:#db2777;">សិស្សស្រី ${femaleStudents} / ${classStudentsCount} នាក់</div>
+                        </div>
+                        <div class="kpi-icon" style="background:#fce7f3; color:#db2777;">👧</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-title">មធ្យមភាគពិន្ទុរួមប្រចាំថ្នាក់</div>
+                            <div class="kpi-num">${classOverallAvg}</div>
+                            <div class="kpi-sub" style="color:#7c3aed;">${escapeHtml(dashState.activePeriodLabel || 'ប្រចាំខែ')} • កិច្ចការផ្ទះ៖ ${dashState.homeworksCount}</div>
+                        </div>
+                        <div class="kpi-icon" style="background:#ede9fe; color:#7c3aed;">📈</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div>
+                            <div class="kpi-title">គណនីដែលអាចមើលឃើញ</div>
+                            <div class="kpi-num">${visibleUsersCount} គណនី</div>
+                            <div class="kpi-sub" style="color:#059669;">ក្នុងប្រព័ន្ធ Supabase</div>
+                        </div>
+                        <div class="kpi-icon" style="background:#dcfce7; color:#059669;">👤</div>
+                    </div>
+                </div>
+
+                <!-- 4. ក្រាហ្វិកជួរទី ១ -->
+                <div class="charts-row-top">
+                    <div class="chart-panel">
+                        <div class="chart-header">
+                            <h3>📊 ក្រាហ្វិកពិន្ទុមធ្យមតាមមុខវិជ្ជា</h3>
+                            <span class="chart-tag">${escapeHtml(className + activePeriodTag)}</span>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chart-subject-avg"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-panel">
+                        <div class="chart-header">
+                            <h3>🍩 សមាមាត្រសិស្សប្រុស និង ស្រី</h3>
+                            <span class="chart-tag">សរុប ${classStudentsCount} នាក់</span>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chart-gender-pie"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. ក្រាហ្វិកជួរទី ២ -->
+                <div class="charts-row-bottom">
+                    <div class="chart-panel">
+                        <div class="chart-header">
+                            <h3>🎂 ក្រាហ្វិកស្ថិតិសិស្សតាមអាយុ</h3>
+                            <span class="chart-tag">គិតតាមឆ្នាំកំណើត</span>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chart-age-dist"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-panel">
+                        <div class="chart-header">
+                            <h3>🏆 សិស្សឆ្នើមប្រចាំថ្នាក់ (Top 5)</h3>
+                            <span class="chart-tag">${escapeHtml(dashState.activePeriodLabel || 'មធ្យមភាគខ្ពស់បំផុត')}</span>
+                        </div>
+                        <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+                            ${top5List.length === 0 ? `
+                                <div style="text-align:center; color:#94a3b8; padding:24px;">មិនទាន់មានទិន្នន័យសិស្ស ឬពិន្ទុនៅឡើយទេ</div>
+                            ` : top5List.map((item, idx) => {
+                                const st = item.student;
+                                const name = st.full_name || st.name || `${st.last_name || ''} ${st.first_name || ''}`.trim();
+                                const displayRank = item.hasScore && item.rank !== 999 ? item.rank : (idx + 1);
+                                const mClass = displayRank === 1 ? 'm-gold' : (displayRank === 2 ? 'm-silver' : (displayRank === 3 ? 'm-bronze' : 'm-blue'));
+
+                                const roleTag = st.student_role === 'monitor'
+                                    ? `<span style="background:#fef3c7; color:#b45309; padding:1px 7px; border-radius:999px; font-size:10.5px; margin-left:6px; border:1px solid #fcd34d;">⭐ ប្រធានថ្នាក់</span>`
+                                    : (st.student_role === 'vice_monitor'
+                                        ? `<span style="background:#e0f2fe; color:#0369a1; padding:1px 7px; border-radius:999px; font-size:10.5px; margin-left:6px; border:1px solid #7dd3fc;">🔹 អនុប្រធានថ្នាក់</span>`
+                                        : '');
+
+                                const gradeInfo = item.hasScore
+                                    ? resolveGradeFromRules(item.avg, item.grade, dashState.gradeRules, displayMode, academicYear)
+                                    : { text: '', color: '#059669' };
+
+                                return `
+                                    <div class="top-st-item">
+                                        <div style="display:flex; align-items:center;">
+                                            <span class="medal-badge ${mClass}">${displayRank}</span>
+                                            <div>
+                                                <div style="font-weight:bold; color:#0f172a;">${escapeHtml(name)}${roleTag}</div>
+                                                <div style="font-size:11px; color:#64748b;">
+                                                    អត្តលេខ៖ ${escapeHtml(st.student_code || '-')} • ភេទ៖ ${escapeHtml(st.gender || '-')}
+                                                    ${gradeInfo.text ? ` • និទ្ទេស៖ <strong style="color:${escapeHtml(gradeInfo.color)};">${escapeHtml(gradeInfo.text)}</strong>` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div style="text-align:right;">
+                                            <div style="font-weight:bold; color:#0284c7; font-size:14.5px;">
+                                                ${item.hasScore ? item.avg.toFixed(2) : '-'}
+                                            </div>
+                                            ${item.hasScore ? `<div style="font-size:10.5px; color:#64748b;">សរុប ${item.total}</div>` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            drawDashboardCharts(subjectStatsMap, maleStudents, femaleStudents);
+        }
+
+        function drawDashboardCharts(subjectStatsMap, maleCount, femaleCount) {
+            if (!window.Chart) return;
+
+            if (dashCharts.subjectAvg) dashCharts.subjectAvg.destroy();
+            if (dashCharts.genderPie) dashCharts.genderPie.destroy();
+            if (dashCharts.ageBar) dashCharts.ageBar.destroy();
+
+            Chart.defaults.font.family = "'Battambang', 'Siemreap', sans-serif";
+
+            // ១. Bar Chart: ពិន្ទុមធ្យមតាមមុខវិជ្ជា
+            const subjLabels = subjectStatsMap.size > 0
+                ? Array.from(subjectStatsMap.keys())
+                : ['ភាសាខ្មែរ', 'គណិតវិទ្យា', 'វិទ្យាសាស្ត្រ', 'សិក្សាសង្គម', 'អប់រំកាយ'];
+            const subjValues = subjectStatsMap.size > 0
+                ? Array.from(subjectStatsMap.values()).map(v => v.count > 0 ? Number((v.sum / v.count).toFixed(2)) : 0)
+                : [0, 0, 0, 0, 0];
+
+            const maxVal = Math.max(...subjValues, 10);
+            const suggestedMaxY = maxVal > 10 ? Math.ceil(maxVal / 10) * 10 : 10;
+
+            const ctxSubj = document.getElementById('chart-subject-avg');
+            if (ctxSubj) {
+                dashCharts.subjectAvg = new Chart(ctxSubj, {
+                    type: 'bar',
+                    data: {
+                        labels: subjLabels,
+                        datasets: [{
+                            label: 'ពិន្ទុមធ្យមតាមមុខវិជ្ជា',
+                            data: subjValues,
+                            backgroundColor: ['#0284c7', '#059669', '#7c3aed', '#d97706', '#e11d48', '#0891b2'],
+                            borderRadius: 8,
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, suggestedMax: suggestedMaxY, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // ២. Doughnut Chart: សមាមាត្រសិស្សប្រុស និង ស្រី
+            const ctxGender = document.getElementById('chart-gender-pie');
+            if (ctxGender) {
+                dashCharts.genderPie = new Chart(ctxGender, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['សិស្សប្រុស', 'សិស្សស្រី'],
+                        datasets: [{
+                            data: [maleCount, femaleCount],
+                            backgroundColor: ['#0284c7', '#ec4899'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '64%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { padding: 16, font: { size: 13, weight: 'bold' } } }
+                        }
+                    }
+                });
+            }
+
+            // ៣. Bar Chart: ស្ថិតិសិស្សតាមអាយុ (តម្រៀបតាមលេខពីតូចទៅធំ)
+            const ageMap = new Map();
+            dashState.students.forEach(st => {
+                const age = calcAge(st.date_of_birth);
+                const sortKey = age !== null ? age : 999;
+                const label = age !== null ? `${age} ឆ្នាំ` : 'មិនមានថ្ងៃកំណើត';
+                if (!ageMap.has(sortKey)) {
+                    ageMap.set(sortKey, { label, count: 0 });
+                }
+                ageMap.get(sortKey).count += 1;
+            });
+            const sortedAges = Array.from(ageMap.entries()).sort((a, b) => a[0] - b[0]);
+
+            const ctxAge = document.getElementById('chart-age-dist');
+            if (ctxAge) {
+                dashCharts.ageBar = new Chart(ctxAge, {
+                    type: 'bar',
+                    data: {
+                        labels: sortedAges.length > 0 ? sortedAges.map(x => x[1].label) : ['៦ ឆ្នាំ', '៧ ឆ្នាំ', '៨ ឆ្នាំ', '៩ ឆ្នាំ'],
+                        datasets: [{
+                            label: 'ចំនួនសិស្ស (នាក់)',
+                            data: sortedAges.length > 0 ? sortedAges.map(x => x[1].count) : [0, 0, 0, 0],
+                            backgroundColor: '#10b981',
+                            borderRadius: 8,
+                            maxBarThickness: 38
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function initDashboard() {
+            try {
+                const res = await fetch('/api/dashboard-data', { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                const data = await res.json();
+                dashState.dashboardData = data;
+                const u = data.currentUser || {};
+
+                if (u.school_id) {
+                    localStorage.setItem('admin_selected_school_id', String(u.school_id));
+                }
+
+                document.getElementById('user-subtitle').innerHTML =
+                    `អ្នកប្រើប្រាស់៖ <strong>${escapeHtml(u.full_name || u.email || u.username || 'User')}</strong> (${escapeHtml(u.email || '')}) | សិទ្ធិ៖ <strong>${escapeHtml(u.role || 'user')}</strong>`;
+
+                const badge = document.getElementById('school-expiry-badge');
+                badge.textContent = '⏳ ' + (data.schoolExpiryText || 'មិនទាន់កំណត់');
+                const bgMatch = (data.schoolExpiryBadgeStyle || '').match(/background(?:-color)?:\s*([^;]+)/i);
+                const colorMatch = (data.schoolExpiryBadgeStyle || '').match(/(?:^|;)\s*color:\s*([^;]+)/i);
+                if (bgMatch) badge.style.backgroundColor = bgMatch[1].trim();
+                if (colorMatch) badge.style.color = colorMatch[1].trim();
+
+                // ─── រូបថតប្រូហ្វាល់ (រួមទាំង Google Avatar ជាមួយ referrerpolicy="no-referrer") ───
+                const userBadge = document.getElementById('user-badge');
+                const rawName = u.full_name || u.username || 'User';
+                const initialChar = escapeHtml(String(rawName).charAt(0).toUpperCase() || 'U');
+                const safeName = escapeHtml(rawName);
+                const avatarHtml = u.avatar_url
+                    ? `<img src="${escapeHtml(u.avatar_url)}" alt="${safeName}" referrerpolicy="no-referrer"
+                            style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid #38bdf8;"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+                       <span style="display:none; width:38px; height:38px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:14px;">${initialChar}</span>`
+                    : `<span style="display:inline-flex; width:38px; height:38px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:14px;">${initialChar}</span>`;
+                userBadge.innerHTML = `${avatarHtml}<span>${safeName}</span>`;
+
+                if (data.isPlatformAdmin) {
+                    document.getElementById('admin-menu-item').style.display = 'block';
+
+                    const topSwitcherBox = document.getElementById('admin-school-switcher-box');
+                    const topSwitcher = document.getElementById('topbar-school-switcher');
+                    if (topSwitcherBox && topSwitcher) {
+                        topSwitcherBox.style.display = 'flex';
+                        topSwitcher.innerHTML = '<option value="">-- គ្រប់សាលាទាំងអស់ --</option>';
+                        (data.allSchools || []).forEach(sc => {
+                            const opt = document.createElement('option');
+                            opt.value = sc.id;
+                            opt.textContent = `${sc.school_code} - ${sc.school_name}`;
+                            if (u.school_id && Number(u.school_id) === Number(sc.id)) {
+                                opt.selected = true;
+                            }
+                            topSwitcher.appendChild(opt);
+                        });
+                    }
+
+                    const userSel = document.getElementById('admin-user-select');
+                    userSel.innerHTML = '<option value="">-- ជ្រើសរើសអ្នកប្រើប្រាស់ --</option>';
+                    (data.allUsersAdmin || []).forEach(usr => {
+                        const opt = document.createElement('option');
+                        opt.value = usr.id;
+                        opt.textContent = `${usr.full_name || usr.username || usr.email} (${usr.email || ''})`;
+                        userSel.appendChild(opt);
+                    });
+
+                    const schoolSel = document.getElementById('admin-school-select');
+                    schoolSel.innerHTML = '<option value="">-- ជ្រើសរើសសាលា --</option>';
+                    (data.allSchools || []).forEach(sc => {
+                        const opt = document.createElement('option');
+                        opt.value = sc.id;
+                        opt.textContent = `${sc.school_code} - ${sc.school_name}`;
+                        schoolSel.appendChild(opt);
+                    });
+                } else {
+                    const adminPanel = document.getElementById('admin-control');
+                    if (adminPanel) adminPanel.remove();
+                }
+
+                const tbody = document.getElementById('users-table-body');
+                if ((data.visibleUsers || []).length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">មិនទាន់មានទិន្នន័យ</td></tr>';
+                } else {
+                    tbody.innerHTML = data.visibleUsers.map((usr, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${escapeHtml(usr.full_name || '-')}</td>
+                            <td>${escapeHtml(usr.username || '-')}</td>
+                            <td>${escapeHtml(usr.email || '-')}</td>
+                            <td>${escapeHtml(usr.role || 'user')}</td>
+                            <td>${escapeHtml(usr.school_id || '-')}</td>
+                        </tr>
+                    `).join('');
+                }
+
+                await loadAnalyticsCharts();
+
+            } catch (err) {
+                console.error('initDashboard error:', err);
+                document.getElementById('user-subtitle').textContent = 'មិនអាចផ្ទុកទិន្នន័យ Dashboard បានទេ';
+            }
+        }
+
+        initDashboard();
+        const schoolFrame = document.querySelector('#school-teachers iframe');
+        if (schoolFrame) {
+            schoolFrame.addEventListener('load', () => initDashboard());
+        }
+    </script>
+</body>
+</html>

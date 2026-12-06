@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប័ណ្ណសម្គាល់ខ្លួនសិស្ស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"], input[type="color"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+        input[type="color"] { height: 36px; padding: 3px; cursor: pointer; }
+
+        /* ─── ក្រឡាកាតសិស្ស (4 កាតក្នុង 1 ទំព័រ A4) ─── */
+        .pages-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            align-items: center;
+        }
+        .a4-card-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: #fff;
+            padding: 8mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.09);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 6mm;
+        }
+
+        /* ─── ស៊ុមកាតសិស្សនីមួយៗ ─── */
+        .student-id-card {
+            position: relative;
+            border: 2.5px solid var(--card-border-color, #0018d8);
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--card-text-color, #0018d8);
+        }
+
+        /* ─── ផ្នែកខាងលើ៖ បាវចនា + Logo ចំហៀង + ក្រសួង/សាលា ─── */
+        .card-header-box {
+            position: relative;
+            border-bottom: 2.5px solid var(--card-border-color, #0018d8);
+            padding: 7px 10px 6px 10px;
+            z-index: 4;
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .card-motto {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #0f172a;
+        }
+        .card-motto-line {
+            font-family: 'Battambang', sans-serif;
+            font-size: 9.5px;
+            letter-spacing: 1.5px;
+            color: var(--card-text-color, #0018d8);
+            margin-top: -2px;
+        }
+        .card-org-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 3px;
+        }
+        .card-side-logo {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .card-org-texts {
+            flex: 1;
+            text-align: center;
+            padding-right: 18px;
+        }
+        .card-ministry-text {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 10.5px;
+            line-height: 1.45;
+            color: var(--card-text-color, #0018d8);
+        }
+        .card-school-subtext {
+            font-family: 'Battambang', sans-serif;
+            font-size: 10.5px;
+            font-weight: bold;
+            color: #1e293b;
+            line-height: 1.3;
+        }
+
+        /* ─── ផ្នែកតួកាតខាងក្រោម ─── */
+        .card-body-box {
+            position: relative;
+            flex: 1;
+            padding: 8px 12px 10px 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 3;
+        }
+
+        /* ─── Logo ព្រាល (Watermark) នៅចំកណ្ដាលកាត ─── */
+        .card-watermark-logo {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .card-watermark-logo img {
+            width: 175px;
+            height: 175px;
+            object-fit: contain;
+            opacity: 0.14;
+        }
+        .card-watermark-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.08;
+            font-family: 'Moul', serif;
+            font-size: 13px;
+            color: #16a34a;
+            transform: rotate(-18deg);
+            white-space: nowrap;
+        }
+
+        .card-title-block {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+        }
+        .card-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14.5px;
+            color: var(--card-text-color, #0018d8);
+            line-height: 1.4;
+        }
+        .card-year-line {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11.5px;
+            color: var(--card-text-color, #0018d8);
+            margin-top: 1px;
+        }
+        .card-year-val {
+            color: #dc2626;
+        }
+
+        /* ─── ជួរព័ត៌មានសិស្ស ─── */
+        .card-info-lines {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        .info-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .info-pair {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            flex: 1;
+        }
+        .info-label {
+            color: var(--card-text-color, #0018d8);
+            white-space: nowrap;
+        }
+        .info-val {
+            font-weight: bold;
+            color: #0f172a;
+            border-bottom: 1px dotted #94a3b8;
+            flex: 1;
+            padding: 0 4px;
+            min-height: 17px;
+            font-size: 11.5px;
+        }
+        .info-val-name {
+            font-family: 'Moul', 'Battambang', serif;
+            font-weight: normal;
+            font-size: 11.5px;
+            color: #0f172a;
+        }
+
+        /* ─── ផ្នែកខាងក្រោម៖ រូបថត ៣x៤ (ឆ្វេង) + ជាសិស្សនៃសាលា & ហត្ថលេខា (ស្ដាំ) ─── */
+        .card-bottom-grid {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            margin-top: 6px;
+        }
+        .photo-col {
+            width: 82px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .card-photo-frame {
+            width: 78px;
+            height: 98px;
+            border: 1.5px solid #0f172a;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .card-photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .card-photo-empty {
+            font-size: 10px;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .right-detail-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 98px;
+        }
+        .school-enroll-line {
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--card-text-color, #0018d8);
+        }
+        .school-enroll-line strong {
+            color: #0f172a;
+        }
+        .card-principal-sign {
+            text-align: center;
+            font-size: 10.5px;
+            line-height: 1.35;
+            color: #0f172a;
+            margin-top: 4px;
+        }
+        .card-principal-role {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 10px;
+            color: var(--card-text-color, #0018d8);
+        }
+        .card-principal-gap {
+            height: 22px;
+        }
+        .card-principal-name {
+            font-weight: bold;
+            font-size: 11px;
+            color: #0f172a;
+        }
+
+        /* ─── បាតកាត៖ ID និង ថ្ងៃផុតកំណត់ ─── */
+        .card-footer-meta {
+            position: relative;
+            z-index: 3;
+            margin-top: 5px;
+            padding-left: 4px;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--card-text-color, #0018d8);
+        }
+        .card-footer-meta strong {
+            color: #dc2626;
+        }
+
+        .notice {
+            padding: 18px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            .sticky-header, .control-panel { display: none !important; }
+            body {
+                background: #fff;
+                padding: 0;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .pages-stack { gap: 0; }
+            .a4-card-page {
+                width: 210mm;
+                height: 297mm;
+                box-shadow: none;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-card-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="student-card-app">កំពុងទាញទិន្នន័យកាតសិស្ស...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let selectedStudentId = 'ALL';
+        let expiryDateText = localStorage.getItem('student_card_expiry') || 'ថ្ងៃទី ៣០ ខែ កញ្ញា ឆ្នាំ ២០២៧';
+        let cardThemeColor = localStorage.getItem('student_card_color') || '#0018d8';
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function applyCardThemeColor() {
+            document.documentElement.style.setProperty('--card-border-color', cardThemeColor);
+            document.documentElement.style.setProperty('--card-text-color', cardThemeColor);
+        }
+
+        function getSchoolLogoUrl(school) {
+            if (!school || typeof school !== 'object') return '';
+            const raw = school.logo_url || school.logo || school.school_logo || school.emblem_url || '';
+            return String(raw || '').trim();
+        }
+
+        function getStudentPhotoUrl(stu) {
+            if (!stu || typeof stu !== 'object') return '';
+            const raw = stu.photo_url || stu.photo || stu.avatar_url || stu.image_url || stu.profile_photo || '';
+            return String(raw || '').trim();
+        }
+
+        function formatKhmerDob(rawDob) {
+            const clean = String(rawDob || '').trim();
+            if (!clean) return '';
+            const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) {
+                return toKhmerNum(`${m[3]}/${m[2]}/${m[1]}`);
+            }
+            return toKhmerNum(clean);
+        }
+
+        function formatBirthPlaceFromColumns(stu) {
+            if (!stu || typeof stu !== 'object') return '';
+            const parts = [];
+            const v = String(stu.birth_village || '').trim();
+            const c = String(stu.birth_commune || '').trim();
+            const d = String(stu.birth_district || '').trim();
+            const p = String(stu.birth_province || '').trim();
+
+            if (v) parts.push(v.startsWith('ភូមិ') ? v : `ភូមិ${v}`);
+            if (c) parts.push((c.startsWith('ឃុំ') || c.startsWith('សង្កាត់')) ? c : `ឃុំ/សង្កាត់${c}`);
+            if (d) parts.push((d.startsWith('ស្រុក') || d.startsWith('ក្រុង') || d.startsWith('ខណ្ឌ')) ? d : `ស្រុក/ក្រុង${d}`);
+            if (p) parts.push((p.startsWith('ខេត្ត') || p.startsWith('រាជធានី')) ? p : `ខេត្ត${p}`);
+
+            return parts.join(' ');
+        }
+
+        function getCurrentKhmerDateShort(school) {
+            const now = new Date();
+            const day = toKhmerNum(now.getDate());
+            const year = toKhmerNum(now.getFullYear());
+            const monthNames = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            const monthName = monthNames[now.getMonth()];
+            const place = String(school?.issued_at || '').trim()
+                || String(school?.school_name || '').replace(/^សាលាបឋមសិក្សា\s*/i, '').trim();
+            return `${place ? place + ' ' : ''}ថ្ងៃទី${day} ខែ${monthName} ឆ្នាំ${year}`;
+        }
+
+        function onCardControlChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const stuEl = document.getElementById('filter_student_id');
+            const expEl = document.getElementById('input_expiry_date');
+            const colEl = document.getElementById('input_card_color');
+
+            const prevClassId = selectedClassId;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (stuEl) selectedStudentId = stuEl.value || 'ALL';
+            if (expEl) {
+                expiryDateText = expEl.value || '';
+                localStorage.setItem('student_card_expiry', expiryDateText);
+            }
+            if (colEl) {
+                cardThemeColor = colEl.value || '#0018d8';
+                localStorage.setItem('student_card_color', cardThemeColor);
+            }
+
+            if (selectedClassId !== prevClassId) {
+                selectedStudentId = 'ALL';
+                loadStudentCardPage();
+            } else {
+                renderStudentCards();
+            }
+        }
+
+        function renderStudentCards() {
+            const container = document.getElementById('cards-container');
+            if (!container) return;
+
+            applyCardThemeColor();
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const classNameText = clsObj?.class_name ? String(clsObj.class_name).trim() : '.........';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+
+            const schoolLogoUrl = getSchoolLogoUrl(currentSchool);
+            const schoolNameText = String(currentSchool?.school_name || 'សាលាបឋមសិក្សា').trim();
+            const principalRole = String(currentSchool?.principal_title || currentSchool?.management_role || 'នាយក').trim();
+            const principalName = String(currentSchool?.principal_name || '').trim();
+            const issueDateLine = getCurrentKhmerDateShort(currentSchool);
+
+            const targetStudents = selectedStudentId === 'ALL'
+                ? studentsList
+                : studentsList.filter(s => String(s.id) === String(selectedStudentId));
+
+            if (targetStudents.length === 0) {
+                container.innerHTML = `<div class="notice">មិនទាន់មានបញ្ជីឈ្មោះសិស្សក្នុងថ្នាក់នេះទេ។</div>`;
+                return;
+            }
+
+            const pages = [];
+            for (let i = 0; i < targetStudents.length; i += 4) {
+                pages.push(targetStudents.slice(i, i + 4));
+            }
+
+            container.innerHTML = pages.map(pageGroup => {
+                const cardsHtml = pageGroup.map(stu => {
+                    const photoUrl = getStudentPhotoUrl(stu);
+                    const dobText = formatKhmerDob(stu.date_of_birth || '');
+                    const pobText = formatBirthPlaceFromColumns(stu);
+                    const fatherText = String(stu.father_name || '').trim();
+                    const motherText = String(stu.mother_name || '').trim();
+                    const codeText = String(stu.student_code || '-').trim();
+
+                    const photoHtml = photoUrl
+                        ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(stu.full_name || '')}" onerror="this.outerHTML='<div class=\\'card-photo-empty\\'>រូបថត<br>៣x៤</div>';">`
+                        : `<div class="card-photo-empty">រូបថត<br>៣x៤</div>`;
+
+                    return `
+                        <div class="student-id-card">
+                            <div class="card-header-box">
+                                <div class="card-motto">
+                                    <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                                    <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                                    <div class="card-motto-line">──────────❖──────────</div>
+                                </div>
+                                <div class="card-org-row">
+                                    ${schoolLogoUrl ? `<img src="${escapeHtml(schoolLogoUrl)}" alt="Logo" class="card-side-logo" onerror="this.style.display='none';">` : ''}
+                                    <div class="card-org-texts">
+                                        <div class="card-ministry-text">ក្រសួងអប់រំ យុវជន និង កីឡា</div>
+                                        <div class="card-school-subtext">${escapeHtml(schoolNameText)}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-body-box">
+                                <div class="card-watermark-text">
+                                    <div>${escapeHtml(schoolNameText)}</div>
+                                    <div>${escapeHtml(schoolNameText)}</div>
+                                    <div>${escapeHtml(schoolNameText)}</div>
+                                </div>
+                                ${schoolLogoUrl ? `<div class="card-watermark-logo"><img src="${escapeHtml(schoolLogoUrl)}" alt=""></div>` : ''}
+
+                                <div class="card-title-block">
+                                    <div class="card-main-title">ប័ណ្ណសម្គាល់ខ្លួនសិស្ស</div>
+                                    <div class="card-year-line">ឆ្នាំសិក្សា៖ <span class="card-year-val">${escapeHtml(toKhmerNum(academicYearText))}</span></div>
+                                </div>
+
+                                <div class="card-info-lines">
+                                    <div class="info-row">
+                                        <div class="info-pair" style="flex:2.2;">
+                                            <span class="info-label">គោត្តនាម និង នាម៖</span>
+                                            <span class="info-val info-val-name">${escapeHtml(stu.full_name || '')}</span>
+                                        </div>
+                                        <div class="info-pair" style="flex:0.8;">
+                                            <span class="info-label">ភេទ</span>
+                                            <span class="info-val" style="text-align:center;">${escapeHtml(stu.gender || '')}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="info-row">
+                                        <div class="info-pair">
+                                            <span class="info-label">ថ្ងៃខែឆ្នាំកំណើត៖</span>
+                                            <span class="info-val">${escapeHtml(dobText)}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="info-row">
+                                        <div class="info-pair">
+                                            <span class="info-label">ទីកន្លែងកំណើត៖</span>
+                                            <span class="info-val">${escapeHtml(pobText)}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="info-row">
+                                        <div class="info-pair">
+                                            <span class="info-label">ឈ្មោះឪពុក៖</span>
+                                            <span class="info-val">${escapeHtml(fatherText)}</span>
+                                        </div>
+                                        <div class="info-pair">
+                                            <span class="info-label">ឈ្មោះម្តាយ៖</span>
+                                            <span class="info-val">${escapeHtml(motherText)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-bottom-grid">
+                                    <div class="photo-col">
+                                        <div class="card-photo-frame">${photoHtml}</div>
+                                    </div>
+                                    <div class="right-detail-col">
+                                        <div class="school-enroll-line">
+                                            ជាសិស្សនៃ <strong>${escapeHtml(schoolNameText)}</strong><br>
+                                            រៀននៅ <strong>${escapeHtml(classNameText)}</strong>
+                                        </div>
+                                        <div class="card-principal-sign">
+                                            <div>${escapeHtml(issueDateLine)}</div>
+                                            <div class="card-principal-role">${escapeHtml(principalRole)}</div>
+                                            <div class="card-principal-gap"></div>
+                                            <div class="card-principal-name">${escapeHtml(principalName)}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-footer-meta">
+                                    <div>ID: <strong>${escapeHtml(codeText)}</strong></div>
+                                    <div>ថ្ងៃផុតកំណត់៖ <strong>${escapeHtml(expiryDateText)}</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `<div class="a4-card-page">${cardsHtml}</div>`;
+            }).join('');
+        }
+
+        async function loadStudentCardPage() {
+            const app = document.getElementById('student-card-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                const studentOptionsHtml = `
+                    <option value="ALL" ${selectedStudentId === 'ALL' ? 'selected' : ''}>-- សិស្សទាំងអស់ក្នុងថ្នាក់ (${studentsList.length} នាក់) --</option>
+                    ${studentsList.map((s, idx) => `<option value="${s.id}" ${String(selectedStudentId) === String(s.id) ? 'selected' : ''}>${idx + 1}. ${escapeHtml(s.full_name)} (${escapeHtml(s.student_code || '-')})</option>`).join('')}
+                `;
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">🪪 ប័ណ្ណសម្គាល់ខ្លួនសិស្ស (កាតសិស្ស)</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-blue" onclick="loadStudentCardPage()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
+                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ពកាតសិស្ស (A4 ឈរ - ៤ កាត/ទំព័រ)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onCardControlChanged()">${classOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ជ្រើសរើសសិស្ស</label>
+                                <select id="filter_student_id" onchange="onCardControlChanged()">${studentOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ថ្ងៃផុតកំណត់កាត</label>
+                                <input type="text" id="input_expiry_date" value="${escapeHtml(expiryDateText)}" oninput="onCardControlChanged()">
+                            </div>
+                            <div class="field-group">
+                                <label>ពណ៌ស៊ុម និងអក្សរគោល</label>
+                                <input type="color" id="input_card_color" value="${escapeHtml(cardThemeColor)}" oninput="onCardControlChanged()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cards-container" class="pages-stack"></div>
+                `;
+
+                renderStudentCards();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យកាតសិស្ស៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        window.addEventListener('focus', () => loadStudentCardPage());
+        loadStudentCardPage();
+    </script>
+</body>
+</html>

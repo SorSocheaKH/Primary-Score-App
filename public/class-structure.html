@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>រចនាសម្ព័ន្ធថ្នាក់រៀន</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+
+        .panel-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 0 auto 16px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .grid-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"].ctrl-inp {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Portrait ─── */
+        .a4-portrait {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 9mm 10mm 11mm 10mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+            outline: none;
+            padding: 0 3px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        /* ─── ក្បាលទំព័រផ្លូវការ (Logo នៅពីលើ) ─── */
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .school-info-left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            font-size: 11.5px;
+            line-height: 1.55;
+        }
+        .school-logo-top {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 3px auto;
+        }
+        .motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            line-height: 1.55;
+            padding-top: 4px;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 12.5px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .doc-title-block {
+            text-align: center;
+            margin-top: 2px;
+            margin-bottom: 8px;
+        }
+        .doc-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            line-height: 1.65;
+        }
+        .doc-sub-title {
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+
+        /* ─── រចនាសម្ព័ន្ធដ្យាក្រាម (ស៊ុមខៀវ + ខ្សែតភ្ជាប់ក្រហម + អក្សរស្វាយ) ─── */
+        .purple-role-label {
+            color: #9333ea;
+            font-weight: bold;
+            font-size: 12.5px;
+            text-align: center;
+            margin-bottom: 3px;
+        }
+        .blue-border-box {
+            border: 2.5px solid #0033cc;
+            background: #fff;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 8px;
+            font-weight: bold;
+            font-size: 12.5px;
+            text-align: center;
+        }
+        .center-box-wrap {
+            width: 230px;
+            margin: 0 auto;
+        }
+
+        .red-v-stem {
+            width: 4px;
+            height: 12px;
+            background: #cc0000 !important;
+            margin: 0 auto;
+        }
+
+        .red-vp-branch {
+            width: 52%;
+            height: 14px;
+            margin: 0 auto;
+            border-top: 4px solid #cc0000;
+            border-left: 4px solid #cc0000;
+            border-right: 4px solid #cc0000;
+        }
+
+        .vp-two-cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            width: 92%;
+            margin: 0 auto;
+        }
+        .vp-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .vp-unit .blue-border-box {
+            width: 225px;
+        }
+
+        .group-trident-wrap {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .trident-top-stem {
+            width: 4px;
+            height: 10px;
+            background: #cc0000 !important;
+        }
+        .trident-bar {
+            width: 68%;
+            height: 12px;
+            border-top: 4px solid #cc0000;
+            border-left: 4px solid #cc0000;
+            border-right: 4px solid #cc0000;
+            position: relative;
+        }
+        .trident-mid-stem {
+            width: 4px;
+            height: 12px;
+            background: #cc0000 !important;
+            margin: -4px auto 0 auto;
+        }
+
+        .six-groups-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .three-boxes-subgrid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .member-tall-box {
+            border: 2.5px solid #0033cc;
+            background: #fff;
+            min-height: 315px;
+            padding: 6px 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .group-num-tag {
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #1e3a8a;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+        .member-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            line-height: 1.45;
+            border-bottom: 1px dashed #e2e8f0;
+            padding: 1px 0;
+        }
+        .member-line:last-of-type {
+            border-bottom: none;
+        }
+
+        .student-pick-select {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+            text-align-last: center;
+            outline: none;
+            cursor: pointer;
+        }
+        .mini-add-select {
+            width: 100%;
+            font-size: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 2px;
+            margin-top: auto;
+            font-family: inherit;
+        }
+        .tiny-x-btn {
+            background: none;
+            border: none;
+            color: #dc2626;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 0 2px;
+        }
+
+        /* ─── ហត្ថលេខាខាងក្រោម ─── */
+        .footer-sign-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 12px;
+            padding: 0 18px;
+            font-size: 12px;
+        }
+        .sign-left {
+            padding-top: 14px;
+            text-align: center;
+            line-height: 1.65;
+        }
+        .sign-right {
+            text-align: center;
+            line-height: 1.65;
+        }
+        .sign-role {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+        }
+        .sign-name {
+            margin-top: 34px;
+            font-weight: bold;
+            font-size: 12.5px;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 7mm 8mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .panel-box, .no-print {
+                display: none !important;
+            }
+            .a4-portrait {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 1px !important;
+                margin: 0 !important;
+            }
+            .student-pick-select {
+                appearance: none;
+                -webkit-appearance: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="structure-app">កំពុងទាញទិន្នន័យរចនាសម្ព័ន្ធថ្នាក់រៀន...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+
+        let structureData = {
+            monitorId: null,
+            vp1Id: null,
+            vp2Id: null,
+            groups: [[], [], [], [], [], []]
+        };
+
+        let metaState = {
+            office_department: 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត...',
+            academic_year: '២០២៦-២០២៧',
+            director_role: 'នាយកសាលា',
+            director_name: '',
+            lunar_date: 'ថ្ងៃព្រហស្បតិ៍ ១៥កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ព.ស.២៥៦៨',
+            solar_date: 'ធ្វើនៅ ថ្ងៃទី ១៣ ខែ មីនា ឆ្នាំ ២០២៥',
+            teacher_role: 'គ្រូទទួលបន្ទុកថ្នាក់',
+            teacher_name: ''
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getStudentName(st) {
+            if (!st) return '';
+            return st.full_name || st.name || `${st.last_name || ''} ${st.first_name || ''}`.trim();
+        }
+
+        function getStorageKey() {
+            return `class_structure_v1_${selectedClassId || 'default'}`;
+        }
+
+        function saveStructureToLocal() {
+            if (!selectedClassId) return;
+            localStorage.setItem(getStorageKey(), JSON.stringify(structureData));
+        }
+
+        function syncFromStudentRoles() {
+            if (studentsList.length === 0) {
+                structureData.monitorId = null;
+                structureData.vp1Id = null;
+                structureData.vp2Id = null;
+                structureData.groups = [[], [], [], [], [], []];
+                saveStructureToLocal();
+                renderPage();
+                return;
+            }
+
+            const monitors = studentsList.filter(s => String(s.student_role || '').trim().toLowerCase() === 'monitor');
+            const viceMonitors = studentsList.filter(s => {
+                const r = String(s.student_role || '').trim().toLowerCase();
+                return r === 'vice_monitor' || r === 'vice_monitor_1' || r === 'vice_monitor_2';
+            });
+
+            const usedIds = new Set();
+
+            if (monitors[0]) {
+                structureData.monitorId = Number(monitors[0].id);
+                usedIds.add(Number(monitors[0].id));
+            } else {
+                structureData.monitorId = null;
+            }
+
+            if (viceMonitors[0]) {
+                structureData.vp1Id = Number(viceMonitors[0].id);
+                usedIds.add(Number(viceMonitors[0].id));
+            } else {
+                structureData.vp1Id = null;
+            }
+
+            if (viceMonitors[1]) {
+                structureData.vp2Id = Number(viceMonitors[1].id);
+                usedIds.add(Number(viceMonitors[1].id));
+            } else {
+                structureData.vp2Id = null;
+            }
+
+            const groups = [[], [], [], [], [], []];
+            const remaining = studentsList.filter(s => !usedIds.has(Number(s.id)));
+            remaining.forEach((st, idx) => {
+                groups[idx % 6].push(Number(st.id));
+            });
+
+            structureData.groups = groups;
+            saveStructureToLocal();
+            renderPage();
+        }
+
+        function getAssignedIdsSet() {
+            const set = new Set();
+            if (structureData.monitorId) set.add(Number(structureData.monitorId));
+            if (structureData.vp1Id) set.add(Number(structureData.vp1Id));
+            if (structureData.vp2Id) set.add(Number(structureData.vp2Id));
+            structureData.groups.forEach(g => g.forEach(id => set.add(Number(id))));
+            return set;
+        }
+
+        function setLeaderRole(key, val) {
+            const id = val ? Number(val) : null;
+            if (id !== null) {
+                if (structureData.monitorId === id) structureData.monitorId = null;
+                if (structureData.vp1Id === id) structureData.vp1Id = null;
+                if (structureData.vp2Id === id) structureData.vp2Id = null;
+                structureData.groups = structureData.groups.map(g => g.filter(x => Number(x) !== id));
+            }
+            structureData[key] = id;
+            saveStructureToLocal();
+            renderPage();
+        }
+
+        function addStudentToGroup(groupIdx, val) {
+            const id = val ? Number(val) : null;
+            if (id === null) return;
+            if (structureData.monitorId === id) structureData.monitorId = null;
+            if (structureData.vp1Id === id) structureData.vp1Id = null;
+            if (structureData.vp2Id === id) structureData.vp2Id = null;
+            structureData.groups = structureData.groups.map(g => g.filter(x => Number(x) !== id));
+            structureData.groups[groupIdx].push(id);
+            saveStructureToLocal();
+            renderPage();
+        }
+
+        function removeStudentFromGroup(groupIdx, studentId) {
+            structureData.groups[groupIdx] = structureData.groups[groupIdx].filter(x => Number(x) !== Number(studentId));
+            saveStructureToLocal();
+            renderPage();
+        }
+
+        function renderStudentSelect(roleKey, selectedId) {
+            return `
+                <select class="student-pick-select" onchange="setLeaderRole('${roleKey}', this.value)">
+                    <option value="">-- ជ្រើសរើសសិស្ស --</option>
+                    ${studentsList.map(st => `
+                        <option value="${st.id}" ${Number(st.id) === Number(selectedId) ? 'selected' : ''}>
+                            ${escapeHtml(getStudentName(st))}
+                        </option>
+                    `).join('')}
+                </select>
+            `;
+        }
+
+        function renderGroupColumnBox(gIdx, studentById, unassignedStudents) {
+            const groupIds = structureData.groups[gIdx] || [];
+            return `
+                <div class="member-tall-box">
+                    <div class="group-num-tag">ក្រុមទី ${gIdx + 1}</div>
+                    ${groupIds.map((stId, idx) => {
+                        const stObj = studentById.get(Number(stId));
+                        if (!stObj) return '';
+                        return `
+                            <div class="member-line">
+                                <span>${idx + 1}. ${escapeHtml(getStudentName(stObj))}</span>
+                                <button type="button" class="tiny-x-btn no-print" title="ដកចេញ" onclick="removeStudentFromGroup(${gIdx}, ${stId})">×</button>
+                            </div>
+                        `;
+                    }).join('')}
+
+                    <select class="mini-add-select no-print" onchange="addStudentToGroup(${gIdx}, this.value); this.value='';">
+                        <option value="">+ បន្ថែម...</option>
+                        ${unassignedStudents.map(u => `
+                            <option value="${u.id}">${escapeHtml(getStudentName(u))}</option>
+                        `).join('')}
+                    </select>
+                </div>
+            `;
+        }
+
+        function renderPage() {
+            const app = document.getElementById('structure-app');
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const className = clsObj?.class_name || 'ថ្នាក់ទី...';
+            const schoolName = currentSchool?.school_name || 'សាលាបឋមសិក្សា...';
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="school-logo-top">` : '';
+
+            const studentById = new Map();
+            studentsList.forEach(st => studentById.set(Number(st.id), st));
+
+            const assignedSet = getAssignedIdsSet();
+            const unassignedStudents = studentsList.filter(st => !assignedSet.has(Number(st.id)));
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">🏫 រចនាសម្ព័ន្ធថ្នាក់រៀន</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-amber" onclick="syncFromStudentRoles()">🔄 ទាញតួនាទីសិស្សពីប្រព័ន្ធ</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4 បញ្ឈរ)</button>
+                    </div>
+                </div>
+
+                <div class="panel-box">
+                    <div class="grid-controls">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select onchange="selectedClassId=Number(this.value); metaState.teacher_name=''; loadStructureData();">
+                                ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ស្ថានភាពសិស្សក្នុងរចនាសម្ព័ន្ធ</label>
+                            <input type="text" class="ctrl-inp" readonly value="សិស្សសរុប ${studentsList.length} នាក់ • មិនទាន់ចូលក្រុម ${unassignedStudents.length} នាក់">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-portrait">
+                    <!-- ក្បាលទំព័រ (Logo នៅពីលើ) -->
+                    <div class="header-top-row">
+                        <div class="school-info-left">
+                            ${logoHtml}
+                            <div>
+                                <input type="text" class="inline-edit" style="width:245px; text-align:center;" value="${escapeHtml(metaState.office_department)}" oninput="metaState.office_department=this.value">
+                            </div>
+                            <div>
+                                <input type="text" class="inline-edit" style="width:245px; text-align:center; font-weight:bold;" value="${escapeHtml(schoolName)}" oninput="if(currentSchool) currentSchool.school_name=this.value">
+                            </div>
+                        </div>
+                        <div class="motto-right">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="motto-tacteng">═══════❖═══════</div>
+                        </div>
+                    </div>
+
+                    <!-- ចំណងជើងកណ្ដាល -->
+                    <div class="doc-title-block">
+                        <div class="doc-main-title">រចនាសម្ព័ន្ធថ្នាក់រៀន</div>
+                        <div class="doc-sub-title">
+                            ${escapeHtml(className)} • ឆ្នាំសិក្សាៈ <input type="text" class="inline-edit" style="width:110px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.academic_year)}" oninput="metaState.academic_year=this.value">
+                        </div>
+                    </div>
+
+                    <!-- ថ្នាក់ទី ១៖ គ្រូបន្ទុកថ្នាក់ -->
+                    <div class="center-box-wrap">
+                        <div class="purple-role-label">គ្រូបន្ទុកថ្នាក់</div>
+                        <div class="blue-border-box">
+                            <input type="text" class="inline-edit" style="width:100%; text-align:center; font-weight:bold;" placeholder="ឈ្មោះគ្រូបន្ទុកថ្នាក់..." value="${escapeHtml(metaState.teacher_name)}" oninput="metaState.teacher_name=this.value">
+                        </div>
+                    </div>
+
+                    <div class="red-v-stem"></div>
+
+                    <!-- ថ្នាក់ទី ២៖ ប្រធានថ្នាក់ -->
+                    <div class="center-box-wrap">
+                        <div class="purple-role-label">ប្រធានថ្នាក់</div>
+                        <div class="blue-border-box">
+                            ${renderStudentSelect('monitorId', structureData.monitorId)}
+                        </div>
+                    </div>
+
+                    <div class="red-v-stem"></div>
+                    <div class="red-vp-branch"></div>
+
+                    <!-- ថ្នាក់ទី ៣៖ អនុប្រធានទី១ និង អនុប្រធានទី២ -->
+                    <div class="vp-two-cols">
+                        <div class="vp-unit">
+                            <div class="purple-role-label">អនុប្រធានទី១</div>
+                            <div class="blue-border-box">
+                                ${renderStudentSelect('vp1Id', structureData.vp1Id)}
+                            </div>
+                            <div class="red-v-stem"></div>
+                            <div class="purple-role-label">សមាជិកក្រុម</div>
+                            <div class="group-trident-wrap">
+                                <div class="trident-top-stem"></div>
+                                <div class="trident-bar">
+                                    <div class="trident-mid-stem"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vp-unit">
+                            <div class="purple-role-label">អនុប្រធានទី២</div>
+                            <div class="blue-border-box">
+                                ${renderStudentSelect('vp2Id', structureData.vp2Id)}
+                            </div>
+                            <div class="red-v-stem"></div>
+                            <div class="purple-role-label">សមាជិកក្រុម</div>
+                            <div class="group-trident-wrap">
+                                <div class="trident-top-stem"></div>
+                                <div class="trident-bar">
+                                    <div class="trident-mid-stem"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ថ្នាក់ទី ៤៖ ប្រអប់សមាជិកក្រុមទាំង ៦ (៣ ខាងឆ្វេង + ៣ ខាងស្ដាំ) -->
+                    <div class="six-groups-container">
+                        <div class="three-boxes-subgrid">
+                            ${renderGroupColumnBox(0, studentById, unassignedStudents)}
+                            ${renderGroupColumnBox(1, studentById, unassignedStudents)}
+                            ${renderGroupColumnBox(2, studentById, unassignedStudents)}
+                        </div>
+                        <div class="three-boxes-subgrid">
+                            ${renderGroupColumnBox(3, studentById, unassignedStudents)}
+                            ${renderGroupColumnBox(4, studentById, unassignedStudents)}
+                            ${renderGroupColumnBox(5, studentById, unassignedStudents)}
+                        </div>
+                    </div>
+
+                    <!-- ហត្ថលេខាខាងក្រោម -->
+                    <div class="footer-sign-row">
+                        <div class="sign-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sign-role">
+                                <input type="text" class="inline-edit" style="width:190px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.director_role)}" oninput="metaState.director_role=this.value">
+                            </div>
+                            <div class="sign-name">
+                                <input type="text" class="inline-edit" style="width:190px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះនាយកសាលា..." value="${escapeHtml(metaState.director_name)}" oninput="metaState.director_name=this.value">
+                            </div>
+                        </div>
+
+                        <div class="sign-right">
+                            <div>
+                                <input type="text" class="inline-edit" style="width:315px; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="metaState.lunar_date=this.value">
+                            </div>
+                            <div>
+                                <input type="text" class="inline-edit" style="width:240px; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="metaState.solar_date=this.value">
+                            </div>
+                            <div class="sign-role">
+                                <input type="text" class="inline-edit" style="width:210px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.teacher_role)}" oninput="metaState.teacher_role=this.value">
+                            </div>
+                            <div class="sign-name">
+                                <input type="text" class="inline-edit" style="width:210px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះគ្រូទទួលបន្ទុកថ្នាក់..." value="${escapeHtml(metaState.teacher_name)}" oninput="metaState.teacher_name=this.value">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function loadStructureData() {
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+            const p = new URLSearchParams();
+            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+            if (selectedClassId) p.set('class_id', String(selectedClassId));
+            p.set('_t', String(Date.now()));
+
+            const [priRes, scoresRes] = await Promise.all([
+                safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                safeFetchJson('/api/scores?' + p.toString())
+            ]);
+
+            const priData = priRes.data || {};
+            const scData = scoresRes.data || {};
+
+            if (priData?.school || scData?.school) {
+                currentSchool = priData?.school || scData?.school;
+            }
+
+            const candidateClasses = [
+                ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                ...(Array.isArray(priData?.classes) ? priData.classes : [])
+            ];
+            const clsMap = new Map();
+            candidateClasses.forEach(c => {
+                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+            });
+            classesList = Array.from(clsMap.values());
+            if (!selectedClassId) {
+                selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (classesList[0]?.id ?? null);
+            }
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            if (clsObj?.academic_year || currentSchool?.academic_year) {
+                metaState.academic_year = clsObj?.academic_year || currentSchool?.academic_year;
+            }
+            if (currentSchool?.office_department) {
+                metaState.office_department = currentSchool.office_department;
+            }
+            if (!metaState.director_name && (currentSchool?.principal_name || currentSchool?.director_name)) {
+                metaState.director_name = currentSchool.principal_name || currentSchool.director_name;
+            }
+            if (currentSchool?.management_title) {
+                metaState.director_role = currentSchool.management_title === 'នាយក' ? 'នាយកសាលា' : currentSchool.management_title;
+            }
+            if (!metaState.teacher_name) {
+                metaState.teacher_name = clsObj?.homeroom_teacher_name || clsObj?.teacher_name || currentUser?.full_name || currentUser?.name || '';
+            }
+
+            studentsList = Array.isArray(scData?.students)
+                ? scData.students
+                : (Array.isArray(priData?.students) ? priData.students : []);
+
+            const savedRaw = localStorage.getItem(getStorageKey());
+            if (savedRaw) {
+                try {
+                    const parsed = JSON.parse(savedRaw);
+                    const validIds = new Set(studentsList.map(s => Number(s.id)));
+                    structureData.monitorId = (parsed?.monitorId && validIds.has(Number(parsed.monitorId))) ? Number(parsed.monitorId) : null;
+                    structureData.vp1Id = (parsed?.vp1Id && validIds.has(Number(parsed.vp1Id))) ? Number(parsed.vp1Id) : null;
+                    structureData.vp2Id = (parsed?.vp2Id && validIds.has(Number(parsed.vp2Id))) ? Number(parsed.vp2Id) : null;
+                    if (Array.isArray(parsed?.groups) && parsed.groups.length === 6) {
+                        structureData.groups = parsed.groups.map(g =>
+                            Array.isArray(g) ? g.filter(id => validIds.has(Number(id))).map(Number) : []
+                        );
+                    }
+                    renderPage();
+                    return;
+                } catch (_) {}
+            }
+
+            syncFromStudentRoles();
+        }
+
+        async function initPage() {
+            const app = document.getElementById('structure-app');
+            try {
+                const meRes = await safeFetchJson('/api/me?_t=' + Date.now());
+                if (meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = meData?.school || null;
+                await loadStructureData();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

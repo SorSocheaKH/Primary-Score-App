@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>គ្រប់គ្រងព័ត៌មានសិស្ស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0 18px 36px 18px;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        h3 {
+            font-size: 15px;
+            color: #0284c7;
+            margin-bottom: 12px;
+        }
+        .section-sub {
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #0f172a;
+            margin: 6px 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 12px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+        input[readonly] {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-weight: bold;
+        }
+
+        .photo-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding: 10px 12px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .photo-preview {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+        }
+        .avatar-sm {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; }
+        .btn-blue:hover { background: #0369a1; }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; }
+        .btn-red { background: #ef4444; }
+        .btn-red:hover { background: #dc2626; }
+        .btn-slate { background: #475569; }
+        .btn-slate:hover { background: #334155; }
+        .btn-sync {
+            padding: 5px 10px;
+            font-size: 12px;
+            background: #eff6ff;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            border-radius: 7px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        .btn-sync:hover { background: #e0f2fe; }
+
+        /* ─── Modal Form + Tabs ─── */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            padding: 16px;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 840px;
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 92vh;
+        }
+        .modal-head {
+            padding: 13px 18px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .modal-head h3 {
+            margin: 0;
+            color: #0f172a;
+            font-size: 15.5px;
+        }
+        .modal-close {
+            background: #e2e8f0;
+            color: #0f172a;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .modal-close:hover {
+            background: #cbd5e1;
+        }
+
+        /* របារថេបខាងក្នុង Modal */
+        .modal-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-wrap: wrap;
+        }
+        .modal-tab-btn {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #475569;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.18s;
+        }
+        .modal-tab-btn:hover {
+            background: #e2e8f0;
+        }
+        .modal-tab-btn.active {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.22);
+        }
+        .modal-tab-pane {
+            display: none;
+        }
+        .modal-tab-pane.active {
+            display: block;
+        }
+
+        .modal-body {
+            padding: 18px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .modal-foot {
+            padding: 12px 18px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .modal-foot-nav {
+            display: flex;
+            gap: 8px;
+        }
+        .modal-foot-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* ─── ផ្នែកត្រង និងតម្រៀប ៣ ជួរឈរ (3 Columns) ─── */
+        .filter-bar {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .filter-bar > * {
+            width: 100%;
+            min-width: 0;
+        }
+        @media (max-width: 768px) {
+            .filter-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            min-width: 1650px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 9px;
+            text-align: left;
+            font-size: 12.5px;
+            vertical-align: middle;
+        }
+        th {
+            background: #f1f5f9;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .btn-sm-edit {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 6px;
+            background: #0284c7;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-family: inherit;
+        }
+        .btn-sm-del {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 6px;
+            background: #ef4444;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-family: inherit;
+        }
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="student-app">កំពុងទាញទិន្នន័យសិស្ស...</div>
+
+    <!-- Modal Form បញ្ចូល / កែប្រែព័ត៌មានសិស្ស (បំបែកជា ៣ ថេប) -->
+    <div id="student-modal" class="modal-backdrop" onclick="handleBackdropClick(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3 id="form-mode-title">➕ បញ្ចូលព័ត៌មានសិស្សថ្មី</h3>
+                <button type="button" class="modal-close" onclick="closeStudentModal()">✕</button>
+            </div>
+
+            <!-- របារថេបបំបែកហ្វម -->
+            <div class="modal-tabs" id="student-modal-tabs">
+                <button type="button" class="modal-tab-btn active" data-tab="0" onclick="switchStudentTab(0)">
+                    ១. ព័ត៌មានសិស្ស & រូបថត
+                </button>
+                <button type="button" class="modal-tab-btn" data-tab="1" onclick="switchStudentTab(1)">
+                    ២. ទីកន្លែងកំណើត & អាសយដ្ឋាន
+                </button>
+                <button type="button" class="modal-tab-btn" data-tab="2" onclick="switchStudentTab(2)">
+                    ៣. អាណាព្យាបាល & ស្ថានភាពកុមារ
+                </button>
+            </div>
+
+            <form id="student-form" onsubmit="handleStudentSubmit(event)" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+                <div class="modal-body">
+                    <input type="hidden" id="student_id">
+
+                    <!-- ថេបទី ១៖ ព័ត៌មានសិស្ស & រូបថត -->
+                    <div class="modal-tab-pane active" id="student-tab-0">
+                        <div class="grid">
+                            <div class="field-group">
+                                <label>ជ្រើសរើសថ្នាក់រៀន *</label>
+                                <select id="class_id" onchange="onClassSelectChange()" required>
+                                    <option value="">-- ជ្រើសរើសថ្នាក់ --</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>អត្តលេខ</label>
+                                <input type="text" id="student_code" placeholder="ឧ. ST-001">
+                            </div>
+                            <div class="field-group">
+                                <label>គោត្តនាមនិងនាម *</label>
+                                <input type="text" id="full_name" placeholder="ឈ្មោះពេញសិស្ស" required>
+                            </div>
+                            <div class="field-group">
+                                <label>ភេទ *</label>
+                                <select id="gender" required>
+                                    <option value="ប្រុស">ប្រុស</option>
+                                    <option value="ស្រី">ស្រី</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ថ្ងៃខែឆ្នាំកំណើត</label>
+                                <input type="date" id="date_of_birth" onchange="updateAutoAge()">
+                            </div>
+                            <div class="field-group">
+                                <label>អាយុ (គណនាស្វ័យប្រវត្តិ)</label>
+                                <input type="text" id="auto_age" value="-" readonly>
+                            </div>
+                            <div class="field-group">
+                                <label>មកពីសាលា</label>
+                                <input type="text" id="from_school" placeholder="ឈ្មោះសាលា">
+                            </div>
+                            <div class="field-group">
+                                <label>មកពីថ្នាក់ទី</label>
+                                <input type="text" id="from_class" placeholder="ឧ. ថ្នាក់ទី១ក">
+                            </div>
+                        </div>
+
+                        <div class="photo-box">
+                            <img id="student-photo-preview" src="" class="photo-preview" alt="រូបថតសិស្ស">
+                            <div style="flex:1; min-width:220px;">
+                                <label style="font-size:12.5px; font-weight:bold; color:#334155; display:block; margin-bottom:4px;">📷 រូបថតសិស្ស (URL ឬជ្រើសរើសរូបភាព)</label>
+                                <input type="text" id="photo_url" oninput="syncPhotoPreview(this.value)" placeholder="ដាក់ Link រូបថត ឬជ្រើសរើសហ្វាល់រូបភាព...">
+                            </div>
+                            <label class="btn btn-slate" style="margin:0;">
+                                ជ្រើសរើសរូបថត
+                                <input type="file" accept="image/*" onchange="handlePhotoFileSelect(event)" style="display:none;">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- ថេបទី ២៖ ទីកន្លែងកំណើត & អាសយដ្ឋានបច្ចុប្បន្ន -->
+                    <div class="modal-tab-pane" id="student-tab-1">
+                        <div class="section-sub">
+                            <span>📍 ទីកន្លែងកំណើត (ភូមិ ឃុំ ស្រុក ខេត្ត)</span>
+                            <button type="button" class="btn-sync" onclick="copyBirthToCurrent()">⇄ បញ្ជូនទិន្នន័យដូចគ្នាទៅ អាសយដ្ឋានបច្ចុប្បន្ន</button>
+                        </div>
+                        <div class="grid" style="margin-bottom: 18px;">
+                            <div class="field-group">
+                                <label>ភូមិ (កំណើត)</label>
+                                <input type="text" id="birth_village" placeholder="ភូមិ">
+                            </div>
+                            <div class="field-group">
+                                <label>ឃុំ / សង្កាត់ (កំណើត)</label>
+                                <input type="text" id="birth_commune" placeholder="ឃុំ/សង្កាត់">
+                            </div>
+                            <div class="field-group">
+                                <label>ស្រុក / ខណ្ឌ (កំណើត)</label>
+                                <input type="text" id="birth_district" placeholder="ស្រុក/ខណ្ឌ">
+                            </div>
+                            <div class="field-group">
+                                <label>ខេត្ត / រាជធានី (កំណើត)</label>
+                                <input type="text" id="birth_province" placeholder="ខេត្ត/រាជធានី">
+                            </div>
+                        </div>
+
+                        <div class="section-sub" style="border-top: 1px dashed #e2e8f0; padding-top: 14px;">
+                            <span>🏠 អាសយដ្ឋានបច្ចុប្បន្ន (ភូមិ ឃុំ ស្រុក ខេត្ត)</span>
+                            <button type="button" class="btn-sync" onclick="copyCurrentToBirth()">⇄ បញ្ជូនទិន្នន័យដូចគ្នាទៅ ទីកន្លែងកំណើត</button>
+                        </div>
+                        <div class="grid">
+                            <div class="field-group">
+                                <label>ភូមិ (បច្ចុប្បន្ន)</label>
+                                <input type="text" id="current_village" placeholder="ភូមិ">
+                            </div>
+                            <div class="field-group">
+                                <label>ឃុំ / សង្កាត់ (បច្ចុប្បន្ន)</label>
+                                <input type="text" id="current_commune" placeholder="ឃុំ/សង្កាត់">
+                            </div>
+                            <div class="field-group">
+                                <label>ស្រុក / ខណ្ឌ (បច្ចុប្បន្ន)</label>
+                                <input type="text" id="current_district" placeholder="ស្រុក/ខណ្ឌ">
+                            </div>
+                            <div class="field-group">
+                                <label>ខេត្ត / រាជធានី (បច្ចុប្បន្ន)</label>
+                                <input type="text" id="current_province" placeholder="ខេត្ត/រាជធានី">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ថេបទី ៣៖ អាណាព្យាបាល & ស្ថានភាពកុមារ -->
+                    <div class="modal-tab-pane" id="student-tab-2">
+                        <div class="section-sub">
+                            <span>👨‍👩‍👧 អាណាព្យាបាល និងមុខរបរ (ឪពុកឈ្មោះ ម្តាយឈ្មោះ)</span>
+                        </div>
+                        <div class="grid" style="margin-bottom: 18px;">
+                            <div class="field-group">
+                                <label>ឪពុកឈ្មោះ</label>
+                                <input type="text" id="father_name" placeholder="ឈ្មោះឪពុក">
+                            </div>
+                            <div class="field-group">
+                                <label>មុខរបរឪពុក</label>
+                                <input type="text" id="father_occupation" placeholder="មុខរបរឪពុក">
+                            </div>
+                            <div class="field-group">
+                                <label>ម្តាយឈ្មោះ</label>
+                                <input type="text" id="mother_name" placeholder="ឈ្មោះម្តាយ">
+                            </div>
+                            <div class="field-group">
+                                <label>មុខរបរម្តាយ</label>
+                                <input type="text" id="mother_occupation" placeholder="មុខរបរម្តាយ">
+                            </div>
+                        </div>
+
+                        <div class="section-sub" style="border-top: 1px dashed #e2e8f0; padding-top: 14px;">
+                            <span>📌 ស្ថានភាពកុមារ និងទំនាក់ទំនង</span>
+                        </div>
+                        <div class="grid">
+                            <div class="field-group">
+                                <label>ស្ថានភាពកុមារ</label>
+                                <select id="child_status">
+                                    <option value="ធម្មតា">ធម្មតា</option>
+                                    <option value="កុមារកំព្រា">កុមារកំព្រា</option>
+                                    <option value="កុមារជួបការលំបាក">កុមារជួបការលំបាក</option>
+                                    <option value="កុមារពិការ">កុមារពិការ</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>លេខទូរស័ព្ទ</label>
+                                <input type="text" id="phone" placeholder="012 345 678">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-foot">
+                    <div class="modal-foot-nav">
+                        <button type="button" id="btn-prev-tab" class="btn btn-slate" onclick="stepStudentTab(-1)" style="display:none;">← ថយក្រោយ</button>
+                        <button type="button" id="btn-next-tab" class="btn btn-blue" onclick="stepStudentTab(1)">បន្ទាប់ →</button>
+                    </div>
+                    <div class="modal-foot-actions">
+                        <button type="button" class="btn btn-slate" onclick="closeStudentModal()">បោះបង់</button>
+                        <button type="submit" id="submit-student-btn" class="btn btn-teal">រក្សាទុកព័ត៌មានសិស្ស</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let editingId = null;
+        let currentModalTab = 0;
+
+        const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" rx="10" fill="%23e2e8f0"/><circle cx="30" cy="23" r="10" fill="%2394a3b8"/><path d="M12 52c0-9.9 8.1-18 18-18s18 8.1 18 18" fill="%2394a3b8"/></svg>';
+
+        const STUDENT_EXCEL_HEADERS = [
+            'ល.រ',
+            'រូបថត',
+            'អត្តលេខ',
+            'គោត្តនាមនិងនាម',
+            'ភេទ',
+            'ថ្ងៃខែឆ្នាំកំណើត',
+            'អាយុ',
+            'មកពីសាលា',
+            'មកពីថ្នាក់ទី',
+            'ទីកន្លែងកំណើត_ភូមិ',
+            'ទីកន្លែងកំណើត_ឃុំ',
+            'ទីកន្លែងកំណើត_ស្រុក',
+            'ទីកន្លែងកំណើត_ខេត្ត',
+            'ឪពុកឈ្មោះ',
+            'មុខរបរឪពុក',
+            'ម្តាយឈ្មោះ',
+            'មុខរបរម្តាយ',
+            'អាសយដ្ឋានបច្ចុប្បន្ន_ភូមិ',
+            'អាសយដ្ឋានបច្ចុប្បន្ន_ឃុំ',
+            'អាសយដ្ឋានបច្ចុប្បន្ន_ស្រុក',
+            'អាសយដ្ឋានបច្ចុប្បន្ន_ខេត្ត',
+            'ស្ថានភាពកុមារ',
+            'លេខទូរស័ព្ទ'
+        ];
+
+        function switchStudentTab(tabIndex) {
+            currentModalTab = Number(tabIndex) || 0;
+            document.querySelectorAll('#student-modal-tabs .modal-tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === currentModalTab);
+            });
+            document.querySelectorAll('#student-form .modal-tab-pane').forEach((pane, idx) => {
+                pane.classList.toggle('active', idx === currentModalTab);
+            });
+
+            const prevBtn = document.getElementById('btn-prev-tab');
+            const nextBtn = document.getElementById('btn-next-tab');
+            if (prevBtn) prevBtn.style.display = currentModalTab > 0 ? 'inline-flex' : 'none';
+            if (nextBtn) nextBtn.style.display = currentModalTab < 2 ? 'inline-flex' : 'none';
+        }
+
+        function stepStudentTab(delta) {
+            const nextIndex = Math.min(2, Math.max(0, currentModalTab + delta));
+            switchStudentTab(nextIndex);
+        }
+
+        function populateModalClassOptions() {
+            const sel = document.getElementById('class_id');
+            if (!sel) return;
+            const prevVal = sel.value;
+            sel.innerHTML = `<option value="">-- ជ្រើសរើសថ្នាក់ --</option>` +
+                classesList.map(c =>
+                    `<option value="${c.id}" data-classname="${c.class_name}">${c.class_name} (${c.academic_year || '២០២៦-២០២៧'})</option>`
+                ).join('');
+            if (prevVal) sel.value = prevVal;
+        }
+
+        function openAddStudentModal() {
+            editingId = null;
+            populateModalClassOptions();
+            document.getElementById('student_id').value = '';
+            document.getElementById('student-form').reset();
+            document.getElementById('photo_url').value = '';
+            syncPhotoPreview('');
+            document.getElementById('auto_age').value = '-';
+            if (currentSchool?.school_name) {
+                document.getElementById('from_school').value = currentSchool.school_name;
+            }
+            const activeFilterClass = document.getElementById('filter_class_id')?.value;
+            if (activeFilterClass) {
+                document.getElementById('class_id').value = activeFilterClass;
+                onClassSelectChange();
+            }
+            document.getElementById('form-mode-title').textContent = '➕ បញ្ចូលព័ត៌មានសិស្សថ្មី';
+            document.getElementById('submit-student-btn').textContent = 'រក្សាទុកព័ត៌មានសិស្ស';
+            switchStudentTab(0);
+            document.getElementById('student-modal').classList.add('open');
+        }
+
+        function closeStudentModal() {
+            document.getElementById('student-modal').classList.remove('open');
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target && e.target.id === 'student-modal') {
+                closeStudentModal();
+            }
+        }
+
+        function calcAge(dobStr) {
+            if (!dobStr) return '-';
+            const dob = new Date(dobStr);
+            if (isNaN(dob.getTime())) return '-';
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const m = today.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+            return age >= 0 ? `${age} ឆ្នាំ` : '-';
+        }
+
+        function formatPlace(v, c, d, p) {
+            const parts = [v, c, d, p].map(x => (x || '').trim()).filter(Boolean);
+            return parts.length > 0 ? parts.join(' • ') : '-';
+        }
+
+        function formatGuardians(fName, fJob, mName, mJob) {
+            const father = fName ? `ឪពុក៖ ${fName}${fJob ? ` (${fJob})` : ''}` : '';
+            const mother = mName ? `ម្តាយ៖ ${mName}${mJob ? ` (${mJob})` : ''}` : '';
+            const both = [father, mother].filter(Boolean);
+            return both.length > 0 ? both.join(' | ') : '-';
+        }
+
+        function syncPhotoPreview(urlVal) {
+            const img = document.getElementById('student-photo-preview');
+            if (!img) return;
+            const trimmed = String(urlVal || '').trim();
+            img.src = trimmed || DEFAULT_AVATAR;
+        }
+        
+        function handlePhotoFileSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                const tempImg = new Image();
+                tempImg.onload = function () {
+                    const maxDim = 280;
+                    let w = tempImg.width;
+                    let h = tempImg.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(tempImg, 0, 0, w, h);
+
+                    const compressed = canvas.toDataURL('image/jpeg', 0.8);
+                    document.getElementById('photo_url').value = compressed;
+                    syncPhotoPreview(compressed);
+                };
+                tempImg.src = evt.target.result || '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function copyBirthToCurrent() {
+            document.getElementById('current_village').value = document.getElementById('birth_village').value;
+            document.getElementById('current_commune').value = document.getElementById('birth_commune').value;
+            document.getElementById('current_district').value = document.getElementById('birth_district').value;
+            document.getElementById('current_province').value = document.getElementById('birth_province').value;
+        }
+
+        function copyCurrentToBirth() {
+            document.getElementById('birth_village').value = document.getElementById('current_village').value;
+            document.getElementById('birth_commune').value = document.getElementById('current_commune').value;
+            document.getElementById('birth_district').value = document.getElementById('current_district').value;
+            document.getElementById('birth_province').value = document.getElementById('current_province').value;
+        }
+
+        function updateAutoAge() {
+            const dobVal = document.getElementById('date_of_birth').value;
+            document.getElementById('auto_age').value = calcAge(dobVal);
+        }
+
+        function onClassSelectChange() {
+            const classSel = document.getElementById('class_id');
+            const selectedOpt = classSel.options[classSel.selectedIndex];
+            const className = selectedOpt ? (selectedOpt.dataset.classname || '') : '';
+            const fromClassInput = document.getElementById('from_class');
+            if (fromClassInput && !fromClassInput.value && className) {
+                fromClassInput.value = className;
+            }
+            const fromSchoolInput = document.getElementById('from_school');
+            if (fromSchoolInput && !fromSchoolInput.value && currentSchool?.school_name) {
+                fromSchoolInput.value = currentSchool.school_name;
+            }
+        }
+
+        function startEditStudent(id) {
+            const s = studentsList.find(item => Number(item.id) === Number(id));
+            if (!s) return;
+
+            populateModalClassOptions();
+            editingId = s.id;
+            document.getElementById('student_id').value = s.id;
+            document.getElementById('class_id').value = s.class_id || '';
+            document.getElementById('student_code').value = s.student_code || '';
+            document.getElementById('full_name').value = s.full_name || '';
+            document.getElementById('gender').value = s.gender || 'ប្រុស';
+            document.getElementById('date_of_birth').value = s.date_of_birth ? String(s.date_of_birth).slice(0, 10) : '';
+            updateAutoAge();
+            document.getElementById('from_school').value = s.from_school || currentSchool?.school_name || '';
+            document.getElementById('from_class').value = s.from_class || '';
+            document.getElementById('photo_url').value = s.photo_url || '';
+            syncPhotoPreview(s.photo_url || '');
+
+            document.getElementById('birth_village').value = s.birth_village || '';
+            document.getElementById('birth_commune').value = s.birth_commune || '';
+            document.getElementById('birth_district').value = s.birth_district || '';
+            document.getElementById('birth_province').value = s.birth_province || '';
+
+            document.getElementById('father_name').value = s.father_name || '';
+            document.getElementById('father_occupation').value = s.father_occupation || '';
+            document.getElementById('mother_name').value = s.mother_name || '';
+            document.getElementById('mother_occupation').value = s.mother_occupation || '';
+
+            document.getElementById('current_village').value = s.current_village || '';
+            document.getElementById('current_commune').value = s.current_commune || '';
+            document.getElementById('current_district').value = s.current_district || '';
+            document.getElementById('current_province').value = s.current_province || '';
+
+            document.getElementById('child_status').value = s.child_status || 'ធម្មតា';
+            document.getElementById('phone').value = s.phone || '';
+
+            document.getElementById('form-mode-title').textContent = `✏️ កែប្រែព័ត៌មានសិស្ស (#${s.id})`;
+            document.getElementById('submit-student-btn').textContent = 'រក្សាទុកការកែប្រែ';
+            switchStudentTab(0);
+            document.getElementById('student-modal').classList.add('open');
+        }
+
+        async function handleStudentSubmit(e) {
+            e.preventDefault();
+            const classVal = document.getElementById('class_id').value;
+            const nameVal = document.getElementById('full_name').value.trim();
+            if (!classVal || !nameVal) {
+                switchStudentTab(0);
+                alert('សូមជ្រើសរើសថ្នាក់រៀន និងបញ្ចូលគោត្តនាមនិងនាមសិស្សនៅថេបទី ១ ជាមុនសិន!');
+                return;
+            }
+
+            const payload = {
+                id: document.getElementById('student_id').value || null,
+                class_id: classVal,
+                photo_url: document.getElementById('photo_url').value,
+                student_code: document.getElementById('student_code').value,
+                full_name: nameVal,
+                gender: document.getElementById('gender').value,
+                date_of_birth: document.getElementById('date_of_birth').value,
+                from_school: document.getElementById('from_school').value,
+                from_class: document.getElementById('from_class').value,
+                birth_village: document.getElementById('birth_village').value,
+                birth_commune: document.getElementById('birth_commune').value,
+                birth_district: document.getElementById('birth_district').value,
+                birth_province: document.getElementById('birth_province').value,
+                father_name: document.getElementById('father_name').value,
+                father_occupation: document.getElementById('father_occupation').value,
+                mother_name: document.getElementById('mother_name').value,
+                mother_occupation: document.getElementById('mother_occupation').value,
+                current_village: document.getElementById('current_village').value,
+                current_commune: document.getElementById('current_commune').value,
+                current_district: document.getElementById('current_district').value,
+                current_province: document.getElementById('current_province').value,
+                child_status: document.getElementById('child_status').value,
+                phone: document.getElementById('phone').value
+            };
+
+            const res = await fetch('/api/students/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('បរាជ័យ៖ ' + (data.error || 'មិនអាចរក្សាទុកបានទេ'));
+                return;
+            }
+            alert(editingId ? 'បានកែប្រែព័ត៌មានសិស្សជោគជ័យ!' : 'បានបញ្ចូលព័ត៌មានសិស្សជោគជ័យ!');
+            closeStudentModal();
+            await loadStudentsPage();
+        }
+
+        async function deleteOneStudent(id, name) {
+            if (!confirm(`តើអ្នកប្រាកដថាចង់លុបសិស្ស "${name}" មែនទេ?`)) return;
+            const res = await fetch('/api/students/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('លុបបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            await loadStudentsPage();
+        }
+
+        async function deleteAllStudents() {
+            const filterClassId = document.getElementById('filter_class_id')?.value || '';
+            const msg = filterClassId
+                ? 'តើអ្នកប្រាកដថាចង់ «លុប All» សិស្សទាំងអស់ក្នុងថ្នាក់ដែលបានជ្រើសរើសមែនទេ?'
+                : 'តើអ្នកប្រាកដថាចង់ «លុប All» សិស្សទាំងអស់ក្នុងសាលានេះមែនទេ?';
+            if (!confirm(msg)) return;
+
+            const res = await fetch('/api/students/delete-all', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    school_id: currentSchool?.id || null,
+                    class_id: filterClassId || null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('លុបទាំងអស់បរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            alert('បានលុបទិន្នន័យសិស្សទាំងអស់ជោគជ័យ!');
+            await loadStudentsPage();
+        }
+
+        function getFilteredAndSortedStudents() {
+            const classFilter = document.getElementById('filter_class_id')?.value || '';
+            const searchTerm = (document.getElementById('search_keyword')?.value || '').trim().toLowerCase();
+            const sortBy = document.getElementById('sort_by')?.value || 'id_asc';
+
+            let rows = studentsList.filter(s => {
+                const matchClass = !classFilter || String(s.class_id) === String(classFilter);
+                const matchText = !searchTerm ||
+                    String(s.student_code || '').toLowerCase().includes(searchTerm) ||
+                    String(s.full_name || '').toLowerCase().includes(searchTerm) ||
+                    String(s.phone || '').toLowerCase().includes(searchTerm);
+                return matchClass && matchText;
+            });
+
+            rows.sort((a, b) => {
+                switch (sortBy) {
+                    case 'name_asc':
+                        return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'km');
+                    case 'name_desc':
+                        return String(b.full_name || '').localeCompare(String(a.full_name || ''), 'km');
+                    case 'code_asc':
+                        return String(a.student_code || '').localeCompare(String(b.student_code || ''));
+                    case 'gender_asc':
+                        return String(a.gender || '').localeCompare(String(b.gender || ''), 'km');
+                    default:
+                        return Number(a.id) - Number(b.id);
+                }
+            });
+
+            return rows;
+        }
+
+        function renderStudentsTable() {
+            const tbody = document.getElementById('students-tbody');
+            if (!tbody) return;
+            const rows = getFilteredAndSortedStudents();
+
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="15">មិនទាន់មានទិន្នន័យសិស្ស</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = rows.map((s, idx) => {
+                const cls = classesList.find(c => Number(c.id) === Number(s.class_id));
+                const photoSrc = s.photo_url ? s.photo_url : DEFAULT_AVATAR;
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><img src="${photoSrc}" class="avatar-sm" alt="រូបថតសិស្ស"></td>
+                        <td><strong>${s.student_code || '-'}</strong></td>
+                        <td><strong>${s.full_name || '-'}</strong></td>
+                        <td>${s.gender || '-'}</td>
+                        <td>${s.date_of_birth ? String(s.date_of_birth).slice(0, 10) : '-'}</td>
+                        <td><strong>${calcAge(s.date_of_birth)}</strong></td>
+                        <td>${s.from_school || currentSchool?.school_name || '-'}</td>
+                        <td>${s.from_class || cls?.class_name || '-'}</td>
+                        <td>${formatPlace(s.birth_village, s.birth_commune, s.birth_district, s.birth_province)}</td>
+                        <td>${formatGuardians(s.father_name, s.father_occupation, s.mother_name, s.mother_occupation)}</td>
+                        <td>${formatPlace(s.current_village, s.current_commune, s.current_district, s.current_province)}</td>
+                        <td>${s.child_status || 'ធម្មតា'}</td>
+                        <td>${s.phone || '-'}</td>
+                        <td style="white-space:nowrap;">
+                            <button type="button" class="btn-sm-edit" onclick="startEditStudent(${s.id})">កែប្រែ</button>
+                            <button type="button" class="btn-sm-del" onclick="deleteOneStudent(${s.id}, '${(s.full_name || '').replace(/'/g, "\\'")}')">លុប</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function escapeHtmlCell(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function buildStyledXlsBlob(sheetTitle, headers, rowsMatrix) {
+            const thHtml = headers
+                .map(h => `<th style="background-color:#0284c7;color:#ffffff;font-weight:bold;border:1px solid #0f172a;padding:8px;text-align:center;">${escapeHtmlCell(h)}</th>`)
+                .join('');
+
+            const bodyHtml = rowsMatrix
+                .map(r => {
+                    const tds = headers
+                        .map((_, colIdx) => {
+                            const cellVal = r[colIdx] ?? '';
+                            return `<td style="border:1px solid #475569;padding:6px 8px;vertical-align:middle;">${escapeHtmlCell(cellVal)}</td>`;
+                        })
+                        .join('');
+                    return `<tr>${tds}</tr>`;
+                })
+                .join('');
+
+            const htmlDoc = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:x="urn:schemas-microsoft-com:office:excel"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="UTF-8">
+                    <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+                    <x:Name>${escapeHtmlCell(sheetTitle)}</x:Name>
+                    <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+                    </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+                </head>
+                <body>
+                    <table border="1" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-family:'Battambang','Siemreap',Arial,sans-serif;font-size:11pt;">
+                        <thead><tr>${thHtml}</tr></thead>
+                        <tbody>${bodyHtml}</tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            return new Blob(['\ufeff' + htmlDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        }
+
+        function downloadBlobFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function createNewExcelFile() {
+            const defaultClass = classesList[0]?.class_name || '';
+            const defaultSchool = currentSchool?.school_name || '';
+            const emptyTemplateRows = Array.from({ length: 5 }, (_, i) => [
+                i + 1,
+                '',
+                '',
+                '',
+                'ប្រុស',
+                '',
+                '',
+                defaultSchool,
+                defaultClass,
+                '', '', '', '',
+                '', '', '', '',
+                '', '', '', '',
+                'ធម្មតា',
+                ''
+            ]);
+
+            const blob = buildStyledXlsBlob('បញ្ជីព័ត៌មានសិស្ស', STUDENT_EXCEL_HEADERS, emptyTemplateRows);
+            downloadBlobFile(blob, `New_បញ្ជីព័ត៌មានសិស្ស_${defaultSchool || 'សាលា'}.xls`);
+        }
+
+        function exportStudentsToExcel() {
+            const rows = getFilteredAndSortedStudents();
+            const matrix = rows.map((s, idx) => {
+                const cls = classesList.find(c => Number(c.id) === Number(s.class_id));
+                return [
+                    idx + 1,
+                    s.photo_url || '',
+                    s.student_code || '',
+                    s.full_name || '',
+                    s.gender || '',
+                    s.date_of_birth ? String(s.date_of_birth).slice(0, 10) : '',
+                    calcAge(s.date_of_birth),
+                    s.from_school || currentSchool?.school_name || '',
+                    s.from_class || cls?.class_name || '',
+                    s.birth_village || '',
+                    s.birth_commune || '',
+                    s.birth_district || '',
+                    s.birth_province || '',
+                    s.father_name || '',
+                    s.father_occupation || '',
+                    s.mother_name || '',
+                    s.mother_occupation || '',
+                    s.current_village || '',
+                    s.current_commune || '',
+                    s.current_district || '',
+                    s.current_province || '',
+                    s.child_status || 'ធម្មតា',
+                    s.phone || ''
+                ];
+            });
+
+            const blob = buildStyledXlsBlob('បញ្ជីព័ត៌មានសិស្ស', STUDENT_EXCEL_HEADERS, matrix);
+            downloadBlobFile(blob, `បញ្ជីព័ត៌មានសិស្ស_${currentSchool?.school_name || 'សាលា'}.xls`);
+        }
+
+        async function handleImportExcel(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            const targetClassId = document.getElementById('filter_class_id')?.value || classesList[0]?.id;
+            if (!targetClassId) {
+                alert('សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិនមុនពេលនាំចូល!');
+                e.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function (evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' }).map(obj => {
+                        const cleaned = {};
+                        Object.keys(obj).forEach(k => {
+                            cleaned[String(k).trim()] = obj[k];
+                        });
+                        return cleaned;
+                    });
+
+                    const mapped = rawRows
+                        .map(r => {
+                            const studentName = String(
+                                r['គោត្តនាមនិងនាម'] ||
+                                r['ឈ្មោះសិស្ស'] ||
+                                r['ឈ្មោះ'] ||
+                                r['full_name'] ||
+                                ''
+                            ).trim();
+
+                            return {
+                                photo_url: String(r['រូបថត'] || r['photo_url'] || '').trim(),
+                                student_code: String(r['អត្តលេខ'] || r['student_code'] || '').trim(),
+                                full_name: studentName,
+                                gender: String(r['ភេទ'] || r['gender'] || 'ប្រុស').trim() || 'ប្រុស',
+                                date_of_birth: String(r['ថ្ងៃខែឆ្នាំកំណើត'] || r['date_of_birth'] || '').trim() || null,
+                                from_school: String(r['មកពីសាលា'] || r['from_school'] || '').trim(),
+                                from_class: String(r['មកពីថ្នាក់ទី'] || r['from_class'] || '').trim(),
+                                birth_village: String(r['ទីកន្លែងកំណើត_ភូមិ'] || r['birth_village'] || '').trim(),
+                                birth_commune: String(r['ទីកន្លែងកំណើត_ឃុំ'] || r['birth_commune'] || '').trim(),
+                                birth_district: String(r['ទីកន្លែងកំណើត_ស្រុក'] || r['birth_district'] || '').trim(),
+                                birth_province: String(r['ទីកន្លែងកំណើត_ខេត្ត'] || r['birth_province'] || '').trim(),
+                                father_name: String(r['ឪពុកឈ្មោះ'] || r['father_name'] || '').trim(),
+                                father_occupation: String(r['មុខរបរឪពុក'] || r['father_occupation'] || '').trim(),
+                                mother_name: String(r['ម្តាយឈ្មោះ'] || r['mother_name'] || '').trim(),
+                                mother_occupation: String(r['មុខរបរម្តាយ'] || r['mother_occupation'] || '').trim(),
+                                current_village: String(r['អាសយដ្ឋានបច្ចុប្បន្ន_ភូមិ'] || r['current_village'] || '').trim(),
+                                current_commune: String(r['អាសយដ្ឋានបច្ចុប្បន្ន_ឃុំ'] || r['current_commune'] || '').trim(),
+                                current_district: String(r['អាសយដ្ឋានបច្ចុប្បន្ន_ស្រុក'] || r['current_district'] || '').trim(),
+                                current_province: String(r['អាសយដ្ឋានបច្ចុប្បន្ន_ខេត្ត'] || r['current_province'] || '').trim(),
+                                child_status: String(r['ស្ថានភាពកុមារ'] || r['child_status'] || 'ធម្មតា').trim() || 'ធម្មតា',
+                                phone: String(r['លេខទូរស័ព្ទ'] || r['phone'] || '').trim()
+                            };
+                        })
+                        .filter(row => row.full_name.length > 0);
+
+                    if (mapped.length === 0) {
+                        alert('មិនមានជួរ (row) ឈ្មោះសិស្សសម្រាប់នាំចូលទេ!');
+                        return;
+                    }
+
+                    const res = await fetch('/api/students/import', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ class_id: Number(targetClassId), students: mapped })
+                    });
+                    const result = await res.json();
+                    if (!res.ok) {
+                        alert('នាំចូលបរាជ័យ៖ ' + (result.error || ''));
+                        return;
+                    }
+                    alert(`បាននាំចូលព័ត៌មានសិស្សចំនួន ${result.importedCount} នាក់ជោគជ័យ!`);
+                    await loadStudentsPage();
+                } catch (err) {
+                    console.error(err);
+                    alert('មានបញ្ហាក្នុងការអានហ្វាល់ Excel');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function loadStudentsPage() {
+            const app = document.getElementById('student-app');
+            try {
+                const res = await fetch('/api/students');
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const data = await res.json();
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">🎓 គ្រប់គ្រងព័ត៌មានសិស្ស</span>
+                            </div>
+                        </div>
+                        <div class="notice">
+                            គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។ សូមរង់ចាំ Admin កំណត់សាលាឱ្យអ្នក។
+                        </div>
+                    `;
+                    return;
+                }
+
+                const classOptions = classesList.map(c =>
+                    `<option value="${c.id}" data-classname="${c.class_name}">${c.class_name} (${c.academic_year || '២០២៦-២០២៧'})</option>`
+                ).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">🎓 គ្រប់គ្រងព័ត៌មានសិស្ស</span>
+                            <span class="school-pill">សាលា៖ ${currentSchool?.school_name || '-'}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-teal" onclick="openAddStudentModal()">➕ បញ្ចូលព័ត៌មានសិស្ស</button>
+                            <button type="button" class="btn btn-amber" onclick="createNewExcelFile()">📄 បង្កើត Newfile Excel (.xls)</button>
+                            <label class="btn btn-slate" style="margin:0;">
+                                📥 នាំចូល (Import)
+                                <input type="file" id="import-excel-input" accept=".xls,.xlsx,.csv" onchange="handleImportExcel(event)" style="display:none;">
+                            </label>
+                            <button type="button" class="btn btn-blue" onclick="exportStudentsToExcel()">📤 នាំចេញ (.xls)</button>
+                            <button type="button" class="btn btn-red" onclick="deleteAllStudents()">🗑️ លុប All</button>
+                        </div>
+                    </div>
+
+                    <div class="box">
+                        <h3>📋 បញ្ជីព័ត៌មានសិស្ស</h3>
+                        <div class="filter-bar">
+                            <select id="filter_class_id" onchange="renderStudentsTable()">
+                                <option value="">-- គ្រប់ថ្នាក់ទាំងអស់ --</option>
+                                ${classOptions}
+                            </select>
+                            <select id="sort_by" onchange="renderStudentsTable()">
+                                <option value="id_asc">តម្រៀបតាម៖ លំដាប់បញ្ចូល (ដើម → ចុង)</option>
+                                <option value="name_asc">តម្រៀបតាម៖ គោត្តនាមនិងនាម (ក → អ)</option>
+                                <option value="name_desc">តម្រៀបតាម៖ គោត្តនាមនិងនាម (អ → ក)</option>
+                                <option value="code_asc">តម្រៀបតាម៖ អត្តលេខ</option>
+                                <option value="gender_asc">តម្រៀបតាម៖ ភេទ</option>
+                            </select>
+                            <input type="text" id="search_keyword" oninput="renderStudentsTable()" placeholder="ស្វែងរកឈ្មោះ អត្តលេខ ឬលេខទូរស័ព្ទ...">
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ល.រ</th>
+                                        <th>រូបថត</th>
+                                        <th>អត្តលេខ</th>
+                                        <th>គោត្តនាមនិងនាម</th>
+                                        <th>ភេទ</th>
+                                        <th>ថ្ងៃខែឆ្នាំកំណើត</th>
+                                        <th>អាយុ</th>
+                                        <th>មកពីសាលា</th>
+                                        <th>មកពីថ្នាក់ទី</th>
+                                        <th>ទីកន្លែងកំណើត (ភូមិ ឃុំ ស្រុក ខេត្ត)</th>
+                                        <th>អាណាព្យាបាល និងមុខរបរ</th>
+                                        <th>អាសយដ្ឋានបច្ចុប្បន្ន (ភូមិ ឃុំ ស្រុក ខេត្ត)</th>
+                                        <th>ស្ថានភាពកុមារ</th>
+                                        <th>លេខទូរស័ព្ទ</th>
+                                        <th>សកម្មភាព</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="students-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+                syncPhotoPreview('');
+                renderStudentsTable();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = '<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យសិស្ស។</div>';
+            }
+        }
+
+        loadStudentsPage();
+    </script>
+</body>
+</html>

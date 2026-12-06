@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ព្រឹត្តិបត្រពិន្ទុសិស្ស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        /* ─── ក្រដាសព្រឹត្តិបត្រពិន្ទុ ─── */
+        .reports-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            align-items: center;
+        }
+        .report-sheet {
+            width: 100%;
+            max-width: 794px;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 20px 26px 26px 26px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        }
+
+        /* ផ្នែកក្បាលព្រឹត្តិបត្រ៖ Logo សាលា (ឆ្វេង) + ចំណងជើង (កណ្ដាល) + រូបថតសិស្ស (ស្ដាំ) */
+        .report-top-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        .school-logo-col {
+            width: 115px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .school-logo-box {
+            width: 74px;
+            height: 74px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .school-logo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        .school-logo-fallback {
+            width: 68px;
+            height: 68px;
+            border: 1.2px dashed #94a3b8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #64748b;
+            background: #f8fafc;
+        }
+        .school-logo-caption {
+            font-size: 11px;
+            font-weight: bold;
+            color: #1e3a8a;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+
+        .report-header {
+            flex: 1;
+            text-align: center;
+            line-height: 1.55;
+            padding-top: 4px;
+        }
+        .report-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 19px;
+            font-weight: normal;
+            color: #000;
+        }
+        .report-exam-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            font-weight: normal;
+            color: #000;
+        }
+        .report-academic-year {
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .student-photo-col {
+            width: 115px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .student-photo-box {
+            width: 82px;
+            height: 102px;
+            border: 1.2px solid #000;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 3px;
+        }
+        .student-photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .student-photo-placeholder {
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.35;
+            padding: 4px;
+        }
+
+        .student-meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 8px 0;
+            color: #000;
+        }
+        .red-val { color: #dc2626; font-weight: bold; }
+
+        /* ─── តារាងពិន្ទុ ─── */
+        table.score-card-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            color: #000;
+        }
+        table.score-card-table th,
+        table.score-card-table td {
+            border: 1.2px solid #000;
+            padding: 4.5px 6px;
+            text-align: center;
+        }
+        .th-peach {
+            background: #fbd5b5 !important;
+            font-weight: bold;
+            color: #000;
+        }
+        .th-grade-sub {
+            font-weight: bold;
+            font-size: 11.5px;
+            min-width: 48px;
+            white-space: nowrap;
+        }
+
+        /* ជួរមុខវិជ្ជាធំ (Parent Subject Group Header) */
+        tr.parent-group-row td {
+            background: #eef2ff !important;
+            font-weight: bold;
+            color: #1e3a8a;
+            padding: 5px 8px;
+        }
+        td.parent-title-cell {
+            text-align: left !important;
+            padding-left: 10px !important;
+        }
+        td.parent-total-cell {
+            color: #0284c7;
+            font-weight: bold;
+        }
+        td.parent-note-cell {
+            font-size: 11.5px;
+            color: #334155;
+        }
+
+        /* ជួរមុខវិជ្ជារង (Sub-subject Row) */
+        td.col-no {
+            background: #e2e8f0 !important;
+            width: 40px;
+            font-weight: bold;
+        }
+        td.col-subj {
+            background: #f1f5f9 !important;
+            text-align: left !important;
+            padding-left: 10px !important;
+            width: 210px;
+            white-space: nowrap;
+        }
+        td.col-subj.is-sub-part {
+            padding-left: 22px !important;
+            color: #0f172a;
+        }
+        td.col-score {
+            width: 56px;
+            font-weight: bold;
+        }
+        td.col-mark {
+            min-width: 48px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        td.col-comment {
+            min-width: 130px;
+            font-size: 11.5px;
+        }
+        .comment-input {
+            width: 100%;
+            border: none !important;
+            background: transparent !important;
+            text-align: center;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: bold;
+            padding: 0 !important;
+            outline: none;
+        }
+
+        /* ជួរសរុបខាងក្រោមតារាង */
+        td.sum-label-blue {
+            background: #dbe5f1 !important;
+            font-weight: bold;
+        }
+        td.sum-val {
+            font-weight: bold;
+        }
+        .red-bold { color: #dc2626; font-weight: bold; }
+
+        /* ─── ផ្នែកហត្ថលេខាខាងក្រោមតាមទម្រង់រដ្ឋបាល ─── */
+        .footer-signatures {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 22px;
+            padding: 0 24px;
+            font-size: 13px;
+            line-height: 1.75;
+            color: #000;
+        }
+        .sig-left {
+            text-align: center;
+            min-width: 190px;
+        }
+        .sig-right {
+            text-align: center;
+            min-width: 240px;
+        }
+        .sig-date-line {
+            font-weight: normal;
+            font-size: 12.5px;
+        }
+        .sig-role-title {
+            font-weight: bold;
+        }
+        .sig-space {
+            height: 48px;
+        }
+        .sig-person-name {
+            font-weight: bold;
+        }
+
+        .guardian-section {
+            margin-top: 14px;
+            text-align: center;
+        }
+        .guardian-title {
+            color: #1d4ed8;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .guardian-line {
+            width: 260px;
+            margin: 16px auto 0 auto;
+            border-bottom: 1px dotted #000;
+        }
+
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page { size: A4 portrait; margin: 7mm; }
+            .sticky-header, .control-panel { display: none !important; }
+            body {
+                background: #fff;
+                padding: 0;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .reports-stack { gap: 0; }
+            .report-sheet {
+                max-width: 100%;
+                border: none;
+                box-shadow: none;
+                padding: 2px 4px;
+                page-break-after: always;
+                break-after: page;
+            }
+            .report-sheet:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            table.score-card-table th,
+            table.score-card-table td {
+                border: 1.2px solid #000 !important;
+                padding: 3.5px 4px;
+                font-size: 11.5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="score-report-app">កំពុងទាញទិន្នន័យព្រឹត្តិបត្រពិន្ទុ...</div>
+
+    <script>
+        let isPlatformAdmin = false;
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let subjectsList = [];
+        let studentScoreRows = [];
+        let annualRankRows = [];
+        let gradeRulesList = [];
+        let selectedClassId = null;
+        let selectedStudentId = 'ALL';
+        let selectedPeriod = 'ខែវិច្ឆិកា';
+        let selectedMonthNum = 11;
+        let selectedYearNum = new Date().getFullYear();
+        let attendanceRecords = {};
+        let customComments = {};
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+        const KHMER_MONTHS = [
+            { num: 1, name: 'ខែមករា' }, { num: 2, name: 'ខែកុម្ភៈ' }, { num: 3, name: 'ខែមីនា' },
+            { num: 4, name: 'ខែមេសា' }, { num: 5, name: 'ខែឧសភា' }, { num: 6, name: 'ខែមិថុនា' },
+            { num: 7, name: 'ខែកក្កដា' }, { num: 8, name: 'ខែសីហា' }, { num: 9, name: 'ខែកញ្ញា' },
+            { num: 10, name: 'ខែតុលា' }, { num: 11, name: 'ខែវិច្ឆិកា' }, { num: 12, name: 'ខែធ្នូ' }
+        ];
+
+        const PERIOD_OPTIONS = [
+            { value: 'ខែមករា', label: 'ប្រឡងប្រចាំខែមករា', month: 1 },
+            { value: 'ខែកុម្ភៈ', label: 'ប្រឡងប្រចាំខែកុម្ភៈ', month: 2 },
+            { value: 'ខែមីនា', label: 'ប្រឡងប្រចាំខែមីនា', month: 3 },
+            { value: 'ខែមេសា', label: 'ប្រឡងប្រចាំខែមេសា', month: 4 },
+            { value: 'ខែឧសភា', label: 'ប្រឡងប្រចាំខែឧសភា', month: 5 },
+            { value: 'ខែមិថុនា', label: 'ប្រឡងប្រចាំខែមិថុនា', month: 6 },
+            { value: 'ខែកក្កដា', label: 'ប្រឡងប្រចាំខែកក្កដា', month: 7 },
+            { value: 'ខែសីហា', label: 'ប្រឡងប្រចាំខែសីហា', month: 8 },
+            { value: 'ខែកញ្ញា', label: 'ប្រឡងប្រចាំខែកញ្ញា', month: 9 },
+            { value: 'ខែតុលា', label: 'ប្រឡងប្រចាំខែតុលា', month: 10 },
+            { value: 'ខែវិច្ឆិកា', label: 'ប្រឡងប្រចាំខែវិច្ឆិកា', month: 11 },
+            { value: 'ខែធ្នូ', label: 'ប្រឡងប្រចាំខែធ្នូ', month: 12 },
+            { value: 'ឆមាសទី១', label: 'ប្រឡងឆមាសទី១', month: null },
+            { value: 'ឆមាសទី២', label: 'ប្រឡងឆមាសទី២', month: null }
+        ];
+
+        // ពណ៌ និងកម្រិតនិទ្ទេសត្រឹមត្រូវតាមបញ្ជីការកំណត់និទ្ទេស
+        const DEFAULT_GRADE_RULES = [
+            { id: 'def1', grade_label: 'ល្អប្រសើរ', grade_code: 'A', min_score: 9.00, max_score: 10.00, scale_type: 10, sort_order: 1, remark: 'សម្រេចបានល្អប្រសើរ', color_hex: '#C50215' },
+            { id: 'def2', grade_label: 'ល្អណាស់', grade_code: 'B', min_score: 8.00, max_score: 8.99, scale_type: 10, sort_order: 2, remark: 'សម្រេចបានល្អណាស់', color_hex: '#E45858' },
+            { id: 'def3', grade_label: 'ល្អ', grade_code: 'C', min_score: 7.00, max_score: 7.99, scale_type: 10, sort_order: 3, remark: 'សម្រេចបានល្អ', color_hex: '#C502B5' },
+            { id: 'def4', grade_label: 'ល្អបង្គួរ', grade_code: 'D', min_score: 6.00, max_score: 6.99, scale_type: 10, sort_order: 4, remark: 'សម្រេចបានល្អបង្គួរ', color_hex: '#15803D' },
+            { id: 'def5', grade_label: 'មធ្យម', grade_code: 'E', min_score: 5.00, max_score: 5.99, scale_type: 10, sort_order: 5, remark: 'សម្រេចបានមធ្យម', color_hex: '#4F46E5' },
+            { id: 'def6', grade_label: 'ខ្សោយ', grade_code: 'F', min_score: 0.00, max_score: 4.99, scale_type: 10, sort_order: 6, remark: 'ធ្លាក់', color_hex: '#042739' }
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function padTwoKhmer(num) {
+            return toKhmerNum(String(num || 0).padStart(2, '0'));
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function hexToSoftBg(hex, alpha = 0.14) {
+            const clean = String(hex || '').replace('#', '').trim();
+            if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#b8cce4';
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function getValidHexColor(rule, idx = 0) {
+            const raw = String(rule?.color_hex || rule?.color || rule?.badge_color || '').trim();
+            const allSameDefaultBlue = Array.isArray(gradeRulesList) && gradeRulesList.length > 1 &&
+                gradeRulesList.every(r => String(r.color_hex || '').toLowerCase() === '#0284c7');
+
+            if (!allSameDefaultBlue && /^#[0-9a-fA-F]{3,8}$/.test(raw)) {
+                return raw;
+            }
+            const palette = ['#C50215', '#E45858', '#C502B5', '#15803D', '#4F46E5', '#042739'];
+            return palette[idx % palette.length];
+        }
+
+        function isFemaleStudent(stu) {
+            const g = String(stu?.gender || '').trim();
+            return g.includes('ស្រី') || g.toUpperCase() === 'F' || g.toLowerCase() === 'female';
+        }
+
+        function getStudentPhotoUrl(stu) {
+            if (!stu || typeof stu !== 'object') return '';
+            const raw = stu.photo_url || stu.photo || stu.avatar_url || stu.image_url || stu.profile_photo || '';
+            return String(raw || '').trim();
+        }
+
+        function getSchoolLogoUrl(school) {
+            if (!school || typeof school !== 'object') return '';
+            const raw = school.logo_url || school.logo || school.school_logo || school.emblem_url || school.avatar_url || '';
+            return String(raw || '').trim();
+        }
+
+        function getCurrentKhmerSolarDateText(school) {
+            const now = new Date();
+            const day = now.getDate();
+            const year = now.getFullYear();
+            const monthNames = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            const monthName = monthNames[now.getMonth()];
+            const issuedPlace = String(school?.issued_at || '').trim()
+                || String(school?.school_name || '').replace(/^សាលាបឋមសិក្សា\s*/i, '').trim();
+            const placePrefix = issuedPlace ? `ធ្វើនៅ ${issuedPlace}` : 'ធ្វើនៅ...................';
+            return `${placePrefix} ថ្ងៃទី ${day} ខែ ${monthName} ឆ្នាំ ${year}`;
+        }
+
+        function getActiveGradeRules() {
+            const list = (Array.isArray(gradeRulesList) && gradeRulesList.length > 0)
+                ? [...gradeRulesList]
+                : [...DEFAULT_GRADE_RULES];
+            list.sort((a, b) => (Number(a.sort_order) || 99) - (Number(b.sort_order) || 99));
+            return list;
+        }
+
+        function getGradeColumnHeader(rule, idx) {
+            const mode = String(currentSchool?.grade_display_mode || 'km').toLowerCase();
+            if (mode === 'en') {
+                if (rule.grade_code && String(rule.grade_code).trim()) {
+                    return String(rule.grade_code).trim();
+                }
+                const fallbackCodes = ['A', 'B', 'C', 'D', 'E', 'F'];
+                return fallbackCodes[idx] || rule.grade_label || '-';
+            }
+            return rule.grade_label || rule.grade_code || '-';
+        }
+
+        function matchGradeRule(score, maxScore, rules) {
+            if (score === null || score === undefined || score === '' || isNaN(Number(score))) {
+                return null;
+            }
+            const numScore = Number(score);
+            const numMax = Number(maxScore) || 10;
+
+            for (const rule of rules) {
+                const scale = Number(rule.scale_type) || 10;
+                const scaledScore = (numScore / numMax) * scale;
+                const minS = Number(rule.min_score);
+                const maxS = Number(rule.max_score);
+                if (scaledScore >= minS && scaledScore <= maxS + 0.0001) {
+                    return rule;
+                }
+            }
+            return null;
+        }
+
+        function parseScoresBySubject(raw) {
+            if (!raw) return {};
+            if (typeof raw === 'string') {
+                try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+            }
+            return typeof raw === 'object' ? raw : {};
+        }
+
+        function getSubParts(sub) {
+            const subId = String(sub.id);
+            const partsList = [];
+            const seen = new Set();
+
+            const addPart = (raw) => {
+                if (!raw) return;
+                const name = typeof raw === 'string'
+                    ? raw.trim()
+                    : String(raw.name || raw.title || raw.label || raw.part_name || '').trim();
+                const max = typeof raw === 'object'
+                    ? (Number(raw.max_score || raw.max || raw.full_score) || 10)
+                    : 10;
+                const sortOrder = typeof raw === 'object' && raw.sort_order !== undefined
+                    ? Number(raw.sort_order)
+                    : 999;
+
+                if (name && !seen.has(name)) {
+                    seen.add(name);
+                    partsList.push({ name, max_score: max, sort_order: sortOrder });
+                }
+            };
+
+            const candidateFields = [
+                sub.sub_components,
+                sub.sub_subjects,
+                sub.parts,
+                sub.components
+            ];
+            for (const field of candidateFields) {
+                if (!field) continue;
+                let arr = field;
+                if (typeof arr === 'string') {
+                    try { arr = JSON.parse(arr); } catch (_) {
+                        arr = arr.split(',').map(s => s.trim()).filter(Boolean);
+                    }
+                }
+                if (Array.isArray(arr)) {
+                    arr.forEach(addPart);
+                }
+            }
+
+            studentScoreRows.forEach(row => {
+                const bySub = parseScoresBySubject(row?.scores_by_subject);
+                const subData = bySub?.[subId];
+                if (subData && typeof subData === 'object') {
+                    const pObj = subData.parts || subData;
+                    if (pObj && typeof pObj === 'object') {
+                        Object.keys(pObj).forEach(k => {
+                            if (k !== 'total' && k !== 'score' && k !== 'parts' && k !== 'avg') {
+                                addPart({ name: k, max_score: 10, sort_order: 999 });
+                            }
+                        });
+                    }
+                }
+            });
+
+            partsList.sort((a, b) => a.sort_order - b.sort_order);
+            return partsList;
+        }
+
+        function buildStructuredReportRows() {
+            const structuredRows = [];
+            let itemCounter = 0;
+
+            // ប្រមូល subjectIds ទាំងអស់ដែលមានពិន្ទុក្នុងសម័យប្រឡងនេះ (ឧ. ID 13 សម្រាប់ប្រឡងឆមាស)
+            const scoredSubjectIds = new Set();
+            studentScoreRows.forEach(row => {
+                const bySub = parseScoresBySubject(row?.scores_by_subject);
+                Object.keys(bySub).forEach(idKey => scoredSubjectIds.add(String(idKey)));
+            });
+
+            let activeSubjects = [];
+            if (scoredSubjectIds.size > 0) {
+                // ប្រសិនបើមានទិន្នន័យពិន្ទុជាក់ស្តែងក្នុងសម័យនេះ យកមុខវិជ្ជាដែលត្រូវនឹង ID ទាំងនោះជាអាទិភាព
+                scoredSubjectIds.forEach(sId => {
+                    const foundSub = subjectsList.find(s => String(s.id) === sId);
+                    if (foundSub) {
+                        activeSubjects.push(foundSub);
+                    } else {
+                        activeSubjects.push({
+                            id: sId,
+                            subject_name: selectedPeriod.includes('ឆមាស') ? `វិញ្ញាសាប្រឡង${selectedPeriod}` : `មុខវិជ្ជា`,
+                            max_score: 10
+                        });
+                    }
+                });
+            } else {
+                activeSubjects = subjectsList.filter(sub => {
+                    if (!sub.applicable_periods) return true;
+                    let periods = sub.applicable_periods;
+                    if (typeof periods === 'string') {
+                        try { periods = JSON.parse(periods); } catch (_) { return true; }
+                    }
+                    if (Array.isArray(periods) && periods.length > 0) {
+                        return periods.includes(selectedPeriod);
+                    }
+                    return true;
+                });
+            }
+
+            activeSubjects.forEach(sub => {
+                const subId = String(sub.id);
+                const subName = sub.subject_name || sub.name || '';
+                const parts = getSubParts(sub);
+
+                if (parts.length > 0) {
+                    structuredRows.push({
+                        rowType: 'parent_group',
+                        subjectId: subId,
+                        parentName: subName,
+                        partsCount: parts.length
+                    });
+
+                    parts.forEach(p => {
+                        itemCounter++;
+                        structuredRows.push({
+                            rowType: 'sub_item',
+                            no: itemCounter,
+                            subjectId: subId,
+                            partName: p.name,
+                            name: p.name,
+                            maxScore: p.max_score || 10,
+                            isPart: true
+                        });
+                    });
+                } else {
+                    itemCounter++;
+                    structuredRows.push({
+                        rowType: 'single_item',
+                        no: itemCounter,
+                        subjectId: subId,
+                        partName: null,
+                        name: subName,
+                        maxScore: Number(sub.max_score) || 10,
+                        isPart: false
+                    });
+                }
+            });
+
+            if (structuredRows.length === 0) {
+                structuredRows.push({
+                    rowType: 'empty_item',
+                    no: '-',
+                    subjectId: null,
+                    partName: null,
+                    name: 'មិនទាន់មានមុខវិជ្ជាសម្រាប់សម័យប្រឡងនេះ',
+                    maxScore: 10,
+                    isPart: false
+                });
+            }
+
+            return structuredRows;
+        }
+
+        function getCellScore(studentId, row) {
+            if (!row || !row.subjectId) return '';
+            const stuRow = studentScoreRows.find(r => Number(r.student_id) === Number(studentId));
+            if (!stuRow) return '';
+
+            const bySub = parseScoresBySubject(stuRow.scores_by_subject);
+            const subData = bySub[String(row.subjectId)];
+
+            if (row.isPart) {
+                const partsObj = subData?.parts || subData;
+                if (partsObj && typeof partsObj === 'object') {
+                    const val = partsObj[row.partName];
+                    if (val !== undefined && val !== null && val !== '') return Number(val);
+                }
+                // ជំនួយស្វែងរកតាមឈ្មោះផ្នែករង ក្នុងករណី subjectId ខុសគ្នា
+                for (const anySub of Object.values(bySub)) {
+                    const p = anySub?.parts || anySub;
+                    if (p && typeof p === 'object' && p[row.partName] !== undefined && p[row.partName] !== null && p[row.partName] !== '') {
+                        return Number(p[row.partName]);
+                    }
+                }
+                return '';
+            } else {
+                if (subData === undefined || subData === null) return '';
+                if (typeof subData === 'object') {
+                    if (subData.total !== undefined && subData.total !== null) return Number(subData.total);
+                    if (subData.score !== undefined && subData.score !== null) return Number(subData.score);
+                    if (subData.parts && typeof subData.parts === 'object') {
+                        return Object.values(subData.parts).reduce((a, b) => a + (Number(b) || 0), 0);
+                    }
+                    return '';
+                }
+                return subData !== '' ? Number(subData) : '';
+            }
+        }
+
+        function getParentSubjectTotal(studentId, subjectId) {
+            const stuRow = studentScoreRows.find(r => Number(r.student_id) === Number(studentId));
+            if (!stuRow) return '';
+            const bySub = parseScoresBySubject(stuRow.scores_by_subject);
+            const subData = bySub[String(subjectId)];
+            if (!subData || typeof subData !== 'object') return '';
+
+            if (subData.total !== undefined && subData.total !== null && subData.total !== '') {
+                return Number(subData.total);
+            }
+            if (subData.parts && typeof subData.parts === 'object') {
+                const vals = Object.values(subData.parts).filter(v => v !== '' && v !== null && !isNaN(Number(v)));
+                if (vals.length === 0) return '';
+                return vals.reduce((a, b) => a + Number(b), 0);
+            }
+            return '';
+        }
+
+        async function fetchScoresAndAttendance() {
+            if (!selectedClassId) {
+                studentScoreRows = [];
+                annualRankRows = [];
+                gradeRulesList = [];
+                attendanceRecords = {};
+                return;
+            }
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+
+            try {
+                const scParams = new URLSearchParams();
+                if (activeSchoolId) scParams.set('school_id', String(activeSchoolId));
+                scParams.set('class_id', String(selectedClassId));
+                scParams.set('period_label', selectedPeriod);
+                if (clsObj?.academic_year) scParams.set('academic_year', clsObj.academic_year);
+
+                const scRes = await fetch('/api/score-report-data?' + scParams.toString(), { cache: 'no-store', credentials: 'include' });
+                if (scRes.ok) {
+                    const scData = await scRes.json();
+                    studentScoreRows = scData.scoreRows || [];
+                    annualRankRows = scData.annualRows || [];
+                    gradeRulesList = scData.gradeRules || [];
+                    if (Array.isArray(scData.subjects) && scData.subjects.length > 0) {
+                        subjectsList = scData.subjects;
+                    }
+                } else {
+                    studentScoreRows = [];
+                    annualRankRows = [];
+                    gradeRulesList = [];
+                }
+            } catch (_) {
+                studentScoreRows = [];
+                annualRankRows = [];
+                gradeRulesList = [];
+            }
+
+            try {
+                const attParams = new URLSearchParams();
+                if (activeSchoolId) attParams.set('school_id', String(activeSchoolId));
+                attParams.set('class_id', String(selectedClassId));
+                attParams.set('year', String(selectedYearNum));
+                attParams.set('month', String(selectedMonthNum));
+
+                const attRes = await fetch('/api/attendance?' + attParams.toString(), { cache: 'no-store', credentials: 'include' });
+                if (attRes.ok) {
+                    const attData = await attRes.json();
+                    attendanceRecords = (attData.records && typeof attData.records === 'object') ? attData.records : {};
+                } else {
+                    attendanceRecords = {};
+                }
+            } catch (_) {
+                attendanceRecords = {};
+            }
+        }
+
+        function getStudentAbsentCounts(studentId) {
+            let pCount = 0, aCount = 0;
+            const rec = attendanceRecords?.[String(studentId)] || {};
+            Object.values(rec).forEach(code => {
+                if (code === 'P') pCount++;
+                else if (code === 'A') aCount++;
+            });
+            return { pCount, aCount };
+        }
+
+        function computeClassRankings() {
+            const stats = studentsList.map(stu => {
+                const scRow = studentScoreRows.find(r => Number(r.student_id) === Number(stu.id));
+                const total = scRow && scRow.total_score !== null ? Number(scRow.total_score) : null;
+                const avg = scRow && scRow.average_score !== null ? Number(scRow.average_score) : null;
+                const presetRank = scRow?.rank_order ?? null;
+                return { studentId: stu.id, total, avg, presetRank };
+            });
+
+            const validSorted = [...stats]
+                .filter(s => (s.total !== null && !isNaN(s.total)) || (s.avg !== null && !isNaN(s.avg)))
+                .sort((a, b) => (b.total ?? b.avg) - (a.total ?? a.avg));
+
+            const rankMap = {};
+            stats.forEach(item => {
+                rankMap[item.studentId] = { ...item, rank: '-' };
+            });
+
+            validSorted.forEach((item, idx) => {
+                if (item.presetRank !== null && item.presetRank !== undefined) {
+                    rankMap[item.studentId].rank = item.presetRank;
+                } else if (idx > 0 && (item.total ?? item.avg) === (validSorted[idx - 1].total ?? validSorted[idx - 1].avg)) {
+                    rankMap[item.studentId].rank = rankMap[validSorted[idx - 1].studentId].rank;
+                } else {
+                    rankMap[item.studentId].rank = idx + 1;
+                }
+            });
+
+            return rankMap;
+        }
+
+        function onCommentEdit(studentId, rowIndex, value) {
+            customComments[`${studentId}_${rowIndex}`] = value;
+        }
+
+        function renderScoreReports() {
+            const container = document.getElementById('reports-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const classNameRaw = clsObj?.class_name ? String(clsObj.class_name).trim() : '';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const schoolNameText = currentSchool?.school_name ? String(currentSchool.school_name).trim() : '';
+            const schoolLogoUrl = getSchoolLogoUrl(currentSchool);
+            const principalName = currentSchool?.principal_name ? String(currentSchool.principal_name).trim() : '';
+            const principalRoleLabel = currentSchool?.principal_title || currentSchool?.management_role || 'នាយក';
+            const homeroomTeacher = clsObj?.homeroom_teacher_name ? String(clsObj.homeroom_teacher_name).trim() : '';
+            const solarDateText = getCurrentKhmerSolarDateText(currentSchool);
+
+            const activeRules = getActiveGradeRules();
+            const gradeColCount = activeRules.length;
+
+            const gradeSubHeadersHtml = activeRules.map((rule, idx) => {
+                const label = getGradeColumnHeader(rule, idx);
+                const hex = getValidHexColor(rule, idx);
+                const softBg = hexToSoftBg(hex, 0.16);
+                return `<th class="th-grade-sub" style="color:${hex} !important; background-color:${softBg} !important;">${escapeHtml(label)}</th>`;
+            }).join('');
+
+            const schoolLogoHtml = `
+                <div class="school-logo-col">
+                    <div class="school-logo-box">
+                        ${schoolLogoUrl
+                            ? `<img src="${escapeHtml(schoolLogoUrl)}" alt="Logo" onerror="this.outerHTML='<div class=\\'school-logo-fallback\\'>Logo</div>';">`
+                            : `<div class="school-logo-fallback">Logo</div>`
+                        }
+                    </div>
+                    ${schoolNameText ? `<div class="school-logo-caption">${escapeHtml(schoolNameText)}</div>` : ''}
+                </div>
+            `;
+
+            const periodObj = PERIOD_OPTIONS.find(p => p.value === selectedPeriod);
+            const examHeadingTitle = periodObj ? periodObj.label : selectedPeriod;
+
+            const totalStudents = studentsList.length;
+            const femaleStudents = studentsList.filter(isFemaleStudent).length;
+
+            const targetStudents = selectedStudentId === 'ALL'
+                ? studentsList
+                : studentsList.filter(s => String(s.id) === String(selectedStudentId));
+
+            if (targetStudents.length === 0) {
+                container.innerHTML = '<div class="notice">មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ។</div>';
+                return;
+            }
+
+            const structuredRows = buildStructuredReportRows();
+            const rankMap = computeClassRankings();
+
+            container.innerHTML = targetStudents.map(stu => {
+                const stat = rankMap[stu.id] || { total: null, avg: null, rank: '-' };
+                const absent = getStudentAbsentCounts(stu.id);
+                const photoUrl = getStudentPhotoUrl(stu);
+
+                const photoHtml = photoUrl
+                    ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(stu.full_name || '')}" onerror="this.outerHTML='<div class=\\'student-photo-placeholder\\'>រូបថត<br>៣x៤</div>';">`
+                    : `<div class="student-photo-placeholder">រូបថត<br>៣x៤</div>`;
+
+                const totalStr = (stat.total !== null && !isNaN(stat.total)) ? Number(stat.total.toFixed(2)) : '';
+                const avgStr = (stat.avg !== null && !isNaN(stat.avg)) ? stat.avg.toFixed(2) : '';
+                const rankStr = stat.rank !== '-' ? stat.rank : '';
+
+                const tableRowsHtml = structuredRows.map((row, idx) => {
+                    if (row.rowType === 'parent_group') {
+                        const parentTotal = getParentSubjectTotal(stu.id, row.subjectId);
+                        return `
+                            <tr class="parent-group-row">
+                                <td colspan="2" class="parent-title-cell">មុខវិជ្ជា៖ ${escapeHtml(row.parentName)}</td>
+                                <td class="parent-total-cell">${parentTotal !== '' ? escapeHtml(parentTotal) : ''}</td>
+                                <td colspan="${gradeColCount}" class="parent-note-cell">ពិន្ទុសរុបមុខវិជ្ជា (${toKhmerNum(row.partsCount)} ផ្នែក)</td>
+                                <td></td>
+                            </tr>
+                        `;
+                    }
+
+                    const rowNo = toKhmerNum(row.no);
+                    const scoreVal = getCellScore(stu.id, row);
+                    const matchedRule = matchGradeRule(scoreVal, row.maxScore, activeRules);
+                    const matchedIdx = matchedRule
+                        ? activeRules.findIndex(r => String(r.id) === String(matchedRule.id))
+                        : -1;
+                    const ruleHex = matchedRule ? getValidHexColor(matchedRule, Math.max(0, matchedIdx)) : '#0f172a';
+
+                    const cKey = `${stu.id}_${idx}`;
+                    const autoRemark = matchedRule ? (matchedRule.remark || matchedRule.grade_label || '') : '';
+                    const commentVal = customComments[cKey] !== undefined
+                        ? customComments[cKey]
+                        : autoRemark;
+
+                    const subjLabel = row.rowType === 'sub_item'
+                        ? `• ${escapeHtml(row.name)}`
+                        : escapeHtml(row.name);
+
+                    const gradeMarksHtml = activeRules.map((rule, rIdx) => {
+                        const isMatched = matchedRule && String(matchedRule.id) === String(rule.id);
+                        if (isMatched) {
+                            const hex = getValidHexColor(rule, rIdx);
+                            const softBg = hexToSoftBg(hex, 0.12);
+                            return `<td class="col-mark" style="color:${hex} !important; background-color:${softBg} !important;">✓</td>`;
+                        }
+                        return `<td class="col-mark"></td>`;
+                    }).join('');
+
+                    return `
+                        <tr>
+                            <td class="col-no">${rowNo}</td>
+                            <td class="col-subj ${row.rowType === 'sub_item' ? 'is-sub-part' : ''}">${subjLabel}</td>
+                            <td class="col-score">${scoreVal !== '' ? escapeHtml(scoreVal) : ''}</td>
+                            ${gradeMarksHtml}
+                            <td class="col-comment">
+                                <input type="text" class="comment-input" style="color:${ruleHex} !important;" value="${escapeHtml(commentVal)}" oninput="onCommentEdit(${stu.id}, ${idx}, this.value)">
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const extraBlankCols = Math.max(0, gradeColCount - 6);
+                const extraTdsHtml = extraBlankCols > 0 ? `<td colspan="${extraBlankCols}" class="sum-label-blue"></td>` : '';
+
+                return `
+                    <div class="report-sheet">
+                        <div class="report-top-wrap">
+                            ${schoolLogoHtml}
+                            <div class="report-header">
+                                <div class="report-main-title">ព្រឹត្តិបត្រពិន្ទុ</div>
+                                <div class="report-exam-title">${escapeHtml(examHeadingTitle)}</div>
+                                <div class="report-academic-year">
+                                    ${classNameRaw ? `${escapeHtml(classNameRaw)} &nbsp;&nbsp;` : ''}ឆ្នាំសិក្សា៖ ${escapeHtml(academicYearText)}
+                                </div>
+                            </div>
+                            <div class="student-photo-col">
+                                <div class="student-photo-box">${photoHtml}</div>
+                            </div>
+                        </div>
+
+                        <div class="student-meta-bar">
+                            <div>សិស្សឈ្មោះ៖ <span style="font-weight:bold;">${escapeHtml(stu.full_name || '')}</span></div>
+                            <div>ភេទ៖ <span>${escapeHtml(stu.gender || '-')}</span></div>
+                            <div>សិស្សសរុប <span class="red-val">${padTwoKhmer(totalStudents)} នាក់</span></div>
+                            <div>ស្រី <span class="red-val">${padTwoKhmer(femaleStudents)} នាក់</span></div>
+                            <div>អត្តលេខ៖ <span>${escapeHtml(stu.student_code || '-')}</span></div>
+                        </div>
+
+                        <table class="score-card-table">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="th-peach" style="width:40px;">ល.រ</th>
+                                    <th rowspan="2" class="th-peach" style="width:210px;">មុខវិជ្ជា / មុខវិជ្ជារង</th>
+                                    <th rowspan="2" class="th-peach" style="width:56px;">ពិន្ទុ</th>
+                                    <th colspan="${gradeColCount}" class="th-peach">និទ្ទេស</th>
+                                    <th rowspan="2" class="th-peach">មូលវិចារ</th>
+                                </tr>
+                                <tr>
+                                    ${gradeSubHeadersHtml}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRowsHtml}
+                                <tr>
+                                    <td colspan="2" class="sum-label-blue">ពិន្ទុសរុប</td>
+                                    <td class="sum-val">${totalStr}</td>
+                                    <td class="sum-label-blue">ម.ភាគ</td>
+                                    <td class="sum-val">${avgStr}</td>
+                                    <td class="sum-label-blue red-bold">ចំ.ថ្នាក់</td>
+                                    <td class="sum-val red-bold">${rankStr}</td>
+                                    <td class="sum-label-blue">អវត្តមាន</td>
+                                    <td class="sum-label-blue">ច្បាប់</td>
+                                    ${extraTdsHtml}
+                                    <td style="padding:0;">
+                                        <table style="width:100%; border-collapse:collapse;">
+                                            <tr>
+                                                <td style="border:none; border-right:1.2px solid #000; width:34%; padding:4px; font-weight:bold;">${absent.pCount || ''}</td>
+                                                <td class="sum-label-blue" style="border:none; border-right:1.2px solid #000; width:33%; padding:4px;">ឥត.ច</td>
+                                                <td style="border:none; width:33%; padding:4px; font-weight:bold;">${absent.aCount || ''}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="footer-signatures">
+                            <div class="sig-left">
+                                <div>បានឃើញ និងឯកភាព</div>
+                                <div class="sig-role-title">${escapeHtml(principalRoleLabel)}</div>
+                                <div class="sig-space"></div>
+                                <div class="sig-person-name">${escapeHtml(principalName)}</div>
+                            </div>
+                            <div class="sig-right">
+                                <div class="sig-date-line">ថ្ងៃ........... ខែ.......... ឆ្នាំ.......... ព.ស.២៥...</div>
+                                <div class="sig-date-line">${escapeHtml(solarDateText)}</div>
+                                <div class="sig-role-title">គ្រូបន្ទុកថ្នាក់</div>
+                                <div class="sig-space"></div>
+                                <div class="sig-person-name">${escapeHtml(homeroomTeacher)}</div>
+                            </div>
+                        </div>
+
+                        <div class="guardian-section">
+                            <div class="guardian-title">មតិចូលរួមនិងហត្ថលេខារបស់អាណាព្យាបាល</div>
+                            <div class="guardian-line"></div>
+                            <div class="guardian-line"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function onFilterChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const stuEl = document.getElementById('filter_student_id');
+            const perEl = document.getElementById('filter_period');
+            const monthEl = document.getElementById('filter_att_month');
+
+            const prevClassId = selectedClassId;
+            const prevPeriod = selectedPeriod;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (stuEl) selectedStudentId = stuEl.value || 'ALL';
+            if (perEl) {
+                selectedPeriod = perEl.value || 'ខែវិច្ឆិកា';
+                const pObj = PERIOD_OPTIONS.find(p => p.value === selectedPeriod);
+                if (pObj && pObj.month) selectedMonthNum = pObj.month;
+            }
+            if (monthEl && prevPeriod === selectedPeriod) {
+                selectedMonthNum = Number(monthEl.value) || selectedMonthNum;
+            }
+
+            if (selectedClassId !== prevClassId) {
+                selectedStudentId = 'ALL';
+                await loadScoreReportPage();
+            } else {
+                await fetchScoresAndAttendance();
+                renderScoreReports();
+            }
+        }
+
+        async function loadScoreReportPage() {
+            const app = document.getElementById('score-report-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+                if (selectedPeriod) params.set('period_label', selectedPeriod);
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                subjectsList = data.subjects || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                await fetchScoresAndAttendance();
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                const studentOptionsHtml = `
+                    <option value="ALL" ${selectedStudentId === 'ALL' ? 'selected' : ''}>-- សិស្សទាំងអស់ក្នុងថ្នាក់ (${studentsList.length} នាក់) --</option>
+                    ${studentsList.map((s, idx) => `<option value="${s.id}" ${String(s.id) === String(selectedStudentId) ? 'selected' : ''}>${idx + 1}. ${escapeHtml(s.full_name)} (${escapeHtml(s.student_code || '-')})</option>`).join('')}
+                `;
+
+                const periodOptionsHtml = PERIOD_OPTIONS.map(p =>
+                    `<option value="${escapeHtml(p.value)}" ${p.value === selectedPeriod ? 'selected' : ''}>${escapeHtml(p.label)}</option>`
+                ).join('');
+
+                const monthOptionsHtml = KHMER_MONTHS.map(m =>
+                    `<option value="${m.num}" ${m.num === Number(selectedMonthNum) ? 'selected' : ''}>${m.name}</option>`
+                ).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">📄 ព្រឹត្តិបត្រពិន្ទុសិស្ស</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-blue" onclick="loadScoreReportPage()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
+                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ពព្រឹត្តិបត្រពិន្ទុ</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onFilterChanged()">${classOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>សម័យប្រឡង / ប្រចាំខែ</label>
+                                <select id="filter_period" onchange="onFilterChanged()">${periodOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ជ្រើសរើសសិស្ស</label>
+                                <select id="filter_student_id" onchange="onFilterChanged()">${studentOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ទាញអវត្តមានប្រចាំខែ</label>
+                                <select id="filter_att_month" onchange="onFilterChanged()">${monthOptionsHtml}</select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="reports-container" class="reports-stack"></div>
+                `;
+
+                renderScoreReports();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យព្រឹត្តិបត្រពិន្ទុ៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        window.addEventListener('focus', () => loadScoreReportPage());
+        loadScoreReportPage();
+    </script>
+</body>
+</html>

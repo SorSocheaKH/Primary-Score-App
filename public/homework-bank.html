@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>កម្រងកិច្ចការផ្ទះ (Homework Bank)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <!-- បន្ថែម PDF.js ដើម្បីបង្ហាញឯកសារ PDF គ្រប់ទំព័រច្បាស់ ១០០% និង Print បាន -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .status-pill {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .tab-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 8px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            color: #334155;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+        }
+        .tab-btn.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #0284c7;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover:not(:disabled) { background: #047857; }
+        .btn-sky { background: #0284c7; } .btn-sky:hover:not(:disabled) { background: #0369a1; }
+        .btn-amber { background: #d97706; } .btn-amber:hover:not(:disabled) { background: #b45309; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover:not(:disabled) { background: #be123c; }
+        .btn-slate { background: #475569; } .btn-slate:hover:not(:disabled) { background: #334155; }
+
+        .container-max { max-width: 1080px; margin: 0 auto; }
+
+        .panel-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .section-title {
+            font-size: 14.5px;
+            font-weight: bold;
+            color: #0369a1;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"], input[type="date"], input[type="number"], textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+        textarea { resize: vertical; min-height: 76px; }
+
+        .upload-dropzone {
+            border: 2px dashed #0284c7;
+            background: #f0f9ff;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.15s;
+            margin-bottom: 12px;
+        }
+        .upload-dropzone:hover, .upload-dropzone.dragover { background: #e0f2fe; }
+
+        .hw-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 14px;
+        }
+        .hw-card {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+        }
+        .hw-badge-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge-type {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+        .badge-upload { background: #fef3c7; color: #b45309; }
+        .badge-direct { background: #dcfce7; color: #15803d; }
+        .badge-subj { background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: bold; padding: 3px 9px; border-radius: 999px; }
+        .hw-card-title { font-weight: bold; font-size: 14px; color: #0f172a; }
+        .hw-card-meta { font-size: 12px; color: #475569; line-height: 1.5; }
+        .hw-card-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+
+        .a4-worksheet {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 13mm 12mm 13mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.1);
+            color: #000;
+            font-size: 12.5px;
+            line-height: 1.65;
+        }
+        .ws-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+        .ws-school-left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            font-size: 11.5px;
+            line-height: 1.55;
+        }
+        .ws-logo { width: 50px; height: 50px; object-fit: contain; margin-bottom: 2px; }
+        .ws-motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            line-height: 1.55;
+        }
+        .ws-title-box {
+            text-align: center;
+            border: 1.5px solid #000;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 7px 10px;
+            margin-bottom: 10px;
+        }
+        .ws-main-heading { font-family: 'Moul', 'Battambang', serif; font-size: 14px; }
+        .ws-student-fill-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 0.8fr;
+            gap: 10px;
+            border: 1px solid #000;
+            padding: 6px 10px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+        }
+        .ws-question-item { margin-bottom: 14px; }
+        .ws-q-text { font-weight: bold; margin-bottom: 4px; }
+        .ws-answer-lines { border-bottom: 1px dotted #475569; height: 24px; width: 100%; }
+        .ws-uploaded-preview { margin-top: 10px; text-align: center; }
+        .ws-uploaded-preview img { max-width: 100%; max-height: 215mm; border: 1px solid #cbd5e1; }
+
+        /* ─── PDF Canvas Pages ─── */
+        .pdf-pages-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+            margin-top: 8px;
+        }
+        .pdf-page-canvas-wrap {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .pdf-page-canvas-wrap canvas {
+            width: 100% !important;
+            height: auto !important;
+            display: block;
+        }
+
+        .q-builder-item {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        @media print {
+            @page { size: A4 portrait; margin: 8mm 10mm; }
+            html, body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .no-print { display: none !important; }
+            .a4-worksheet {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 1px !important;
+                margin: 0 !important;
+            }
+            .pdf-page-canvas-wrap {
+                border: none !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="homework-app">កំពុងទាញទិន្នន័យកម្រងកិច្ចការផ្ទះ...</div>
+
+    <script>
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let selectedClassId = null;
+
+        let activeView = 'list';
+        let previewItem = null;
+        let currentBlobUrl = null;
+        let filterSubject = 'ALL';
+        let filterMode = 'ALL';
+        let isSaving = false;
+        let statusMsg = '✓ ភ្ជាប់ Database រួចរាល់';
+
+        let homeworkItems = [];
+
+        let uploadForm = {
+            subject: 'ភាសាខ្មែរ',
+            title: '',
+            due_date: '',
+            note: '',
+            file_name: '',
+            file_type: '',
+            file_data_url: '',
+            external_link: ''
+        };
+
+        let directForm = {
+            subject: 'ភាសាខ្មែរ',
+            title: '',
+            due_date: '',
+            instruction: 'ចូរប្អូនៗឆ្លើយសំណួរ និងធ្វើលំហាត់ខាងក្រោមឱ្យបានត្រឹមត្រូវ៖',
+            questions: [{ q_text: '', lines_count: 3, points: 5 }]
+        };
+
+        const SUBJECT_OPTIONS = [
+            'ភាសាខ្មែរ',
+            'គណិតវិទ្យា',
+            'វិទ្យាសាស្ត្រ',
+            'សិក្សាសង្គម',
+            'អប់រំកាយ និងសុខភាព',
+            'ភាសាអង់គ្លេស',
+            'ផ្សេងៗ'
+        ];
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr);
+            return d.toLocaleDateString('km-KH');
+        }
+
+        function getLocalBackupKey() {
+            return `homework_bank_backup_${selectedClassId || 'default'}`;
+        }
+
+        function saveLocalBackup() {
+            try {
+                localStorage.setItem(getLocalBackupKey(), JSON.stringify(homeworkItems));
+            } catch (_) {}
+        }
+
+        // បំប្លែង Data URL ទៅជា Uint8Array និង Blob URL ដើម្បីកុំឱ្យ Chrome Block PDF
+        function dataUrlToBytesAndBlob(dataUrl, fallbackMime = 'application/pdf') {
+            try {
+                const parts = String(dataUrl || '').split(',');
+                if (parts.length < 2) return { bytes: null, blobUrl: '' };
+                const mimeMatch = parts[0].match(/:(.*?);/);
+                const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
+                const binaryStr = atob(parts[1]);
+                const len = binaryStr.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: mime });
+                const blobUrl = URL.createObjectURL(blob);
+                return { bytes, blobUrl };
+            } catch (_) {
+                return { bytes: null, blobUrl: '' };
+            }
+        }
+
+        // បង្ហាញគ្រប់ទំព័រ PDF លើ Canvas ក្នុងទំព័រ A4 ផ្ទាល់
+        async function renderPdfPagesIntoContainer(dataUrl) {
+            const container = document.getElementById('pdf-canvas-container');
+            if (!container) return;
+
+            const { bytes } = dataUrlToBytesAndBlob(dataUrl, 'application/pdf');
+            if (!bytes || !window.pdfjsLib) {
+                container.innerHTML = `<div style="padding:16px; text-align:center; color:#b45309;">មិនអាចបង្ហាញ PDF ដោយផ្ទាល់បានទេ សូមចុចប៊ូតុង <strong>«↗️ បើក PDF ពេញអេក្រង់»</strong> ខាងលើ។</div>`;
+                return;
+            }
+
+            try {
+                const loadingTask = pdfjsLib.getDocument({ data: bytes });
+                const pdf = await loadingTask.promise;
+                container.innerHTML = '';
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 1.8 });
+
+                    const wrap = document.createElement('div');
+                    wrap.className = 'pdf-page-canvas-wrap';
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    wrap.appendChild(canvas);
+                    container.appendChild(wrap);
+
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                }
+            } catch (err) {
+                container.innerHTML = `<div style="padding:16px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការអានឯកសារ PDF៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        function isPdfFile(item) {
+            if (!item) return false;
+            const ft = String(item.file_type || '').toLowerCase();
+            const fn = String(item.file_name || '').toLowerCase();
+            const du = String(item.file_data_url || '').toLowerCase();
+            return ft.includes('pdf') || fn.endsWith('.pdf') || du.startsWith('data:application/pdf');
+        }
+
+        function isImageFile(item) {
+            if (!item) return false;
+            const ft = String(item.file_type || '').toLowerCase();
+            const fn = String(item.file_name || '').toLowerCase();
+            const du = String(item.file_data_url || '').toLowerCase();
+            return ft.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(fn) || du.startsWith('data:image/');
+        }
+
+        async function fetchHomeworksFromDb() {
+            if (!selectedClassId) return;
+            const res = await safeFetchJson(`/api/homeworks?class_id=${selectedClassId}&_t=${Date.now()}`);
+            if (res.status === 200 && Array.isArray(res.data?.homeworks)) {
+                homeworkItems = res.data.homeworks;
+                statusMsg = '✓ រក្សាទុកក្នុង Database';
+                saveLocalBackup();
+            } else {
+                try {
+                    const raw = localStorage.getItem(getLocalBackupKey());
+                    homeworkItems = raw ? JSON.parse(raw) : [];
+                } catch (_) {
+                    homeworkItems = [];
+                }
+                statusMsg = '⚠️ រក្សាទុកក្នុង Browser (សូមបន្ថែម API /api/homeworks)';
+            }
+            renderPage();
+        }
+
+        async function saveHomeworkToDb(payload) {
+            isSaving = true;
+            renderPage();
+
+            try {
+                const res = await fetch('/api/homeworks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => null);
+
+                if (res.ok && data?.homework) {
+                    homeworkItems.unshift(data.homework);
+                    statusMsg = '✓ បានរក្សាទុកចូល Database ជោគជ័យ';
+                    saveLocalBackup();
+                } else {
+                    const localItem = { ...payload, id: Date.now(), created_at: new Date().toISOString() };
+                    homeworkItems.unshift(localItem);
+                    saveLocalBackup();
+                    statusMsg = '⚠️ បានរក្សាទុកបណ្តោះអាសន្នក្នុង Browser';
+                }
+            } catch (_) {
+                const localItem = { ...payload, id: Date.now(), created_at: new Date().toISOString() };
+                homeworkItems.unshift(localItem);
+                saveLocalBackup();
+            } finally {
+                isSaving = false;
+            }
+        }
+
+        function handleFileChosen(file) {
+            if (!file) return;
+            if (file.size > 6 * 1024 * 1024) {
+                alert('ឯកសារមានទំហំធំជាង 6MB! សូមបង្រួមទំហំឯកសារ ឬបិទភ្ជាប់ Link Google Drive ជំនួស។');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                uploadForm.file_name = file.name;
+                uploadForm.file_type = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
+                uploadForm.file_data_url = ev.target.result;
+                if (!uploadForm.title) {
+                    uploadForm.title = file.name.replace(/\.[^/.]+$/, '');
+                }
+                renderPage();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function submitUploadHomework() {
+            if (!uploadForm.title.trim()) {
+                alert('សូមបញ្ចូលចំណងជើងកិច្ចការផ្ទះ!');
+                return;
+            }
+            if (!uploadForm.file_data_url && !uploadForm.external_link.trim()) {
+                alert('សូមជ្រើសរើសឯកសារ Upload ឬបញ្ចូលតំណភ្ជាប់ (Link)! ');
+                return;
+            }
+
+            await saveHomeworkToDb({
+                school_id: currentSchool?.id || null,
+                class_id: selectedClassId,
+                mode: 'upload',
+                subject: uploadForm.subject,
+                title: uploadForm.title.trim(),
+                due_date: uploadForm.due_date || null,
+                note: uploadForm.note.trim(),
+                file_name: uploadForm.file_name,
+                file_type: uploadForm.file_type,
+                file_data_url: uploadForm.file_data_url,
+                external_link: uploadForm.external_link.trim()
+            });
+
+            uploadForm = {
+                subject: 'ភាសាខ្មែរ',
+                title: '',
+                due_date: '',
+                note: '',
+                file_name: '',
+                file_type: '',
+                file_data_url: '',
+                external_link: ''
+            };
+            activeView = 'list';
+            renderPage();
+        }
+
+        function addDirectQuestion() {
+            directForm.questions.push({ q_text: '', lines_count: 3, points: 5 });
+            renderPage();
+        }
+
+        function removeDirectQuestion(idx) {
+            if (directForm.questions.length <= 1) return;
+            directForm.questions.splice(idx, 1);
+            renderPage();
+        }
+
+        async function submitDirectHomework() {
+            if (!directForm.title.trim()) {
+                alert('សូមបញ្ចូលចំណងជើងមេរៀន / កិច្ចការផ្ទះ!');
+                return;
+            }
+            const validQuestions = directForm.questions.filter(q => q.q_text.trim() !== '');
+            if (validQuestions.length === 0) {
+                alert('សូមបញ្ចូលសំណួរ ឬលំហាត់យ៉ាងតិច ១!');
+                return;
+            }
+
+            await saveHomeworkToDb({
+                school_id: currentSchool?.id || null,
+                class_id: selectedClassId,
+                mode: 'direct',
+                subject: directForm.subject,
+                title: directForm.title.trim(),
+                due_date: directForm.due_date || null,
+                instruction: directForm.instruction.trim(),
+                questions: validQuestions.map(q => ({
+                    q_text: q.q_text.trim(),
+                    lines_count: Math.max(1, Math.min(15, Number(q.lines_count) || 3)),
+                    points: Number(q.points) || 0
+                }))
+            });
+
+            directForm = {
+                subject: 'ភាសាខ្មែរ',
+                title: '',
+                due_date: '',
+                instruction: 'ចូរប្អូនៗឆ្លើយសំណួរ និងធ្វើលំហាត់ខាងក្រោមឱ្យបានត្រឹមត្រូវ៖',
+                questions: [{ q_text: '', lines_count: 3, points: 5 }]
+            };
+            activeView = 'list';
+            renderPage();
+        }
+
+        async function deleteHomeworkItem(id) {
+            if (!confirm('តើអ្នកពិតជាចង់លុបកិច្ចការផ្ទះនេះចេញពីប្រព័ន្ធមែនទេ?')) return;
+
+            try {
+                await fetch(`/api/homeworks/${id}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+            } catch (_) {}
+
+            homeworkItems = homeworkItems.filter(item => Number(item.id) !== Number(id));
+            saveLocalBackup();
+
+            if (previewItem && Number(previewItem.id) === Number(id)) {
+                previewItem = null;
+                activeView = 'list';
+            }
+            renderPage();
+        }
+
+        function openHomeworkPreview(id) {
+            const found = homeworkItems.find(item => Number(item.id) === Number(id));
+            if (!found) return;
+            previewItem = found;
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+            if (found.file_data_url) {
+                const { blobUrl } = dataUrlToBytesAndBlob(found.file_data_url, found.file_type || 'application/pdf');
+                currentBlobUrl = blobUrl;
+            }
+            activeView = 'preview';
+            renderPage();
+        }
+
+        function renderPage() {
+            const app = document.getElementById('homework-app');
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const className = clsObj?.class_name || 'ថ្នាក់ទី...';
+            const schoolName = currentSchool?.school_name || 'សាលាបឋមសិក្សា...';
+            const officeDept = currentSchool?.office_department || 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត...';
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="ws-logo">` : '';
+
+            let bodyHtml = '';
+
+            if (activeView === 'list') {
+                const filteredList = homeworkItems.filter(item => {
+                    if (filterSubject !== 'ALL' && item.subject !== filterSubject) return false;
+                    if (filterMode !== 'ALL' && item.mode !== filterMode) return false;
+                    return true;
+                });
+
+                bodyHtml = `
+                    <div class="container-max">
+                        <div class="panel-box">
+                            <div class="form-grid" style="margin-bottom:0;">
+                                <div class="field-group">
+                                    <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                    <select onchange="selectedClassId=Number(this.value); fetchHomeworksFromDb();">
+                                        ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ត្រងតាមមុខវិជ្ជា</label>
+                                    <select onchange="filterSubject=this.value; renderPage();">
+                                        <option value="ALL" ${filterSubject === 'ALL' ? 'selected' : ''}>📚 មុខវិជ្ជាទាំងអស់</option>
+                                        ${SUBJECT_OPTIONS.map(s => `<option value="${s}" ${filterSubject === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ប្រភេទការបញ្ចូល</label>
+                                    <select onchange="filterMode=this.value; renderPage();">
+                                        <option value="ALL" ${filterMode === 'ALL' ? 'selected' : ''}>ទាំងអស់ (${homeworkItems.length})</option>
+                                        <option value="upload" ${filterMode === 'upload' ? 'selected' : ''}>📂 ឯកសារ Upload</option>
+                                        <option value="direct" ${filterMode === 'direct' ? 'selected' : ''}>✍️ បញ្ចូលផ្ទាល់</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${filteredList.length === 0 ? `
+                            <div class="panel-box" style="text-align:center; padding:36px 16px; color:#64748b;">
+                                <div style="font-size:32px; margin-bottom:8px;">📒</div>
+                                <div style="font-weight:bold; font-size:15px; color:#334155; margin-bottom:6px;">មិនទាន់មានកិច្ចការផ្ទះក្នុងកម្រងនេះទេ</div>
+                                <div style="font-size:13px; margin-bottom:14px;">សូមជ្រើសរើស <strong>«📂 Upload ឯកសារ»</strong> ឬ <strong>«✍️ បញ្ចូលផ្ទាល់»</strong> ខាងលើ ដើម្បីបង្កើត និងរក្សាទុកកិច្ចការផ្ទះថ្មី។</div>
+                                <div style="display:flex; gap:8px; justify-content:center;">
+                                    <button type="button" class="btn btn-amber" onclick="activeView='upload'; renderPage();">📂 Upload ឯកសារ</button>
+                                    <button type="button" class="btn btn-sky" onclick="activeView='direct'; renderPage();">✍️ បញ្ចូលផ្ទាល់</button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="hw-cards-grid">
+                                ${filteredList.map(item => `
+                                    <div class="hw-card">
+                                        <div class="hw-badge-row">
+                                            <span class="badge-subj">${escapeHtml(item.subject)}</span>
+                                            <span class="badge-type ${item.mode === 'upload' ? 'badge-upload' : 'badge-direct'}">
+                                                ${item.mode === 'upload' ? '📂 Upload ឯកសារ' : '✍️ បញ្ចូលផ្ទាល់'}
+                                            </span>
+                                        </div>
+                                        <div class="hw-card-title">${escapeHtml(item.title)}</div>
+                                        <div class="hw-card-meta">
+                                            <div>📅 ថ្ងៃដាក់៖ ${formatDisplayDate(item.created_at)} ${item.due_date ? `• ថ្ងៃប្រគល់៖ <strong>${escapeHtml(item.due_date)}</strong>` : ''}</div>
+                                            ${item.mode === 'upload' ? `
+                                                <div>📎 ឯកសារ៖ ${escapeHtml(item.file_name || item.external_link || '-')}</div>
+                                            ` : `
+                                                <div>📝 ចំនួនសំណួរ/លំហាត់៖ <strong>${Array.isArray(item.questions) ? item.questions.length : 0}</strong> សំណួរ</div>
+                                            `}
+                                        </div>
+                                        <div class="hw-card-actions">
+                                            <button type="button" class="btn btn-emerald btn-sm" onclick="openHomeworkPreview(${item.id})">👁️ បើកមើល & បោះពុម្ព</button>
+                                            ${item.mode === 'upload' && item.file_data_url ? `
+                                                <a href="${item.file_data_url}" download="${escapeHtml(item.file_name || 'homework.pdf')}" class="btn btn-sky btn-sm">⬇️ ទាញយក</a>
+                                            ` : ''}
+                                            ${item.mode === 'upload' && item.external_link ? `
+                                                <a href="${escapeHtml(item.external_link)}" target="_blank" class="btn btn-sky btn-sm">🔗 បើក Link</a>
+                                            ` : ''}
+                                            <button type="button" class="btn btn-rose btn-sm" style="margin-left:auto;" onclick="deleteHomeworkItem(${item.id})">🗑️ លុប</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </div>
+                `;
+            }
+
+            if (activeView === 'upload') {
+                bodyHtml = `
+                    <div class="container-max">
+                        <div class="panel-box">
+                            <div class="section-title">
+                                <span>📂 Upload ឯកសារកិច្ចការផ្ទះ (${escapeHtml(className)})</span>
+                                <button type="button" class="btn btn-slate btn-sm" onclick="activeView='list'; renderPage();">← ត្រឡប់ទៅបញ្ជី</button>
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label>មុខវិជ្ជា</label>
+                                    <select onchange="uploadForm.subject=this.value">
+                                        ${SUBJECT_OPTIONS.map(s => `<option value="${s}" ${uploadForm.subject === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ចំណងជើងកិច្ចការផ្ទះ *</label>
+                                    <input type="text" placeholder="ឧ. កិច្ចការផ្ទះ មេរៀនទី៥..." value="${escapeHtml(uploadForm.title)}" oninput="uploadForm.title=this.value">
+                                </div>
+                                <div class="field-group">
+                                    <label>ថ្ងៃកំណត់ប្រគល់កិច្ចការ</label>
+                                    <input type="date" value="${escapeHtml(uploadForm.due_date)}" onchange="uploadForm.due_date=this.value">
+                                </div>
+                            </div>
+
+                            <div class="upload-dropzone"
+                                 onclick="document.getElementById('hw-file-input').click()"
+                                 ondragover="event.preventDefault(); this.classList.add('dragover');"
+                                 ondragleave="this.classList.remove('dragover');"
+                                 ondrop="event.preventDefault(); this.classList.remove('dragover'); handleFileChosen(event.dataTransfer.files[0]);">
+                                <input type="file" id="hw-file-input" style="display:none;" accept=".pdf,.doc,.docx,image/*" onchange="handleFileChosen(this.files[0])">
+                                <div style="font-size:28px; margin-bottom:6px;">📤</div>
+                                ${uploadForm.file_name ? `
+                                    <div style="font-weight:bold; color:#047857;">✓ បានជ្រើសរើសឯកសារ៖ ${escapeHtml(uploadForm.file_name)}</div>
+                                    <div style="font-size:12px; color:#475569; margin-top:4px;">ចុចទីនេះដើម្បីប្តូរឯកសារផ្សេង</div>
+                                ` : `
+                                    <div style="font-weight:bold; color:#0369a1;">ចុចទីនេះ ឬ អូសឯកសារទម្លាក់ចូល (PDF, Word, រូបភាពសន្លឹកកិច្ចការ)</div>
+                                    <div style="font-size:12px; color:#64748b; margin-top:4px;">ទំហំអតិបរមា 6MB</div>
+                                `}
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label>ឬ បិទភ្ជាប់តំណភ្ជាប់ (Google Drive / YouTube Link)</label>
+                                    <input type="text" placeholder="https://drive.google.com/..." value="${escapeHtml(uploadForm.external_link)}" oninput="uploadForm.external_link=this.value">
+                                </div>
+                                <div class="field-group">
+                                    <label>កំណត់សម្គាល់ / ការណែនាំបន្ថែម</label>
+                                    <input type="text" placeholder="ឧ. សូមធ្វើដាក់ក្នុងសៀវភៅកិច្ចការផ្ទះ..." value="${escapeHtml(uploadForm.note)}" oninput="uploadForm.note=this.value">
+                                </div>
+                            </div>
+
+                            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
+                                <button type="button" class="btn btn-slate" onclick="activeView='list'; renderPage();">បោះបង់</button>
+                                <button type="button" class="btn btn-emerald" ${isSaving ? 'disabled' : ''} onclick="submitUploadHomework()">
+                                    ${isSaving ? '⏳ កំពុងរក្សាទុក...' : '💾 រក្សាទុកក្នុង Database'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (activeView === 'direct') {
+                bodyHtml = `
+                    <div class="container-max">
+                        <div class="panel-box">
+                            <div class="section-title">
+                                <span>✍️ បញ្ចូលកិច្ចការផ្ទះផ្ទាល់ (${escapeHtml(className)})</span>
+                                <button type="button" class="btn btn-slate btn-sm" onclick="activeView='list'; renderPage();">← ត្រឡប់ទៅបញ្ជី</button>
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label>មុខវិជ្ជា</label>
+                                    <select onchange="directForm.subject=this.value">
+                                        ${SUBJECT_OPTIONS.map(s => `<option value="${s}" ${directForm.subject === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ចំណងជើងមេរៀន / កិច្ចការផ្ទះ *</label>
+                                    <input type="text" placeholder="ឧ. លំហាត់ប្រមាណវិធីបូក និងដក" value="${escapeHtml(directForm.title)}" oninput="directForm.title=this.value">
+                                </div>
+                                <div class="field-group">
+                                    <label>ថ្ងៃកំណត់ប្រគល់កិច្ចការ</label>
+                                    <input type="date" value="${escapeHtml(directForm.due_date)}" onchange="directForm.due_date=this.value">
+                                </div>
+                            </div>
+
+                            <div class="field-group" style="margin-bottom:14px;">
+                                <label>សេចក្តីណែនាំទូទៅសម្រាប់សិស្ស</label>
+                                <input type="text" value="${escapeHtml(directForm.instruction)}" oninput="directForm.instruction=this.value">
+                            </div>
+
+                            <div style="font-weight:bold; font-size:13px; color:#334155; margin-bottom:8px;">បញ្ជីសំណួរ / លំហាត់៖</div>
+
+                            ${directForm.questions.map((q, idx) => `
+                                <div class="q-builder-item">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <strong style="font-size:12.5px; color:#0369a1;">សំណួរ / លំហាត់ទី ${idx + 1}</strong>
+                                        ${directForm.questions.length > 1 ? `
+                                            <button type="button" class="btn btn-rose btn-sm" onclick="removeDirectQuestion(${idx})">លុបសំណួរ</button>
+                                        ` : ''}
+                                    </div>
+                                    <textarea placeholder="សរសេរសំណួរ ឬលំហាត់នៅទីនេះ..." oninput="directForm.questions[${idx}].q_text=this.value">${escapeHtml(q.q_text)}</textarea>
+                                    <div style="display:flex; gap:12px; margin-top:6px; flex-wrap:wrap;">
+                                        <div style="width:170px;">
+                                            <label style="font-size:11.5px; font-weight:bold;">ចំនួនបន្ទាត់សម្រាប់សិស្សឆ្លើយ</label>
+                                            <input type="number" min="1" max="15" value="${q.lines_count}" onchange="directForm.questions[${idx}].lines_count=Number(this.value)">
+                                        </div>
+                                        <div style="width:130px;">
+                                            <label style="font-size:11.5px; font-weight:bold;">ពិន្ទុ</label>
+                                            <input type="number" min="0" max="100" value="${q.points}" onchange="directForm.questions[${idx}].points=Number(this.value)">
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+
+                            <button type="button" class="btn btn-amber" style="margin-bottom:14px;" onclick="addDirectQuestion()">+ បន្ថែមសំណួរ / លំហាត់ថ្មី</button>
+
+                            <div style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #e2e8f0; padding-top:12px;">
+                                <button type="button" class="btn btn-slate" onclick="activeView='list'; renderPage();">បោះបង់</button>
+                                <button type="button" class="btn btn-emerald" ${isSaving ? 'disabled' : ''} onclick="submitDirectHomework()">
+                                    ${isSaving ? '⏳ កំពុងរក្សាទុក...' : '💾 រក្សាទុកក្នុង Database'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (activeView === 'preview' && previewItem) {
+                const isImg = previewItem.mode === 'upload' && isImageFile(previewItem);
+                const isPdf = previewItem.mode === 'upload' && isPdfFile(previewItem);
+                const questionsArr = Array.isArray(previewItem.questions) ? previewItem.questions : [];
+
+                bodyHtml = `
+                    <div class="container-max no-print" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <button type="button" class="btn btn-slate" onclick="activeView='list'; renderPage();">← ត្រឡប់ទៅកម្រងកិច្ចការផ្ទះ</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            ${isPdf && currentBlobUrl ? `
+                                <a href="${currentBlobUrl}" target="_blank" class="btn btn-sky">↗️ បើក PDF ពេញអេក្រង់</a>
+                            ` : ''}
+                            ${previewItem.file_data_url ? `
+                                <a href="${previewItem.file_data_url}" download="${escapeHtml(previewItem.file_name || 'homework.pdf')}" class="btn btn-amber">⬇️ ទាញយកឯកសារ</a>
+                            ` : ''}
+                            <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4)</button>
+                        </div>
+                    </div>
+
+                    <div class="a4-worksheet">
+                        <div class="ws-header-top">
+                            <div class="ws-school-left">
+                                ${logoHtml}
+                                <div>${escapeHtml(officeDept)}</div>
+                                <div style="font-weight:bold;">${escapeHtml(schoolName)}</div>
+                            </div>
+                            <div class="ws-motto-right">
+                                <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                                <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                                <div style="font-family:'Battambang',serif; font-size:12px;">═══════❖═══════</div>
+                            </div>
+                        </div>
+
+                        <div class="ws-title-box">
+                            <div class="ws-main-heading">កិច្ចការផ្ទះ (${escapeHtml(previewItem.subject)})</div>
+                            <div style="font-weight:bold; font-size:13px; margin-top:2px;">
+                                ${escapeHtml(className)} • ប្រធានបទ៖ ${escapeHtml(previewItem.title)}
+                            </div>
+                            ${previewItem.due_date ? `<div style="font-size:12px;">ថ្ងៃកំណត់ប្រគល់៖ <strong>${escapeHtml(previewItem.due_date)}</strong></div>` : ''}
+                        </div>
+
+                        <div class="ws-student-fill-row">
+                            <div>គោត្តនាម និងនាមសិស្ស៖ ..............................</div>
+                            <div>អត្តលេខ៖ ....................</div>
+                            <div>ពិន្ទុ៖ ........ / ........</div>
+                        </div>
+
+                        ${previewItem.mode === 'direct' ? `
+                            <div style="font-style:italic; margin-bottom:10px;">${escapeHtml(previewItem.instruction || '')}</div>
+                            ${questionsArr.map((q, i) => `
+                                <div class="ws-question-item">
+                                    <div class="ws-q-text">
+                                        ${i + 1}. ${escapeHtml(q.q_text)}
+                                        ${q.points ? `<span style="font-weight:normal; font-size:11.5px;"> (${q.points} ពិន្ទុ)</span>` : ''}
+                                    </div>
+                                    ${Array.from({ length: q.lines_count || 3 }).map(() => `<div class="ws-answer-lines"></div>`).join('')}
+                                </div>
+                            `).join('')}
+                        ` : `
+                            ${previewItem.note ? `<div style="margin-bottom:8px;"><strong>សេចក្តីណែនាំ៖</strong> ${escapeHtml(previewItem.note)}</div>` : ''}
+                            ${isImg ? `
+                                <div class="ws-uploaded-preview">
+                                    <img src="${previewItem.file_data_url}" alt="Homework Worksheet">
+                                </div>
+                            ` : ''}
+                            ${isPdf ? `
+                                <div id="pdf-canvas-container" class="pdf-pages-stack">
+                                    <div style="padding:24px; text-align:center; color:#0284c7; font-weight:bold;">
+                                        ⏳ កំពុងបង្ហាញទំព័រឯកសារ PDF...
+                                    </div>
+                                </div>
+                            ` : ''}
+                            ${!isImg && !isPdf ? `
+                                <div style="padding:20px; border:1px dashed #64748b; border-radius:8px; text-align:center;">
+                                    <div>📎 ឯកសារភ្ជាប់៖ <strong>${escapeHtml(previewItem.file_name || previewItem.external_link)}</strong></div>
+                                    ${previewItem.file_data_url ? `<div style="margin-top:8px;"><a href="${previewItem.file_data_url}" download="${escapeHtml(previewItem.file_name)}" class="btn btn-sky">⬇️ ទាញយកឯកសារ</a></div>` : ''}
+                                    ${previewItem.external_link ? `<div style="margin-top:8px;"><a href="${escapeHtml(previewItem.external_link)}" target="_blank" class="btn btn-sky">🔗 បើកតំណភ្ជាប់ឯកសារ</a></div>` : ''}
+                                </div>
+                            ` : ''}
+                        `}
+                    </div>
+                `;
+            }
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📚 កម្រងកិច្ចការផ្ទះ</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
+                        <span class="status-pill">${escapeHtml(statusMsg)}</span>
+                        <div class="tab-bar">
+                            <button type="button" class="tab-btn ${activeView === 'list' ? 'active' : ''}" onclick="activeView='list'; renderPage();">📋 បញ្ជីកិច្ចការ (${homeworkItems.length})</button>
+                            <button type="button" class="tab-btn ${activeView === 'upload' ? 'active' : ''}" onclick="activeView='upload'; renderPage();">📂 Upload ឯកសារ</button>
+                            <button type="button" class="tab-btn ${activeView === 'direct' ? 'active' : ''}" onclick="activeView='direct'; renderPage();">✍️ បញ្ចូលផ្ទាល់</button>
+                        </div>
+                    </div>
+                    <div class="toolbar">
+                        ${activeView === 'preview' ? `<button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព</button>` : ''}
+                    </div>
+                </div>
+                ${bodyHtml}
+            `;
+
+            // បើជា PDF សូមគូរទំព័រ PDF ទាំងអស់ចូលក្នុង Canvas ភ្លាមៗ
+            if (activeView === 'preview' && previewItem && isPdfFile(previewItem) && previewItem.file_data_url) {
+                renderPdfPagesIntoContainer(previewItem.file_data_url);
+            }
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function initPage() {
+            const app = document.getElementById('homework-app');
+            try {
+                const meRes = await safeFetchJson('/api/me?_t=' + Date.now());
+                if (meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = meData?.school || null;
+
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                p.set('_t', String(Date.now()));
+
+                const priRes = await safeFetchJson('/api/pri-class-stats?' + p.toString());
+                const priData = priRes.data || {};
+                if (priData?.school) currentSchool = priData.school;
+
+                classesList = Array.isArray(priData?.classes) ? priData.classes : [];
+                selectedClassId = priData?.selectedClassId || (classesList[0]?.id ?? null);
+
+                await fetchHomeworksFromDb();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

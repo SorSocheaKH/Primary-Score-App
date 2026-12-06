@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>សំណើសុំច្បាប់ និងការអនុញ្ញាតច្បាប់ឈប់សម្រាក</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .save-badge {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .save-badge.saving { background: #fef3c7; color: #b45309; }
+        .save-badge.error { background: #fee2e2; color: #b91c1c; }
+
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-slate { background: #475569; } .btn-slate:hover { background: #334155; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 auto 18px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="date"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Portrait ─── */
+        .a4-page {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 12mm 15mm 14mm 15mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            font-size: 12.5px;
+            line-height: 1.85;
+        }
+
+        .motto-center {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            line-height: 1.65;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .doc-main-title {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            font-weight: normal;
+            line-height: 1.75;
+            margin: 6px 0 8px 0;
+        }
+
+        .yoang-block {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 6px;
+            text-align: justify;
+        }
+        .yoang-label {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .gorup-joun {
+            text-align: center;
+            margin: 6px 0 8px 0;
+            font-size: 13px;
+        }
+        .gorup-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13px;
+        }
+
+        .section-heading {
+            font-weight: bold;
+            margin-top: 6px;
+            margin-bottom: 4px;
+        }
+
+        .inline-inp {
+            border: none;
+            border-bottom: 1px dotted #94a3b8;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            color: #000;
+            outline: none;
+            padding: 0 4px;
+        }
+        .inline-inp:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+        .inline-inp.bold { font-weight: bold; }
+        .inline-inp.center { text-align: center; }
+
+        /* ជួរព័ត៌មានទី ១ */
+        .info-row-4 {
+            display: grid;
+            grid-template-columns: 36% 14% 24% 26%;
+            gap: 4px;
+            padding-left: 16px;
+            margin-bottom: 4px;
+        }
+        .info-row-2 {
+            display: grid;
+            grid-template-columns: 50% 50%;
+            gap: 4px;
+            padding-left: 16px;
+            margin-bottom: 6px;
+        }
+        .field-inline {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .field-inline span.lbl { white-space: nowrap; }
+        .field-inline input { width: 100%; min-width: 30px; }
+
+        /* ប្រអប់ធីកប្រភេទច្បាប់ទី ២ */
+        .leave-types-grid {
+            display: grid;
+            grid-template-columns: 34% 33% 33%;
+            row-gap: 8px;
+            padding-left: 34px;
+            margin: 6px 0 8px 0;
+        }
+        .leave-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .chk-box {
+            width: 15px;
+            height: 15px;
+            border: 1.3px solid #000;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        /* ផ្នែកទី ៣ កាលបរិច្ឆេទ */
+        .date-rows {
+            padding-left: 34px;
+            margin: 4px 0 8px 0;
+        }
+        .date-line {
+            display: grid;
+            grid-template-columns: 230px 18px 1fr;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .dotted-val {
+            border-bottom: 1px dashed #000;
+            display: inline-block;
+            padding: 0 10px;
+            min-width: 240px;
+        }
+
+        /* ផ្នែកទី ៤ មូលហេតុ */
+        .reason-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .reason-textarea {
+            flex: 1;
+            border: none;
+            border-bottom: 1px dashed #64748b;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            line-height: 1.8;
+            color: #000;
+            outline: none;
+            resize: none;
+            min-height: 48px;
+        }
+        .reason-textarea:focus {
+            background: #f0f9ff;
+        }
+
+        .closing-paragraphs {
+            padding-left: 34px;
+            margin-top: 6px;
+        }
+
+        /* ហត្ថលេខាខាងក្រោម */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 50% 50%;
+            margin-top: 16px;
+            font-size: 12px;
+            line-height: 1.75;
+        }
+        .sig-left {
+            text-align: center;
+            padding-top: 18px;
+        }
+        .sig-right {
+            text-align: center;
+        }
+        .sig-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        .sig-name-space {
+            margin-top: 44px;
+            font-weight: bold;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 12mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .inline-inp, .reason-textarea {
+                border-bottom: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="leave-request-app">កំពុងរៀបចំទម្រង់ពាក្យសុំច្បាប់...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let savedRecords = [];
+        let activeRecordId = null;
+
+        let formState = {
+            full_name: '',
+            gender: '',
+            staff_code: '',
+            position_title: 'គ្រូបង្រៀន',
+            unit_name: '',
+            phone: '',
+            recipient_title: '',
+            leave_type: 'personal',
+            days_count: '០១',
+            start_date: '',
+            return_date: '',
+            start_date_kh: 'ថ្ងៃទី ០០ ខែ មករា ឆ្នាំ ២០២៦',
+            return_date_kh: 'ថ្ងៃទី ០០ ខែ មករា ឆ្នាំ ២០២៦',
+            reason: '',
+            principal_name: '',
+            management_role: 'នាយក',
+            lunar_date: 'ថ្ងៃ............ខែ............ឆ្នាំ............ព.ស.២៥៦...',
+            solar_date: 'ធ្វើនៅ.....................ថ្ងៃទី........ខែ.............ឆ្នាំ ២០២...'
+        };
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+        const KHMER_MONTHS = [
+            'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+            'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function toKhmerTwoDigits(num) {
+            const n = Math.max(0, Number(num) || 0);
+            return toKhmerNum(String(n).padStart(2, '0'));
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatGenderKhmer(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            if (g === 'f' || g === 'female' || g.includes('ស្រី')) return 'ស្រី';
+            if (g === 'm' || g === 'male' || g.includes('ប្រុស')) return 'ប្រុស';
+            return raw || '';
+        }
+
+        function formatIsoDateToKhmerOfficial(isoStr) {
+            if (!isoStr) return 'ថ្ងៃទី ០០ ខែ មករា ឆ្នាំ ២០២៦';
+            const m = String(isoStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!m) return isoStr;
+            const yearKh = toKhmerNum(m[1]);
+            const monthIdx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+            const dayKh = toKhmerNum(m[3]);
+            return `ថ្ងៃទី ${dayKh} ខែ ${KHMER_MONTHS[monthIdx]} ឆ្នាំ ${yearKh}`;
+        }
+
+        function setSaveStatus(state, text) {
+            const el = document.getElementById('db-save-badge');
+            if (!el) return;
+            el.className = `save-badge ${state}`;
+            el.textContent = text;
+        }
+
+        function onFieldChange(field, val) {
+            formState[field] = val;
+        }
+
+        function selectLeaveType(typeKey) {
+            formState.leave_type = typeKey;
+            renderPage();
+        }
+
+        function onDatesPicked() {
+            const sEl = document.getElementById('pick_start_date');
+            const rEl = document.getElementById('pick_return_date');
+            if (sEl) formState.start_date = sEl.value;
+            if (rEl) formState.return_date = rEl.value;
+
+            if (formState.start_date) {
+                formState.start_date_kh = formatIsoDateToKhmerOfficial(formState.start_date);
+            }
+            if (formState.return_date) {
+                formState.return_date_kh = formatIsoDateToKhmerOfficial(formState.return_date);
+            }
+
+            if (formState.start_date && formState.return_date) {
+                const d1 = new Date(formState.start_date + 'T00:00:00');
+                const d2 = new Date(formState.return_date + 'T00:00:00');
+                const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+                if (diffDays >= 1) {
+                    formState.days_count = toKhmerTwoDigits(diffDays);
+                }
+            }
+            renderPage();
+        }
+
+        function createNewForm() {
+            activeRecordId = null;
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const tomorrowIso = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+            const roleLabel = currentSchool?.management_role || 'នាយក';
+            const schoolName = currentSchool?.school_name || '';
+
+            formState = {
+                full_name: currentUser?.full_name || '',
+                gender: formatGenderKhmer(currentUser?.gender),
+                staff_code: currentUser?.staff_code || currentUser?.teacher_code || '',
+                position_title: currentUser?.role === 'admin' ? 'នាយកសាលា' : 'គ្រូបង្រៀន',
+                unit_name: schoolName,
+                phone: currentUser?.phone || '',
+                recipient_title: schoolName ? `${roleLabel}${schoolName}` : roleLabel,
+                leave_type: 'personal',
+                days_count: '០១',
+                start_date: todayIso,
+                return_date: tomorrowIso,
+                start_date_kh: formatIsoDateToKhmerOfficial(todayIso),
+                return_date_kh: formatIsoDateToKhmerOfficial(tomorrowIso),
+                reason: '',
+                principal_name: currentSchool?.principal_name || '',
+                management_role: roleLabel,
+                lunar_date: 'ថ្ងៃ............ខែ............ឆ្នាំ............ព.ស.២៥៦...',
+                solar_date: 'ធ្វើនៅ.....................ថ្ងៃទី........ខែ.............ឆ្នាំ ២០២...'
+            };
+            renderPage();
+        }
+
+        function loadSavedRecord(recId) {
+            if (!recId) {
+                createNewForm();
+                return;
+            }
+            const found = savedRecords.find(r => Number(r.id) === Number(recId));
+            if (!found) return;
+            activeRecordId = found.id;
+            formState.full_name = found.full_name || '';
+            formState.gender = found.gender || '';
+            formState.staff_code = found.staff_code || '';
+            formState.position_title = found.position_title || '';
+            formState.unit_name = found.unit_name || '';
+            formState.phone = found.phone || '';
+            formState.recipient_title = found.recipient_title || '';
+            formState.leave_type = found.leave_type || 'personal';
+            formState.days_count = found.days_count || '០១';
+            formState.start_date = found.start_date ? String(found.start_date).slice(0, 10) : '';
+            formState.return_date = found.return_date ? String(found.return_date).slice(0, 10) : '';
+            formState.start_date_kh = formatIsoDateToKhmerOfficial(formState.start_date);
+            formState.return_date_kh = formatIsoDateToKhmerOfficial(formState.return_date);
+            formState.reason = found.reason || '';
+            renderPage();
+        }
+
+        async function saveLeaveRequestToDb() {
+            const effectiveSchoolId = currentSchool?.id || Number(localStorage.getItem('admin_selected_school_id')) || null;
+            if (!effectiveSchoolId) {
+                alert('មិនទាន់ស្គាល់លេខសម្គាល់សាលា (school_id) ទេ!');
+                return;
+            }
+            setSaveStatus('saving', '⏳ កំពុងរក្សាទុកចូល Database...');
+            try {
+                const res = await fetch('/api/leave-requests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        id: activeRecordId,
+                        school_id: effectiveSchoolId,
+                        user_id: currentUser?.id || null,
+                        full_name: formState.full_name,
+                        gender: formState.gender,
+                        staff_code: formState.staff_code,
+                        position_title: formState.position_title,
+                        unit_name: formState.unit_name,
+                        phone: formState.phone,
+                        recipient_title: formState.recipient_title,
+                        leave_type: formState.leave_type,
+                        days_count: formState.days_count,
+                        start_date: formState.start_date || null,
+                        return_date: formState.return_date || null,
+                        reason: formState.reason
+                    })
+                });
+                if (!res.ok) throw new Error('Save failed');
+                const data = await res.json();
+                if (data?.record?.id) {
+                    activeRecordId = data.record.id;
+                    const idx = savedRecords.findIndex(r => Number(r.id) === Number(activeRecordId));
+                    if (idx >= 0) savedRecords[idx] = data.record;
+                    else savedRecords.unshift(data.record);
+                }
+                setSaveStatus('saved', '✓ បានរក្សាទុកក្នុង Database');
+                renderPage();
+            } catch (err) {
+                console.error(err);
+                setSaveStatus('error', '⚠️ រក្សាទុកមិនបានសម្រេច');
+            }
+        }
+
+        function renderCheckOption(key, label) {
+            const checked = formState.leave_type === key;
+            return `
+                <div class="leave-option" onclick="selectLeaveType('${key}')">
+                    <span class="chk-box">${checked ? '✓' : ''}</span>
+                    <span>${label}</span>
+                </div>
+            `;
+        }
+
+        function renderPage() {
+            const app = document.getElementById('leave-request-app');
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📝 ពាក្យសុំច្បាប់ឈប់សម្រាក</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || formState.unit_name || '-')}</span>
+                        <span id="db-save-badge" class="save-badge">✓ រួចរាល់</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-slate" onclick="createNewForm()">+ បង្កើតពាក្យថ្មី</button>
+                        <button type="button" class="btn btn-sky" onclick="saveLeaveRequestToDb()">💾 រក្សាទុកចូល Database</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="filter-grid">
+                        <div class="field-group">
+                            <label>ថ្ងៃខែឆ្នាំចាប់ផ្តើមឈប់</label>
+                            <input type="date" id="pick_start_date" value="${escapeHtml(formState.start_date)}" onchange="onDatesPicked()">
+                        </div>
+                        <div class="field-group">
+                            <label>ថ្ងៃខែឆ្នាំចូលបម្រើការងារវិញ</label>
+                            <input type="date" id="pick_return_date" value="${escapeHtml(formState.return_date)}" onchange="onDatesPicked()">
+                        </div>
+                        <div class="field-group">
+                            <label>ប្រវត្តិពាក្យសុំច្បាប់ដែលបានរក្សាទុក</label>
+                            <select onchange="loadSavedRecord(this.value)">
+                                <option value="">-- ពាក្យសុំច្បាប់ថ្មី --</option>
+                                ${savedRecords.map(r => `
+                                    <option value="${r.id}" ${Number(r.id) === Number(activeRecordId) ? 'selected' : ''}>
+                                        ${escapeHtml(r.full_name)} (${escapeHtml(r.start_date ? String(r.start_date).slice(0, 10) : '')} - ${escapeHtml(r.days_count)} ថ្ងៃ)
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- សន្លឹក A4 Portrait -->
+                <div class="a4-page">
+                    <div class="motto-center">
+                        <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                        <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                        <div class="motto-tacteng">═══════❖═══════</div>
+                    </div>
+
+                    <div class="doc-main-title">
+                        សំណើសុំច្បាប់និងការអនុញ្ញាតច្បាប់ឈប់សម្រាកគ្រប់ប្រភេទ<br>
+                        របស់មន្ត្រីរាជការស៊ីវិល
+                    </div>
+
+                    <div class="yoang-block">
+                        <span class="yoang-label">យោង:</span>
+                        <span>អនុក្រឹត្យលេខ ២១៧ អនក្រ.បកចុះថ្ងៃទី ០២ ខែ ឧសភា ឆ្នាំ ២០១៣ ស្តីពីរបបការសុំច្បាប់ ឈប់សម្រាកគ្រប់ប្រភេទរបស់មន្ត្រីរាជការស៊ីវិលនៃព្រះរាជាណាចក្រកម្ពុជា ។</span>
+                    </div>
+
+                    <div class="gorup-joun">
+                        <span class="gorup-moul">សូមគោរពជូននៃ</span>
+                        <input type="text" class="inline-inp bold" style="width:260px; text-align:center;" value="${escapeHtml(formState.recipient_title)}" oninput="onFieldChange('recipient_title', this.value)">
+                    </div>
+
+                    <!-- ផ្នែកទី ១ -->
+                    <div class="section-heading">១- គោត្តនាម-នាម និងព័ត៌មានអ្នកស្នើសុំ:</div>
+                    <div class="info-row-4">
+                        <div class="field-inline">
+                            <span class="lbl">គោត្តនាម-នាម:</span>
+                            <input type="text" class="inline-inp bold" value="${escapeHtml(formState.full_name)}" oninput="onFieldChange('full_name', this.value)">
+                        </div>
+                        <div class="field-inline">
+                            <span class="lbl">ភេទ:</span>
+                            <input type="text" class="inline-inp center" value="${escapeHtml(formState.gender)}" oninput="onFieldChange('gender', this.value)">
+                        </div>
+                        <div class="field-inline">
+                            <span class="lbl">អត្តលេខ:</span>
+                            <input type="text" class="inline-inp center" value="${escapeHtml(formState.staff_code)}" oninput="onFieldChange('staff_code', this.value)">
+                        </div>
+                        <div class="field-inline">
+                            <span class="lbl">មុខតំណែង:</span>
+                            <input type="text" class="inline-inp" value="${escapeHtml(formState.position_title)}" oninput="onFieldChange('position_title', this.value)">
+                        </div>
+                    </div>
+                    <div class="info-row-2">
+                        <div class="field-inline">
+                            <span class="lbl">អង្គភាព:</span>
+                            <input type="text" class="inline-inp bold" value="${escapeHtml(formState.unit_name)}" oninput="onFieldChange('unit_name', this.value)">
+                        </div>
+                        <div class="field-inline">
+                            <span class="lbl">លេខទូរស័ព្ទ:</span>
+                            <input type="text" class="inline-inp" value="${escapeHtml(formState.phone)}" oninput="onFieldChange('phone', this.value)">
+                        </div>
+                    </div>
+
+                    <!-- ផ្នែកទី ២ -->
+                    <div class="section-heading">២- ប្រភេទនៃច្បាប់ឈប់សម្រាកដែលត្រូវស្នើសុំ:</div>
+                    <div class="leave-types-grid">
+                        ${renderCheckOption('annual', 'ឈប់ប្រចាំឆ្នាំ')}
+                        ${renderCheckOption('short', 'ឈប់រយៈពេលខ្លី')}
+                        ${renderCheckOption('maternity', 'ឈប់សម្រាកលំហែមាតុភាព')}
+                        ${renderCheckOption('sick', 'ឈប់សម្រាកព្យាបាលជំងឺ')}
+                        ${renderCheckOption('personal', 'ឈប់សម្រាកដោយកិច្ចការផ្ទាល់ខ្លួន')}
+                    </div>
+
+                    <!-- ផ្នែកទី ៣ -->
+                    <div class="section-heading">៣- ចំនួនថ្ងៃស្នើសុំឈប់សម្រាក កាលបរិច្ឆេទនៃការចាប់ផ្តើមឈប់ និងកាលបរិច្ឆេទនៃការចូលបម្រើការងារវិញ:</div>
+                    <div class="date-rows">
+                        <div class="date-line">
+                            <span>- ចំនួនថ្ងៃឈប់សម្រាក:</span>
+                            <span>:</span>
+                            <div>
+                                <input type="text" class="inline-inp bold center" style="width:65px; border-bottom:1px dashed #000;" value="${escapeHtml(formState.days_count)}" oninput="onFieldChange('days_count', this.value)">
+                                <span>ថ្ងៃ</span>
+                            </div>
+                        </div>
+                        <div class="date-line">
+                            <span>- ថ្ងៃខែឆ្នាំចាប់ផ្តើមឈប់</span>
+                            <span>:</span>
+                            <div>
+                                <input type="text" class="inline-inp dotted-val" value="${escapeHtml(formState.start_date_kh)}" oninput="onFieldChange('start_date_kh', this.value)">
+                            </div>
+                        </div>
+                        <div class="date-line">
+                            <span>- ថ្ងៃខែឆ្នាំចូលបម្រើការងារវិញ</span>
+                            <span>:</span>
+                            <div>
+                                <input type="text" class="inline-inp dotted-val" value="${escapeHtml(formState.return_date_kh)}" oninput="onFieldChange('return_date_kh', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ផ្នែកទី ៤ -->
+                    <div class="reason-row">
+                        <span class="section-heading" style="margin:0; white-space:nowrap;">៤- មូលហេតុនៃការឈប់សម្រាក :</span>
+                        <textarea class="reason-textarea" placeholder="សរសេរមូលហេតុនៃការសុំច្បាប់នៅទីនេះ..." oninput="onFieldChange('reason', this.value)">${escapeHtml(formState.reason)}</textarea>
+                    </div>
+
+                    <div class="closing-paragraphs">
+                        <div style="text-indent:28px;">
+                            អាស្រ័យដូចបានជម្រាបជូនតាមមូលហេតុខាងលើនេះ សូមលោក/លោកស្រី មេត្តាអនុញ្ញាតឱ្យខ្ញុំបាទ/នាងខ្ញុំដោយក្តីអនុគ្រោះ ។
+                        </div>
+                        <div style="text-indent:28px; margin-top:4px;">
+                            សូមលោក/លោកស្រី ទទួលនូវការគោរពពីខ្ញុំបាទ/នាងខ្ញុំផងចុះ ។
+                        </div>
+                    </div>
+
+                    <!-- ផ្នែកហត្ថលេខា -->
+                    <div class="signatures-grid">
+                        <div class="sig-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sig-moul" style="margin-top:2px;">${escapeHtml(formState.management_role)}</div>
+                            <div class="sig-name-space">${escapeHtml(formState.principal_name)}</div>
+                        </div>
+                        <div class="sig-right">
+                            <div><input type="text" class="inline-inp center" style="width:100%;" value="${escapeHtml(formState.lunar_date)}" oninput="onFieldChange('lunar_date', this.value)"></div>
+                            <div><input type="text" class="inline-inp center" style="width:100%;" value="${escapeHtml(formState.solar_date)}" oninput="onFieldChange('solar_date', this.value)"></div>
+                            <div class="sig-moul" style="margin-top:2px;">ហត្ថលេខាអ្នកស្នើសុំ</div>
+                            <div class="sig-name-space">${escapeHtml(formState.full_name)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function initLeaveRequestPage() {
+            const app = document.getElementById('leave-request-app');
+            try {
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                p.set('_t', String(Date.now()));
+
+                const [priRes, meRes] = await Promise.all([
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    safeFetchJson('/api/me?_t=' + Date.now())
+                ]);
+
+                if (priRes.status === 401 && meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const priData = priRes.data || {};
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = priData?.school || meData?.school || null;
+
+                createNewForm();
+
+                const sId = currentSchool?.id || activeSchoolId;
+                if (sId) {
+                    const histRes = await safeFetchJson(`/api/leave-requests?school_id=${sId}&_t=${Date.now()}`);
+                    savedRecords = Array.isArray(histRes.data?.records) ? histRes.data.records : [];
+                    renderPage();
+                }
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initLeaveRequestPage();
+    </script>
+</body>
+</html>

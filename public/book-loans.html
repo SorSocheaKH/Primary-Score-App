@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>បញ្ជីឈ្មោះសិស្សខ្ចីសៀវភៅសិក្សាគោល</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .save-badge {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .save-badge.saving { background: #fef3c7; color: #b45309; }
+        .save-badge.saved { background: #dcfce7; color: #15803d; }
+        .save-badge.error { background: #fee2e2; color: #b91c1c; }
+
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 auto 18px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Portrait ─── */
+        .a4-page {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 10mm 14mm 10mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            overflow-x: hidden;
+        }
+
+
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 4px;
+        }
+        .school-logo-top {
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 3px auto;
+        }
+        .school-info-left {
+            font-size: 12px;
+            line-height: 1.65;
+            text-align: center;
+        }
+        .motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13px;
+            line-height: 1.6;
+            padding-top: 4px;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .doc-center-title {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            font-weight: normal;
+            line-height: 1.75;
+            margin: 0 0 10px 0;
+        }
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: #000;
+            outline: none;
+            padding: 0 4px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        /* ─── តារាងខ្ចីសៀវភៅសិក្សាគោល (៩ ជួរឈរ) ─── */
+        .books-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+        }
+        .books-table th,
+        .books-table td {
+            border: 1px solid #000;
+            padding: 3px 4px;
+            font-size: 11.5px;
+            vertical-align: middle;
+            height: 27px;
+            word-wrap: break-word;
+        }
+        .books-table th {
+            background: #f5b78c !important; /* ពណ៌ទឹកក្រូចខ្ចីដូចទម្រង់ Excel */
+            font-weight: bold;
+            text-align: center;
+            font-size: 11.5px;
+        }
+        .books-table tr.total-row td {
+            background: #f8fafc !important;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .cell-inp {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11.5px;
+            color: #000;
+            outline: none;
+            padding: 0 2px;
+        }
+        .cell-inp.center { text-align: center; }
+        .cell-inp.bold { font-weight: bold; }
+
+        /* ─── ផ្នែកហត្ថលេខា ─── */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 46% 54%;
+            margin-top: 16px;
+            font-size: 12px;
+            line-height: 1.75;
+        }
+        .sig-left {
+            text-align: center;
+            padding-top: 14px;
+        }
+        .sig-right {
+            text-align: center;
+        }
+        .sig-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        .sig-name-space {
+            margin-top: 44px;
+            font-weight: bold;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm 8mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 1px !important; /* ការពារកុំឱ្យដាច់បន្ទាត់ស៊ុមខាងស្តាំ */
+                margin: 0 !important;
+            }
+            .books-table {
+                width: 99.8% !important;
+            }
+            .books-table tr, .signatures-grid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="book-loans-app">កំពុងទាញទិន្នន័យបញ្ជីឈ្មោះសិស្សខ្ចីសៀវភៅសិក្សាគោល...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let loanRecords = {};
+        let metaState = {};
+        let dirtyStudentIds = new Set();
+        let autoSaveTimer = null;
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function fromKhmerNum(val) {
+            return String(val ?? '').replace(/[០-៩]/g, d => String(KHMER_DIGITS.indexOf(d)));
+        }
+
+        function parseBookQty(val) {
+            const clean = fromKhmerNum(String(val ?? '')).trim();
+            if (!clean) return 0;
+            const n = Number(clean);
+            return Number.isNaN(n) ? 0 : n;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatGenderShort(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            if (g === 'f' || g === 'female' || g.includes('ស្រី')) return 'ស្រី';
+            if (g === 'm' || g === 'male' || g.includes('ប្រុស')) return 'ប្រុស';
+            return raw || '';
+        }
+
+        function setSaveStatus(state, text) {
+            const el = document.getElementById('db-save-badge');
+            if (!el) return;
+            el.className = `save-badge ${state}`;
+            el.textContent = text;
+        }
+
+        function getMetaStorageKey() {
+            const sId = currentSchool?.id || 'default';
+            const cId = selectedClassId || 'default';
+            return `book_loans_meta_v1_${sId}_${cId}`;
+        }
+
+        function initMetaState(clsObj) {
+            const defaultMeta = {
+                office_department: currentSchool?.office_department || 'មន្ទីរអប់រំយុវជននិងកីឡា',
+                school_name: currentSchool?.school_name || '',
+                class_name: clsObj?.class_name || '',
+                academic_year: clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧',
+                management_role: currentSchool?.management_role || 'នាយក',
+                principal_name: currentSchool?.principal_name || '',
+                teacher_name: clsObj?.homeroom_teacher_name || currentUser?.full_name || '',
+                lunar_date: 'ថ្ងៃ............ខែ............ឆ្នាំ............ព.ស.២៥៦...',
+                solar_date: 'ធ្វើនៅ.....................ថ្ងៃទី........ខែ.............ឆ្នាំ ២០២...'
+            };
+
+            try {
+                const raw = localStorage.getItem(getMetaStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    metaState = {
+                        ...defaultMeta,
+                        ...parsed,
+                        school_name: parsed.school_name || defaultMeta.school_name,
+                        class_name: parsed.class_name || defaultMeta.class_name,
+                        academic_year: parsed.academic_year || defaultMeta.academic_year,
+                        teacher_name: parsed.teacher_name || defaultMeta.teacher_name
+                    };
+                    return;
+                }
+            } catch (_) {}
+            metaState = defaultMeta;
+        }
+
+        function saveMetaLocal() {
+            try {
+                localStorage.setItem(getMetaStorageKey(), JSON.stringify(metaState));
+            } catch (_) {}
+        }
+
+        function onMetaInput(field, val) {
+            metaState[field] = val;
+            saveMetaLocal();
+        }
+
+        function scheduleAutoSave(stuId) {
+            dirtyStudentIds.add(Number(stuId));
+            setSaveStatus('saving', '⏳ កំពុងរក្សាទុកចូល Database...');
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                saveBookLoansToDb(false);
+            }, 800);
+        }
+
+        async function saveBookLoansToDb(saveAll = false) {
+            if (!selectedClassId) return;
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const effectiveSchoolId = currentSchool?.id || clsObj?.school_id || Number(localStorage.getItem('admin_selected_school_id')) || null;
+            if (!effectiveSchoolId) return;
+
+            const targetIds = saveAll
+                ? studentsList.map(s => Number(s.id))
+                : Array.from(dirtyStudentIds);
+
+            if (targetIds.length === 0) {
+                setSaveStatus('saved', '✓ បានរក្សាទុកក្នុង Database រួចរាល់');
+                return;
+            }
+
+            const items = targetIds.map(sid => {
+                const rec = loanRecords[String(sid)] || {
+                    khmer_qty: '', math_qty: '', science_social_qty: '', total_qty: '', thumbprint_note: '', note: ''
+                };
+                return {
+                    student_id: sid,
+                    khmer_qty: rec.khmer_qty || '',
+                    math_qty: rec.math_qty || '',
+                    science_social_qty: rec.science_social_qty || '',
+                    total_qty: rec.total_qty || '',
+                    thumbprint_note: rec.thumbprint_note || '',
+                    note: rec.note || ''
+                };
+            });
+
+            setSaveStatus('saving', '⏳ កំពុងរក្សាទុកចូល Database...');
+            try {
+                const res = await fetch('/api/book-loans', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        school_id: effectiveSchoolId,
+                        class_id: Number(selectedClassId),
+                        academic_year: metaState.academic_year || clsObj?.academic_year || '២០២៦-២០២៧',
+                        items
+                    })
+                });
+                if (!res.ok) throw new Error('Save failed');
+                targetIds.forEach(id => dirtyStudentIds.delete(id));
+                setSaveStatus('saved', '✓ បានរក្សាទុកក្នុង Database');
+            } catch (err) {
+                console.error(err);
+                setSaveStatus('error', '⚠️ រក្សាទុកមិនបានសម្រេច');
+            }
+        }
+
+        function onBookInput(stuId, field, val) {
+            const sid = String(stuId);
+            if (!loanRecords[sid]) {
+                loanRecords[sid] = {
+                    khmer_qty: '', math_qty: '', science_social_qty: '', total_qty: '', thumbprint_note: '', note: ''
+                };
+            }
+            const rec = loanRecords[sid];
+            rec[field] = val;
+
+            if (field === 'khmer_qty' || field === 'math_qty' || field === 'science_social_qty') {
+                const hasAny = String(rec.khmer_qty || '').trim() !== ''
+                    || String(rec.math_qty || '').trim() !== ''
+                    || String(rec.science_social_qty || '').trim() !== '';
+
+                if (hasAny) {
+                    const rowSum = parseBookQty(rec.khmer_qty)
+                        + parseBookQty(rec.math_qty)
+                        + parseBookQty(rec.science_social_qty);
+                    rec.total_qty = toKhmerNum(rowSum);
+                } else {
+                    rec.total_qty = '';
+                }
+
+                const totInp = document.getElementById(`tot_${sid}`);
+                if (totInp) totInp.value = rec.total_qty;
+            }
+
+            recalcGrandTotalsDOM();
+            scheduleAutoSave(stuId);
+        }
+
+        function recalcGrandTotalsDOM() {
+            let sumKh = 0, sumMath = 0, sumSci = 0, sumAll = 0;
+
+            studentsList.forEach(stu => {
+                const rec = loanRecords[String(stu.id)] || {};
+                const k = parseBookQty(rec.khmer_qty);
+                const m = parseBookQty(rec.math_qty);
+                const s = parseBookQty(rec.science_social_qty);
+                const t = String(rec.total_qty || '').trim() !== '' ? parseBookQty(rec.total_qty) : (k + m + s);
+
+                sumKh += k;
+                sumMath += m;
+                sumSci += s;
+                sumAll += t;
+            });
+
+            const setTxt = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = v > 0 ? toKhmerNum(v) : '០';
+            };
+            setTxt('grand_khmer', sumKh);
+            setTxt('grand_math', sumMath);
+            setTxt('grand_sci', sumSci);
+            setTxt('grand_total', sumAll);
+        }
+
+        async function fillOneBookForAll() {
+            if (studentsList.length === 0) return;
+            studentsList.forEach(stu => {
+                const sid = String(stu.id);
+                const existing = loanRecords[sid] || {};
+                loanRecords[sid] = {
+                    khmer_qty: '១',
+                    math_qty: '១',
+                    science_social_qty: '១',
+                    total_qty: '៣',
+                    thumbprint_note: existing.thumbprint_note || '',
+                    note: existing.note || ''
+                };
+            });
+            renderPage();
+            await saveBookLoansToDb(true);
+        }
+
+        async function clearAllBooksData() {
+            if (!confirm('តើអ្នកពិតជាចង់សម្អាតទិន្នន័យខ្ចីសៀវភៅក្នុងថ្នាក់នេះមែនទេ?')) return;
+            studentsList.forEach(stu => {
+                loanRecords[String(stu.id)] = {
+                    khmer_qty: '', math_qty: '', science_social_qty: '', total_qty: '', thumbprint_note: '', note: ''
+                };
+            });
+            renderPage();
+            await saveBookLoansToDb(true);
+        }
+
+        function renderPage() {
+            const app = document.getElementById('book-loans-app');
+            const totalRows = studentsList.length;
+
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl
+                ? `<img src="${escapeHtml(logoUrl)}" alt="School Logo" class="school-logo-top">`
+                : '';
+
+            let tbodyHtml = '';
+            if (totalRows === 0) {
+                tbodyHtml = `
+                    <tr>
+                        <td colspan="9" style="text-align:center; padding:12px; color:#64748b;">
+                            មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ
+                        </td>
+                    </tr>
+                `;
+            } else {
+                for (let i = 0; i < totalRows; i++) {
+                    const stu = studentsList[i];
+                    const sid = String(stu.id);
+                    const rec = loanRecords[sid] || {
+                        khmer_qty: '', math_qty: '', science_social_qty: '', total_qty: '', thumbprint_note: '', note: ''
+                    };
+                    tbodyHtml += `
+                        <tr>
+                            <td style="text-align:center;">${toKhmerNum(i + 1)}</td>
+                            <td style="padding-left:6px; font-weight:bold;">${escapeHtml(stu.full_name || '')}</td>
+                            <td style="text-align:center;">${escapeHtml(formatGenderShort(stu.gender))}</td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.khmer_qty)}" oninput="onBookInput(${stu.id}, 'khmer_qty', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.math_qty)}" oninput="onBookInput(${stu.id}, 'math_qty', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.science_social_qty)}" oninput="onBookInput(${stu.id}, 'science_social_qty', this.value)"></td>
+                            <td><input type="text" id="tot_${sid}" class="cell-inp center bold" value="${escapeHtml(rec.total_qty)}" oninput="onBookInput(${stu.id}, 'total_qty', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.thumbprint_note)}" oninput="onBookInput(${stu.id}, 'thumbprint_note', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.note)}" oninput="onBookInput(${stu.id}, 'note', this.value)"></td>
+                        </tr>
+                    `;
+                }
+            }
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📚 បញ្ជីឈ្មោះសិស្សខ្ចីសៀវភៅសិក្សាគោល</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || metaState.school_name || '-')}</span>
+                        <span id="db-save-badge" class="save-badge saved">✓ ភ្ជាប់ Database រួចរាល់</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-amber" onclick="fillOneBookForAll()">⚡ បំពេញ ១ ក្បាលគ្រប់សិស្ស</button>
+                        <button type="button" class="btn btn-sky" onclick="saveBookLoansToDb(true)">💾 រក្សាទុក</button>
+                        <button type="button" class="btn btn-rose" onclick="clearAllBooksData()">🗑️ សម្អាត</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="filter-grid">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select id="filter_class_id" onchange="onClassChanged()">
+                                ${classesList.length > 0
+                                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>'
+                                }
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ចំនួនសិស្សក្នុងថ្នាក់</label>
+                            <div style="padding:7px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:bold;">
+                                សរុប ${toKhmerNum(studentsList.length)} នាក់ (Auto-Save)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ទម្រង់ A4 Portrait -->
+                <div class="a4-page">
+                    <div class="header-top-row">
+                        <div class="school-info-left">
+                            ${logoHtml}
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center;" value="${escapeHtml(metaState.office_department)}" oninput="onMetaInput('office_department', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.school_name)}" oninput="onMetaInput('school_name', this.value)"></div>
+                        </div>
+                        <div class="motto-right">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="motto-tacteng">═══════❖═══════</div>
+                        </div>
+                    </div>
+
+                    <div class="doc-center-title">
+                        បញ្ជីឈ្មោះសិស្សខ្ចីសៀវភៅសិក្សាគោល<br>
+                        <input type="text" class="inline-edit" style="width:120px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.class_name)}" oninput="onMetaInput('class_name', this.value)">
+                        ឆ្នាំសិក្សាៈ <input type="text" class="inline-edit" style="width:160px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.academic_year)}" oninput="onMetaInput('academic_year', this.value)">
+                    </div>
+
+                    <table class="books-table">
+                        <colgroup>
+                            <col style="width:6.5%;">
+                            <col style="width:23.5%;">
+                            <col style="width:7.5%;">
+                            <col style="width:10.5%;">
+                            <col style="width:10.5%;">
+                            <col style="width:11.5%;">
+                            <col style="width:8.5%;">
+                            <col style="width:13.5%;">
+                            <col style="width:8%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>ល.រ</th>
+                                <th>គោត្តនាម និង នាមខ្លួន</th>
+                                <th>ភេទ</th>
+                                <th>ភាសាខ្មែរ</th>
+                                <th>គណិតវិទ្យា</th>
+                                <th>សិក្សា+វិទ្យា</th>
+                                <th>សរុប</th>
+                                <th>ស្នាមមេដៃ</th>
+                                <th>ផ្សេងៗ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tbodyHtml}
+                            <tr class="total-row">
+                                <td colspan="3">សរុបរួម</td>
+                                <td id="grand_khmer">០</td>
+                                <td id="grand_math">០</td>
+                                <td id="grand_sci">០</td>
+                                <td id="grand_total">០</td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="signatures-grid">
+                        <div class="sig-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sig-moul" style="margin-top:2px;">${escapeHtml(metaState.management_role)}</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.principal_name)}</div>
+                        </div>
+                        <div class="sig-right">
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="onMetaInput('lunar_date', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="onMetaInput('solar_date', this.value)"></div>
+                            <div class="sig-moul" style="margin-top:2px;">គ្រូទទួលបន្ទុកថ្នាក់</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.teacher_name)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            recalcGrandTotalsDOM();
+        }
+
+        function getParentContextFallback() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    const pWin = window.parent;
+                    return {
+                        school: pWin.currentSchool || pWin.activeSchool || null,
+                        user: pWin.currentUser || pWin.user || null,
+                        classes: Array.isArray(pWin.classesList) ? pWin.classesList : (Array.isArray(pWin.allClasses) ? pWin.allClasses : []),
+                        students: Array.isArray(pWin.studentsList) ? pWin.studentsList : (Array.isArray(pWin.allStudents) ? pWin.allStudents : []),
+                        selectedClassId: pWin.selectedClassId || null
+                    };
+                }
+            } catch (_) {}
+            return { school: null, user: null, classes: [], students: [], selectedClassId: null };
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function fetchDbBookLoans(clsObj) {
+            loanRecords = {};
+            dirtyStudentIds.clear();
+            if (!selectedClassId) return;
+
+            const bp = new URLSearchParams();
+            bp.set('class_id', String(selectedClassId));
+            const yr = metaState.academic_year || clsObj?.academic_year || '';
+            if (yr) bp.set('academic_year', yr);
+            bp.set('_t', String(Date.now()));
+
+            const res = await safeFetchJson('/api/book-loans?' + bp.toString());
+            const rows = Array.isArray(res.data?.records) ? res.data.records : [];
+            rows.forEach(r => {
+                loanRecords[String(r.student_id)] = {
+                    khmer_qty: r.khmer_qty || '',
+                    math_qty: r.math_qty || '',
+                    science_social_qty: r.science_social_qty || '',
+                    total_qty: r.total_qty || '',
+                    thumbprint_note: r.thumbprint_note || '',
+                    note: r.note || ''
+                };
+            });
+        }
+
+        async function onClassChanged() {
+            if (dirtyStudentIds.size > 0) {
+                await saveBookLoansToDb(false);
+            }
+            const clsEl = document.getElementById('filter_class_id');
+            selectedClassId = Number(clsEl?.value) || null;
+            await loadBookLoansData();
+        }
+
+        async function loadBookLoansData() {
+            const app = document.getElementById('book-loans-app');
+            try {
+                const parentCtx = getParentContextFallback();
+                if (parentCtx.school && !currentSchool) currentSchool = parentCtx.school;
+                if (parentCtx.user && !currentUser) currentUser = parentCtx.user;
+
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                if (selectedClassId) p.set('class_id', String(selectedClassId));
+                p.set('_t', String(Date.now()));
+
+                const [priRes, scoresRes, meRes] = await Promise.all([
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    safeFetchJson('/api/scores?' + p.toString()),
+                    safeFetchJson('/api/me?_t=' + Date.now())
+                ]);
+
+                if (priRes.status === 401 && scoresRes.status === 401 && meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const priData = priRes.data || {};
+                const scData = scoresRes.data || {};
+                const meData = meRes.data || {};
+
+                currentUser = meData?.user || (meData?.id ? meData : currentUser);
+                currentSchool = priData?.school || scData?.school || meData?.school || currentSchool;
+
+                const candidateClasses = [
+                    ...parentCtx.classes,
+                    ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                    ...(Array.isArray(priData?.classes) ? priData.classes : [])
+                ];
+
+                const clsMap = new Map();
+                candidateClasses.forEach(c => {
+                    if (c && c.id !== undefined) {
+                        const existing = clsMap.get(Number(c.id)) || {};
+                        clsMap.set(Number(c.id), { ...existing, ...c });
+                    }
+                });
+                classesList = Array.from(clsMap.values());
+
+                selectedClassId = priData?.selectedClassId
+                    || scData?.selectedClassId
+                    || selectedClassId
+                    || parentCtx.selectedClassId
+                    || (classesList[0]?.id ?? null);
+
+                const candidateStudents = [
+                    ...parentCtx.students,
+                    ...(Array.isArray(scData?.students) ? scData.students : []),
+                    ...(Array.isArray(priData?.students) ? priData.students : [])
+                ];
+
+                const stuMap = new Map();
+                candidateStudents.forEach(s => {
+                    if (s && s.id !== undefined) {
+                        if (!selectedClassId || !s.class_id || Number(s.class_id) === Number(selectedClassId)) {
+                            const existing = stuMap.get(Number(s.id)) || {};
+                            stuMap.set(Number(s.id), { ...existing, ...s });
+                        }
+                    }
+                });
+                studentsList = Array.from(stuMap.values());
+
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+                initMetaState(clsObj);
+                await fetchDbBookLoans(clsObj);
+                renderPage();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadBookLoansData();
+    </script>
+</body>
+</html>

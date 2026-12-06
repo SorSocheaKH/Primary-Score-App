@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>សៀវភៅតាមដានការសិក្សា</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .status-badge {
+            font-size: 12px;
+            color: #0284c7;
+            font-weight: bold;
+            display: none;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹកសៀវភៅតាមដាន (A4 Landscape - ចែកជា ២ ទំព័រឆ្វេង-ស្ដាំ) ─── */
+        .tracking-sheet {
+            width: 100%;
+            max-width: 1140px;
+            margin: 0 auto 24px auto;
+            background: #fff;
+            padding: 18px 24px 20px 24px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #0018d8;
+            display: grid;
+            grid-template-columns: 48% 49%;
+            justify-content: space-between;
+            gap: 24px;
+            transition: opacity 0.12s ease;
+        }
+        .tracking-sheet.is-loading {
+            opacity: 0.55;
+            pointer-events: none;
+        }
+
+        .left-pane, .right-pane {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── ផ្នែកខាងឆ្វេង ─── */
+        .tb-main-heading {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            font-weight: normal;
+            color: #0018d8;
+            margin-bottom: 6px;
+        }
+        .tb-stu-meta {
+            font-size: 13px;
+            line-height: 1.65;
+            margin-bottom: 6px;
+            color: #0018d8;
+        }
+        .tb-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .tb-meta-val {
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .tb-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #1d4ed8;
+        }
+        .tb-table th,
+        .tb-table td {
+            border: 1px solid #1d4ed8;
+            padding: 1px 4px;
+            height: 22px;
+            font-size: 11.5px;
+            vertical-align: middle;
+        }
+        .tb-sec-banner {
+            background: #eff6ff;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0018d8;
+            text-align: center;
+            height: 26px !important;
+        }
+        .tb-col-head {
+            font-weight: bold;
+            text-align: center;
+            color: #0018d8;
+            height: 25px !important;
+        }
+        .td-center { text-align: center; }
+        .td-left { text-align: left; }
+        .td-score-val {
+            text-align: center;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .td-summary-label {
+            text-align: left;
+            font-weight: bold;
+            color: #0018d8;
+        }
+        .td-summary-val {
+            text-align: center;
+            font-weight: bold;
+            color: #dc2626;
+        }
+
+        /* ស្លាកពណ៌និទ្ទេស */
+        .grade-pill {
+            display: inline-block;
+            padding: 0 7px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: bold;
+            line-height: 1.45;
+            white-space: nowrap;
+        }
+
+        /* ─── ផ្នែកខាងស្ដាំ ─── */
+        .att-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #1d4ed8;
+            margin-top: 8px;
+            margin-bottom: 12px;
+        }
+        .att-table th,
+        .att-table td {
+            border: 1px solid #1d4ed8;
+            padding: 2px 6px;
+            height: 26px;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        .att-input {
+            width: 56px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            color: #0f172a;
+            border: 1px dashed #93c5fd;
+            border-radius: 4px;
+            background: transparent;
+        }
+        .att-print-val {
+            display: none;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .sec-title-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0018d8;
+            margin: 6px 0 8px 0;
+        }
+
+        .remarks-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            font-size: 12.5px;
+            line-height: 1.85;
+            margin-bottom: 14px;
+        }
+        .remark-col-right {
+            text-align: center;
+        }
+        .dotted-fill-line {
+            border-bottom: 1px dotted #1d4ed8;
+            min-height: 22px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .inline-remark-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12px;
+            color: #0f172a;
+            outline: none;
+            padding: 0 3px;
+        }
+        .sig-footer-name {
+            margin-top: 18px;
+            font-weight: bold;
+            color: #0f172a;
+            text-align: center;
+        }
+
+        .parent-box {
+            margin-top: 6px;
+            font-size: 12.5px;
+            line-height: 1.85;
+        }
+        .parent-footer-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 10px;
+            font-size: 12px;
+            line-height: 1.65;
+        }
+        .parent-left-note {
+            width: 58%;
+        }
+        .parent-right-sig {
+            width: 40%;
+            text-align: center;
+        }
+
+        .notice {
+            padding: 18px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 5mm 7mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .tracking-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                max-height: 196mm !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                zoom: 0.91;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            .tracking-sheet:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            .att-input {
+                display: none !important;
+            }
+            .att-print-val {
+                display: inline-block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="tracking-app">កំពុងទាញទិន្នន័យសៀវភៅតាមដាន...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let gradeRulesList = [];
+        let selectedClassId = null;
+        let selectedPeriod = 'ខែវិច្ឆិកា';
+        let selectedStudentId = null;
+        let customNotesState = {};
+        let isShellRendered = false;
+
+        const classDataCache = {};
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        const PERIOD_GROUPS = [
+            {
+                groupLabel: 'ប្រចាំខែ',
+                items: [
+                    { value: 'ខែមករា', label: 'ខែមករា', dbPeriod: 'ខែមករា', monthNum: 1, sem: 1 },
+                    { value: 'ខែកុម្ភៈ', label: 'ខែកុម្ភៈ', dbPeriod: 'ខែកុម្ភៈ', monthNum: 2, sem: 1 },
+                    { value: 'ខែមីនា', label: 'ខែមីនា', dbPeriod: 'ខែមីនា', monthNum: 3, sem: 1 },
+                    { value: 'ខែមេសា', label: 'ខែមេសា', dbPeriod: 'ខែមេសា', monthNum: 4, sem: 2 },
+                    { value: 'ខែឧសភា', label: 'ខែឧសភា', dbPeriod: 'ខែឧសភា', monthNum: 5, sem: 2 },
+                    { value: 'ខែមិថុនា', label: 'ខែមិថុនា', dbPeriod: 'ខែមិថុនា', monthNum: 6, sem: 2 },
+                    { value: 'ខែកក្កដា', label: 'ខែកក្កដា', dbPeriod: 'ខែកក្កដា', monthNum: 7, sem: 2 },
+                    { value: 'ខែសីហា', label: 'ខែសីហា', dbPeriod: 'ខែសីហា', monthNum: 8, sem: 2 },
+                    { value: 'ខែកញ្ញា', label: 'ខែកញ្ញា', dbPeriod: 'ខែកញ្ញា', monthNum: 9, sem: 2 },
+                    { value: 'ខែតុលា', label: 'ខែតុលា', dbPeriod: 'ខែតុលា', monthNum: 10, sem: 1 },
+                    { value: 'ខែវិច្ឆិកា', label: 'ខែវិច្ឆិកា', dbPeriod: 'ខែវិច្ឆិកា', monthNum: 11, sem: 1 },
+                    { value: 'ខែធ្នូ', label: 'ខែធ្នូ', dbPeriod: 'ខែធ្នូ', monthNum: 12, sem: 1 }
+                ]
+            },
+            {
+                groupLabel: 'ប្រឡងឆមាស',
+                items: [
+                    {
+                        value: 'ប្រឡងឆមាសទី១',
+                        label: 'ប្រឡងឆមាសទី១',
+                        dbPeriod: 'ឆមាសទី១',
+                        isExam: true,
+                        sem: 1
+                    },
+                    {
+                        value: 'ប្រឡងឆមាសទី២',
+                        label: 'ប្រឡងឆមាសទី២',
+                        dbPeriod: 'ឆមាសទី២',
+                        isExam: true,
+                        sem: 2
+                    }
+                ]
+            }
+        ];
+
+        const DEFAULT_SUBJECTS_FALLBACK = [
+            'ការស្តាប់', 'ការនិយាយ', 'ការអាន', 'ការសរសេរ',
+            'គណិតវិទ្យា', 'វិទ្យាសាស្ត្រ', 'សីលធម៌-ពលរដ្ឋវិជ្ជា', 'ភូមិវិទ្យា',
+            'ប្រវត្តិវិទ្យា', 'ភាសាបរទេស'
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function fromKhmerNum(val) {
+            return String(val ?? '').replace(/[០-៩]/g, d => String(KHMER_DIGITS.indexOf(d)));
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getSelectedPeriodMeta() {
+            for (const g of PERIOD_GROUPS) {
+                const found = g.items.find(it => it.value === selectedPeriod);
+                if (found) return found;
+            }
+            return { value: selectedPeriod, label: selectedPeriod, dbPeriod: selectedPeriod, monthNum: null };
+        }
+
+        function resolveAttendanceYear(clsObj, monthNum) {
+            const rawAcad = fromKhmerNum(clsObj?.academic_year || currentSchool?.academic_year || '');
+            const matches = rawAcad.match(/\d{4}/g);
+            if (matches && matches.length >= 2) {
+                const startYear = Number(matches[0]);
+                const endYear = Number(matches[1]);
+                if (monthNum && monthNum >= 10) return startYear;
+                if (monthNum && monthNum < 10) return endYear;
+                return startYear;
+            }
+            if (matches && matches.length === 1) return Number(matches[0]);
+            return new Date().getFullYear();
+        }
+
+        function getClassCache(clsId) {
+            const key = String(clsId || 'default');
+            if (!classDataCache[key]) {
+                classDataCache[key] = {
+                    allSubjects: [],
+                    subjectsByPeriod: {},
+                    scoresByPeriod: {},
+                    attendanceByMonth: {}
+                };
+            }
+            return classDataCache[key];
+        }
+
+        function getNotesStorageKey() {
+            const schoolId = currentSchool?.id || 'default';
+            const clsId = selectedClassId || 'default';
+            return `tracking_notes_${schoolId}_${clsId}_${selectedPeriod}`;
+        }
+
+        function loadCustomNotes() {
+            try {
+                const raw = localStorage.getItem(getNotesStorageKey());
+                customNotesState = raw ? JSON.parse(raw) : {};
+            } catch (_) {
+                customNotesState = {};
+            }
+        }
+
+        function saveCustomNotes() {
+            try {
+                localStorage.setItem(getNotesStorageKey(), JSON.stringify(customNotesState));
+            } catch (_) {}
+        }
+
+        function getStudentNoteObj(stuId) {
+            const key = String(stuId);
+            if (!customNotesState[key]) {
+                customNotesState[key] = {
+                    excused: null,
+                    unexcused: null,
+                    principalLine1: '',
+                    principalLine2: '',
+                    teacherLine1: '',
+                    teacherLine2: ''
+                };
+            }
+            return customNotesState[key];
+        }
+
+        function onTrackingFieldEdit(stuId, field, value) {
+            const obj = getStudentNoteObj(stuId);
+            if (field === 'excused' || field === 'unexcused') {
+                obj[field] = value === '' ? null : Math.max(0, parseInt(value, 10) || 0);
+                saveCustomNotes();
+                renderCurrentTrackingView(false);
+            } else {
+                obj[field] = value;
+                saveCustomNotes();
+            }
+        }
+
+        function getDefaultColorForGradeLabel(label) {
+            const s = String(label || '').trim();
+            if (s === 'A' || s.includes('ប្រសើរ')) return '#C50215';
+            if (s === 'B' || s.includes('ណាស់')) return '#E45858';
+            if (s === 'D' || s.includes('បង្គួរ')) return '#15803D';
+            if (s === 'C' || s === 'ល្អ') return '#C502B5';
+            if (s === 'E' || s.includes('មធ្យម')) return '#4F46E5';
+            if (s === 'F' || s.includes('ខ្សោយ') || s.includes('ធ្លាក់')) return '#042739';
+            return '#0284c7';
+        }
+
+        function mapKhmerLabelToCode(label) {
+            const s = String(label || '').trim();
+            if (s.includes('ប្រសើរ')) return 'A';
+            if (s.includes('ណាស់')) return 'B';
+            if (s.includes('បង្គួរ')) return 'D';
+            if (s === 'ល្អ') return 'C';
+            if (s.includes('មធ្យម')) return 'E';
+            if (s.includes('ខ្សោយ') || s.includes('ធ្លាក់')) return 'F';
+            return s;
+        }
+
+        function formatGradeBySchoolMode(ruleOrLabel, fallbackCode = '') {
+            const mode = String(currentSchool?.grade_display_mode || 'km').trim().toLowerCase();
+            if (ruleOrLabel && typeof ruleOrLabel === 'object') {
+                const km = String(ruleOrLabel.grade_label || '').trim();
+                const en = String(ruleOrLabel.grade_code || '').trim() || mapKhmerLabelToCode(km);
+                return mode === 'en' ? (en || km) : (km || en);
+            }
+            const rawStr = String(ruleOrLabel || '').trim();
+            if (!rawStr) return '';
+            if (mode === 'en') {
+                return fallbackCode || mapKhmerLabelToCode(rawStr);
+            }
+            return rawStr;
+        }
+
+        function getGradeInfoFromRules(scoreVal, maxScoreVal) {
+            if (scoreVal === null || scoreVal === undefined || Number.isNaN(Number(scoreVal))) {
+                return { label: '', color: '#059669' };
+            }
+            const rawScore = Number(scoreVal);
+            const rawMax = Number(maxScoreVal) > 0 ? Number(maxScoreVal) : 10;
+
+            if (Array.isArray(gradeRulesList) && gradeRulesList.length > 0) {
+                const distinctColors = new Set(gradeRulesList.map(r => String(r.color_hex || '').trim().toLowerCase()).filter(Boolean));
+                const isSingleDefaultColor = distinctColors.size <= 1 && distinctColors.has('#0284c7');
+
+                const sorted = [...gradeRulesList].sort((a, b) => Number(b.min_score ?? 0) - Number(a.min_score ?? 0));
+                for (const rule of sorted) {
+                    const scale = Number(rule.scale_type) > 0 ? Number(rule.scale_type) : 10;
+                    const normalizedScore = Math.round(((rawScore / rawMax) * scale) * 100) / 100;
+                    const minS = Number(rule.min_score ?? 0);
+                    const maxS = rule.max_score !== null && rule.max_score !== undefined ? Number(rule.max_score) : scale;
+
+                    if (normalizedScore >= minS && normalizedScore <= maxS + 0.001) {
+                        const displayLbl = formatGradeBySchoolMode(rule);
+                        const dbColor = String(rule.color_hex || '').trim();
+                        const finalColor = (!dbColor || isSingleDefaultColor)
+                            ? getDefaultColorForGradeLabel(displayLbl)
+                            : dbColor;
+                        return { label: displayLbl, color: finalColor };
+                    }
+                }
+            }
+
+            const norm10 = Math.round(((rawScore / rawMax) * 10) * 100) / 100;
+            if (norm10 >= 9.0) return { label: formatGradeBySchoolMode('ល្អប្រសើរ', 'A'), color: '#C50215' };
+            if (norm10 >= 8.0) return { label: formatGradeBySchoolMode('ល្អណាស់', 'B'), color: '#E45858' };
+            if (norm10 >= 7.0) return { label: formatGradeBySchoolMode('ល្អ', 'C'), color: '#C502B5' };
+            if (norm10 >= 6.0) return { label: formatGradeBySchoolMode('ល្អបង្គួរ', 'D'), color: '#15803D' };
+            if (norm10 >= 5.0) return { label: formatGradeBySchoolMode('មធ្យម', 'E'), color: '#4F46E5' };
+            return { label: formatGradeBySchoolMode('ខ្សោយ', 'F'), color: '#042739' };
+        }
+
+        function renderGradeBadgeHtml(label, colorHex) {
+            if (!label) return '';
+            const c = colorHex || getDefaultColorForGradeLabel(label);
+            return `<span class="grade-pill" style="color:${escapeHtml(c)}; background:${escapeHtml(c)}18; border:1px solid ${escapeHtml(c)}55;">${escapeHtml(label)}</span>`;
+        }
+
+        function parseScoresBySubject(raw) {
+            if (!raw) return {};
+            if (typeof raw === 'string') {
+                try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+            }
+            return typeof raw === 'object' ? raw : {};
+        }
+
+        function parseScoresPayload(data, targetDbPeriod) {
+            const byIdAndName = {};
+            const byNameOnly = {};
+            const summaries = {};
+            const scoredSubjectIds = new Set();
+            const inferredRows = [];
+            const seenInferred = new Set();
+
+            if (data.scores && typeof data.scores === 'object' && !Array.isArray(data.scores)) {
+                Object.entries(data.scores).forEach(([k, v]) => {
+                    byIdAndName[k] = v;
+                    const parts = k.split('_');
+                    if (parts.length >= 2 && parts[1]) {
+                        scoredSubjectIds.add(String(parts[1]));
+                    }
+                    if (parts.length >= 3 && parts[2]) {
+                        const cleanPart = parts[2].trim();
+                        byNameOnly[`${parts[0]}__${cleanPart}`] = v;
+                        const infKey = `${parts[1]}__${cleanPart}`;
+                        if (!seenInferred.has(infKey)) {
+                            seenInferred.add(infKey);
+                            inferredRows.push({
+                                key: infKey,
+                                subjectId: parts[1],
+                                subComponent: cleanPart,
+                                label: cleanPart,
+                                maxScore: 10
+                            });
+                        }
+                    }
+                });
+            }
+
+            const scoreRows = Array.isArray(data.scoreRows)
+                ? data.scoreRows
+                : (Array.isArray(data.studentScores)
+                    ? data.studentScores
+                    : (Array.isArray(data.records) ? data.records : (Array.isArray(data.scores) ? data.scores : [])));
+
+            scoreRows.forEach(row => {
+                if (!row || !row.student_id) return;
+                if (targetDbPeriod && row.period_label && String(row.period_label).trim() !== targetDbPeriod) return;
+
+                const stuId = String(row.student_id);
+                const rankVal = row.rank_order ?? row.rank ?? null;
+
+                if (row.total_score !== undefined || row.average_score !== undefined || row.grade_label !== undefined || rankVal !== null) {
+                    summaries[stuId] = {
+                        total: row.total_score !== null && row.total_score !== undefined ? Number(row.total_score) : null,
+                        avg: row.average_score !== null && row.average_score !== undefined ? Number(row.average_score) : null,
+                        grade: row.grade_label ? String(row.grade_label).trim() : '',
+                        rank: rankVal !== null && rankVal !== undefined ? Number(rankVal) : null
+                    };
+                }
+
+                const bySub = parseScoresBySubject(row.scores_by_subject);
+                Object.entries(bySub).forEach(([subId, subVal]) => {
+                    scoredSubjectIds.add(String(subId));
+                    if (subVal && typeof subVal === 'object') {
+                        const partsObj = subVal.parts || subVal;
+                        if (partsObj && typeof partsObj === 'object' && !Array.isArray(partsObj)) {
+                            Object.entries(partsObj).forEach(([partName, partScore]) => {
+                                if (partName === 'total' || partName === 'score' || partName === 'parts' || partName === 'avg') return;
+                                const cleanPart = String(partName).trim();
+                                byIdAndName[`${stuId}_${subId}_${cleanPart}`] = partScore;
+                                byNameOnly[`${stuId}__${cleanPart}`] = partScore;
+
+                                const infKey = `${subId}__${cleanPart}`;
+                                if (!seenInferred.has(infKey)) {
+                                    seenInferred.add(infKey);
+                                    inferredRows.push({
+                                        key: infKey,
+                                        subjectId: subId,
+                                        subComponent: cleanPart,
+                                        label: cleanPart,
+                                        maxScore: 10
+                                    });
+                                }
+                            });
+                        }
+                        if (subVal.total !== undefined || subVal.score !== undefined) {
+                            const val = subVal.total ?? subVal.score;
+                            byIdAndName[`${stuId}_${subId}_`] = val;
+                            byIdAndName[`${stuId}_${subId}`] = val;
+                        }
+                    } else if (subVal !== null && subVal !== undefined) {
+                        byIdAndName[`${stuId}_${subId}_`] = subVal;
+                        byIdAndName[`${stuId}_${subId}`] = subVal;
+                    }
+                });
+            });
+
+            return {
+                byIdAndName,
+                byNameOnly,
+                summaries,
+                scoredSubjectIds: Array.from(scoredSubjectIds),
+                inferredRows
+            };
+        }
+
+        function flattenSubjectsArray(rawSubjects) {
+            const rows = [];
+            (Array.isArray(rawSubjects) ? rawSubjects : []).forEach(sub => {
+                const parentName = String(sub.subject_name || sub.name || '').trim();
+                if (!parentName) return;
+
+                let subsArr = [];
+                if (Array.isArray(sub.sub_components)) subsArr = sub.sub_components;
+                else if (typeof sub.sub_components === 'string') {
+                    try { subsArr = JSON.parse(sub.sub_components) || []; } catch (_) {}
+                }
+
+                if (subsArr.length > 0) {
+                    const sorted = [...subsArr].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+                    sorted.forEach(sc => {
+                        const scName = String(sc?.name || '').trim();
+                        if (!scName) return;
+                        rows.push({
+                            key: `${sub.id}__${scName}`,
+                            subjectId: sub.id,
+                            subComponent: scName,
+                            label: scName,
+                            maxScore: Number(sc.max_score || sub.max_score || 10)
+                        });
+                    });
+                } else {
+                    rows.push({
+                        key: `${sub.id}__`,
+                        subjectId: sub.id,
+                        subComponent: '',
+                        label: parentName,
+                        maxScore: Number(sub.max_score || 10)
+                    });
+                }
+            });
+            return rows;
+        }
+
+        function getActiveSubjectRows() {
+            const cache = getClassCache(selectedClassId);
+            const meta = getSelectedPeriodMeta();
+            const dbKey = meta.dbPeriod || selectedPeriod;
+            const store = cache.scoresByPeriod[dbKey];
+
+            if (store && Array.isArray(store.scoredSubjectIds) && store.scoredSubjectIds.length > 0) {
+                const matchedFromAll = store.scoredSubjectIds
+                    .map(sId => cache.allSubjects.find(s => String(s.id) === String(sId)))
+                    .filter(Boolean);
+
+                if (matchedFromAll.length > 0) {
+                    const flat = flattenSubjectsArray(matchedFromAll);
+                    if (flat.length > 0) return flat;
+                }
+                if (Array.isArray(store.inferredRows) && store.inferredRows.length > 0) {
+                    return store.inferredRows;
+                }
+            }
+
+            let subs = cache.subjectsByPeriod[dbKey];
+            if (!subs || subs.length === 0) {
+                subs = cache.allSubjects.filter(sub => {
+                    if (!sub.applicable_periods) return true;
+                    let p = sub.applicable_periods;
+                    if (typeof p === 'string') {
+                        try { p = JSON.parse(p); } catch (_) { return true; }
+                    }
+                    return Array.isArray(p) && p.length > 0 ? p.includes(dbKey) : true;
+                });
+            }
+            if (!subs || subs.length === 0) subs = cache.allSubjects;
+
+            const rows = flattenSubjectsArray(subs);
+            if (rows.length > 0) return rows;
+
+            return DEFAULT_SUBJECTS_FALLBACK.map((name, idx) => ({
+                key: `fallback_${idx}`,
+                subjectId: null,
+                subComponent: '',
+                label: name,
+                maxScore: 10
+            }));
+        }
+
+        function getResolvedSubjectScore(stuId, row) {
+            const cache = getClassCache(selectedClassId);
+            const meta = getSelectedPeriodMeta();
+            const store = cache.scoresByPeriod[meta.dbPeriod || selectedPeriod];
+            if (!store) return null;
+
+            const k1 = `${stuId}_${row.subjectId}_${row.subComponent || ''}`;
+            const k2 = `${stuId}_${row.subjectId}`;
+            const kName = `${stuId}__${(row.subComponent || row.label || '').trim()}`;
+
+            let raw = undefined;
+            if (row.subjectId && store.byIdAndName[k1] !== undefined) raw = store.byIdAndName[k1];
+            else if (row.subjectId && store.byIdAndName[k2] !== undefined) raw = store.byIdAndName[k2];
+            else if (store.byNameOnly[kName] !== undefined) raw = store.byNameOnly[kName];
+
+            if (raw === undefined || raw === null || raw === '') return null;
+            const num = Number(raw);
+            return Number.isNaN(num) ? null : num;
+        }
+
+        function computeClassRankings(subjectRows) {
+            const cache = getClassCache(selectedClassId);
+            const meta = getSelectedPeriodMeta();
+            const dbKey = meta.dbPeriod || selectedPeriod;
+
+            const studentTotals = studentsList.map(stu => {
+                let total = 0;
+                let maxTotal = 0;
+                let hasAny = false;
+                subjectRows.forEach(r => {
+                    const sc = getResolvedSubjectScore(stu.id, r);
+                    if (sc !== null) {
+                        total += sc;
+                        maxTotal += r.maxScore;
+                        hasAny = true;
+                    }
+                });
+                const calcAvg = subjectRows.length > 0 ? total / subjectRows.length : 0;
+
+                const storeSum = cache.scoresByPeriod[dbKey]?.summaries?.[String(stu.id)];
+                if (storeSum && (storeSum.total !== null || storeSum.avg !== null || storeSum.grade)) {
+                    return {
+                        stuId: stu.id,
+                        total: storeSum.total !== null ? storeSum.total : (hasAny ? total : null),
+                        avg: storeSum.avg !== null ? storeSum.avg : (hasAny ? calcAvg : null),
+                        rank: storeSum.rank,
+                        grade: storeSum.grade,
+                        fromDb: true
+                    };
+                }
+
+                return {
+                    stuId: stu.id,
+                    total: hasAny ? total : null,
+                    avg: hasAny ? calcAvg : null,
+                    maxTotal: maxTotal > 0 ? maxTotal : subjectRows.length * 10,
+                    fromDb: false
+                };
+            });
+
+            const validSorted = studentTotals
+                .filter(x => (x.avg !== null || x.total !== null))
+                .sort((a, b) => (b.avg ?? b.total ?? 0) - (a.avg ?? a.total ?? 0));
+
+            const resultMap = {};
+            studentTotals.forEach(item => {
+                if (item.total === null && item.avg === null && !item.grade) {
+                    resultMap[item.stuId] = { total: null, avg: null, rank: null, grade: '', gradeColor: '#059669' };
+                } else if (item.fromDb) {
+                    const fallbackRank = validSorted.findIndex(v => v.stuId === item.stuId) + 1;
+                    const gradeInfo = getGradeInfoFromRules(item.avg ?? item.total, item.avg !== null ? 10 : subjectRows.length * 10);
+                    const finalGradeLabel = item.grade ? formatGradeBySchoolMode(item.grade) : gradeInfo.label;
+                    resultMap[item.stuId] = {
+                        total: item.total,
+                        avg: item.avg,
+                        rank: item.rank || (fallbackRank > 0 ? fallbackRank : null),
+                        grade: finalGradeLabel,
+                        gradeColor: getDefaultColorForGradeLabel(finalGradeLabel)
+                    };
+                } else {
+                    const rankIdx = validSorted.findIndex(v => v.stuId === item.stuId);
+                    const gradeInfo = getGradeInfoFromRules(item.total, item.maxTotal);
+                    resultMap[item.stuId] = {
+                        total: item.total,
+                        avg: item.avg,
+                        rank: rankIdx >= 0 ? rankIdx + 1 : null,
+                        grade: gradeInfo.label,
+                        gradeColor: gradeInfo.color
+                    };
+                }
+            });
+            return resultMap;
+        }
+
+        function extractAttendanceRecordsArrays(attPayload) {
+            const listOfMaps = [];
+            if (!attPayload || typeof attPayload !== 'object') return listOfMaps;
+
+            if (Array.isArray(attPayload)) {
+                attPayload.forEach(r => { if (r?.records && typeof r.records === 'object') listOfMaps.push(r.records); });
+                return listOfMaps;
+            }
+            if (Array.isArray(attPayload.rows)) {
+                attPayload.rows.forEach(r => { if (r?.records && typeof r.records === 'object') listOfMaps.push(r.records); });
+                return listOfMaps;
+            }
+            if (Array.isArray(attPayload.data)) {
+                attPayload.data.forEach(r => { if (r?.records && typeof r.records === 'object') listOfMaps.push(r.records); });
+                return listOfMaps;
+            }
+            if (attPayload.records && typeof attPayload.records === 'object' && !Array.isArray(attPayload.records)) {
+                listOfMaps.push(attPayload.records);
+                return listOfMaps;
+            }
+            if (attPayload.data?.records && typeof attPayload.data.records === 'object') {
+                listOfMaps.push(attPayload.data.records);
+                return listOfMaps;
+            }
+            return listOfMaps;
+        }
+
+        function getStudentAttendanceStats(stuId) {
+            const noteObj = getStudentNoteObj(stuId);
+            if (noteObj.excused !== null || noteObj.unexcused !== null) {
+                const e = Number(noteObj.excused) || 0;
+                const u = Number(noteObj.unexcused) || 0;
+                return { excused: e, unexcused: u, total: e + u };
+            }
+
+            const cache = getClassCache(selectedClassId);
+            const meta = getSelectedPeriodMeta();
+            let targetMonths = [];
+
+            if (meta.monthNum) {
+                targetMonths = [meta.monthNum];
+            } else if (meta.sem === 1 || meta.sem === 2) {
+                targetMonths = PERIOD_GROUPS[0].items.filter(m => m.sem === meta.sem).map(m => m.monthNum);
+            }
+
+            let excused = 0;
+            let unexcused = 0;
+            targetMonths.forEach(mNum => {
+                const stuMaps = cache.attendanceByMonth[mNum]?.[String(stuId)] || [];
+                stuMaps.forEach(stuRec => {
+                    if (stuRec && typeof stuRec === 'object') {
+                        Object.values(stuRec).forEach(codeVal => {
+                            const code = String(codeVal || '').trim().toUpperCase();
+                            if (code === 'P' || code === 'EXCUSED' || code === 'PERMISSION' || code === 'ច្បាប់') {
+                                excused += 1;
+                            } else if (code === 'A' || code === 'ABSENT' || code === 'UNEXCUSED' || code === 'អវត្តមាន') {
+                                unexcused += 1;
+                            }
+                        });
+                    }
+                });
+            });
+
+            return { excused, unexcused, total: excused + unexcused };
+        }
+
+        function formatScoreDisplay(val) {
+            if (val === null || val === undefined) return '០០';
+            const rounded = Math.round(Number(val) * 100) / 100;
+            const str = Number.isInteger(rounded) && rounded < 10 ? `0${rounded}` : String(rounded);
+            return toKhmerNum(str);
+        }
+
+        function getHeadingTitleText() {
+            const meta = getSelectedPeriodMeta();
+            if (selectedPeriod.startsWith('ខែ')) {
+                return `ពិន្ទុ ប្រចាំ${selectedPeriod}`;
+            }
+            return `លទ្ធផលសិក្សា ${meta.label}`;
+        }
+
+        function getAttendanceColumnHeader() {
+            const meta = getSelectedPeriodMeta();
+            if (selectedPeriod.startsWith('ខែ')) {
+                return selectedPeriod.replace(/^ខែ/, '');
+            }
+            return meta.label;
+        }
+
+        function getIssuedAtPlaceText() {
+            const issued = String(currentSchool?.issued_at || '').trim();
+            return issued ? `ធ្វើនៅ ${issued}` : 'ធ្វើនៅ...................';
+        }
+
+        function buildSingleStudentTrackingSheetHtml(stu) {
+            const meta = getSelectedPeriodMeta();
+            const subjectRows = getActiveSubjectRows();
+            const rankingsMap = computeClassRankings(subjectRows);
+            const stuStats = rankingsMap[stu.id] || { total: null, avg: null, rank: null, grade: '', gradeColor: '#059669' };
+            const attStats = getStudentAttendanceStats(stu.id);
+            const noteObj = getStudentNoteObj(stu.id);
+
+            const totalStudentsCount = studentsList.length;
+            const femaleStudentsCount = studentsList.filter(s => {
+                const g = String(s.gender || '').trim().toLowerCase();
+                return g === 'f' || g === 'female' || g === 'ស្រី';
+            }).length;
+
+            const stuGenderRaw = String(stu.gender || '').trim().toLowerCase();
+            const stuGenderKh = (stuGenderRaw === 'f' || stuGenderRaw === 'female' || stuGenderRaw === 'ស្រី')
+                ? 'ស្រី'
+                : (stuGenderRaw ? 'ប្រុស' : '.......');
+
+            const principalRole = String(currentSchool?.management_role || 'នាយក').trim();
+            const principalName = String(currentSchool?.principal_name || '').trim();
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const homeroomTeacher = String(clsObj?.homeroom_teacher_name || '').trim();
+            const issuedAtPrefix = getIssuedAtPlaceText();
+
+            const minRows = Math.max(21, subjectRows.length);
+            let subjectTableBodyHtml = '';
+
+            for (let i = 0; i < minRows; i++) {
+                const row = subjectRows[i] || null;
+                if (row) {
+                    const sc = getResolvedSubjectScore(stu.id, row);
+                    const gradeInfo = sc !== null ? getGradeInfoFromRules(sc, row.maxScore) : { label: '', color: '#059669' };
+                    subjectTableBodyHtml += `
+                        <tr>
+                            <td class="td-center">${toKhmerNum(i + 1)}</td>
+                            <td class="td-left">${escapeHtml(row.label)}</td>
+                            <td class="td-score-val">${formatScoreDisplay(sc)}</td>
+                            <td class="td-center">${renderGradeBadgeHtml(gradeInfo.label, gradeInfo.color)}</td>
+                            <td></td>
+                        </tr>
+                    `;
+                } else {
+                    subjectTableBodyHtml += `
+                        <tr>
+                            <td class="td-center">${toKhmerNum(i + 1)}</td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    `;
+                }
+            }
+
+            const overallGradeBadge = stuStats.grade
+                ? renderGradeBadgeHtml(stuStats.grade, stuStats.gradeColor)
+                : '...';
+
+            subjectTableBodyHtml += `
+                <tr>
+                    <td colspan="2" class="td-summary-label">ពិន្ទុសរុប</td>
+                    <td class="td-summary-val">${stuStats.total !== null ? toKhmerNum(Math.round(stuStats.total * 100) / 100) : '០០'}</td>
+                    <td class="td-center" style="font-weight:bold;">${overallGradeBadge}</td>
+                    <td class="td-center" style="font-weight:bold;">មធ្យមភាគ៖ ${stuStats.avg !== null ? toKhmerNum(stuStats.avg.toFixed(2)) : '០.០០'}</td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="td-summary-label">ចំណាត់ថ្នាក់ (${escapeHtml(meta.label)})</td>
+                    <td class="td-summary-val">${stuStats.rank !== null ? 'ទី ' + toKhmerNum(stuStats.rank) : '...'}</td>
+                    <td colspan="2" class="td-center">ក្នុងចំណោមសិស្ស ${toKhmerNum(totalStudentsCount)} នាក់</td>
+                </tr>
+            `;
+
+            return `
+                <div class="tracking-sheet">
+                    <div class="left-pane">
+                        <div class="tb-main-heading">${escapeHtml(getHeadingTitleText())}</div>
+
+                        <div class="tb-stu-meta">
+                            <div class="tb-meta-row">
+                                <div>របស់សិស្សឈ្មោះ៖ <span class="tb-meta-val">${escapeHtml(stu.full_name || '..............................')}</span></div>
+                                <div>ភេទ <span class="tb-meta-val">${escapeHtml(stuGenderKh)}</span></div>
+                            </div>
+                            <div class="tb-meta-row" style="justify-content:flex-end; gap:20px;">
+                                <div>ចំនួនសិស្សសរុប៖ <span class="tb-meta-val">${toKhmerNum(String(totalStudentsCount).padStart(2, '0'))}</span> នាក់</div>
+                                <div>ស្រី <span class="tb-meta-val">${toKhmerNum(String(femaleStudentsCount).padStart(2, '0'))}</span> នាក់</div>
+                            </div>
+                        </div>
+
+                        <table class="tb-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="5" class="tb-sec-banner">ក/លទ្ធផលនៃការសិក្សា</th>
+                                </tr>
+                                <tr>
+                                    <th class="tb-col-head" style="width:8%;">ល.រ</th>
+                                    <th class="tb-col-head" style="width:34%;">មុខវិជ្ជា</th>
+                                    <th class="tb-col-head" style="width:13%;">ពិន្ទុ</th>
+                                    <th class="tb-col-head" style="width:22%;">និទ្ទេស</th>
+                                    <th class="tb-col-head" style="width:23%;">សេចក្តីផ្សេងៗ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${subjectTableBodyHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="right-pane">
+                        <table class="att-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="4" class="tb-sec-banner">ខ/ចំនួនអវត្តមាន</th>
+                                </tr>
+                                <tr>
+                                    <th style="width:10%;"></th>
+                                    <th class="tb-col-head" style="width:34%;">អវត្តមាន</th>
+                                    <th class="tb-col-head" style="width:28%;">${escapeHtml(getAttendanceColumnHeader())}</th>
+                                    <th class="tb-col-head" style="width:28%;">សរុប</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td></td>
+                                    <td>- មានច្បាប់</td>
+                                    <td class="td-center">
+                                        <input type="number" min="0" class="att-input" value="${attStats.excused}" onchange="onTrackingFieldEdit(${stu.id}, 'excused', this.value)">
+                                        <span class="att-print-val">${toKhmerNum(attStats.excused)} ដង</span>
+                                    </td>
+                                    <td rowspan="2" class="td-center" style="font-weight:bold; color:#0f172a;">
+                                        ${toKhmerNum(String(attStats.total).padStart(2, '0'))} ដង
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td></td>
+                                    <td>- ឥតច្បាប់</td>
+                                    <td class="td-center">
+                                        <input type="number" min="0" class="att-input" value="${attStats.unexcused}" onchange="onTrackingFieldEdit(${stu.id}, 'unexcused', this.value)">
+                                        <span class="att-print-val">${toKhmerNum(attStats.unexcused)} ដង</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="sec-title-right">គ/មូលវិចារ</div>
+
+                        <div class="remarks-grid">
+                            <div>
+                                <div class="dotted-fill-line">
+                                    <span>${escapeHtml(principalRole)}</span>
+                                    <input type="text" class="inline-remark-input" value="${escapeHtml(noteObj.principalLine1)}" oninput="onTrackingFieldEdit(${stu.id}, 'principalLine1', this.value)">
+                                </div>
+                                <div class="dotted-fill-line">
+                                    <input type="text" class="inline-remark-input" value="${escapeHtml(noteObj.principalLine2)}" oninput="onTrackingFieldEdit(${stu.id}, 'principalLine2', this.value)">
+                                </div>
+                                <div class="dotted-fill-line"></div>
+                                <div class="dotted-fill-line"></div>
+                                <div style="margin-top:4px;">ថ្ងៃទី...........ខែ...........ឆ្នាំ.........</div>
+                                <div style="margin-top:2px;">ជ-នាយក..................................</div>
+                                <div class="sig-footer-name">${escapeHtml(principalName)}</div>
+                            </div>
+
+                            <div class="remark-col-right">
+                                <div>គ្រូទទួលបន្ទុក</div>
+                                <div class="dotted-fill-line">
+                                    <input type="text" class="inline-remark-input" value="${escapeHtml(noteObj.teacherLine1)}" oninput="onTrackingFieldEdit(${stu.id}, 'teacherLine1', this.value)">
+                                </div>
+                                <div class="dotted-fill-line">
+                                    <input type="text" class="inline-remark-input" value="${escapeHtml(noteObj.teacherLine2)}" oninput="onTrackingFieldEdit(${stu.id}, 'teacherLine2', this.value)">
+                                </div>
+                                <div class="dotted-fill-line"></div>
+                                <div style="margin-top:4px;">${escapeHtml(issuedAtPrefix)} ថ្ងៃទី....ខែ....ឆ្នាំ....</div>
+                                <div style="margin-top:2px;">គ្រូទទួលបន្ទុក</div>
+                                <div class="sig-footer-name">${escapeHtml(homeroomTeacher)}</div>
+                            </div>
+                        </div>
+
+                        <div class="sec-title-right" style="margin-top:10px;">ឃ/មតិរបស់មាតាបិតាសិស្ស ឬ អាណាព្យាបាលសិស្ស</div>
+
+                        <div class="parent-box">
+                            <div class="dotted-fill-line"></div>
+                            <div class="dotted-fill-line"></div>
+                            <div class="dotted-fill-line">
+                                <span>សំណូមពរ៖</span>
+                            </div>
+                            <div class="dotted-fill-line"></div>
+                            <div class="dotted-fill-line"></div>
+
+                            <div class="parent-footer-grid">
+                                <div class="parent-left-note">
+                                    <div>អញ្ជើញឪពុកម្តាយលើកទី........ថ្ងៃទី.......ខែ.......ឆ្នាំ........</div>
+                                    <div>សំគាល់៖ស្នើប្រគល់សៀវភៅតាមដាននេះជូនមក</div>
+                                    <div style="padding-left:46px;">គ្រូបន្ទុកថ្នាក់នៅថ្ងៃទី ០៥ រៀងរាល់ខែ</div>
+                                </div>
+                                <div class="parent-right-sig">
+                                    <div>ថ្ងៃទី.........ខែ.........ឆ្នាំ.........</div>
+                                    <div>ហត្ថលេខាមាតាបិតា ឬ អាណាព្យាបាល</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setLoadingStatus(isLoading) {
+            const badge = document.getElementById('loading-status-badge');
+            if (badge) badge.style.display = isLoading ? 'inline-block' : 'none';
+            const sheet = document.querySelector('#tracking-container .tracking-sheet');
+            if (sheet) {
+                if (isLoading) sheet.classList.add('is-loading');
+                else sheet.classList.remove('is-loading');
+            }
+        }
+
+        function renderCurrentTrackingView(renderAllStudents = false) {
+            const container = document.getElementById('tracking-container');
+            if (!container) return;
+
+            if (!studentsList || studentsList.length === 0) {
+                container.innerHTML = '<div class="notice">មិនទាន់មានបញ្ជីឈ្មោះសិស្សក្នុងថ្នាក់នេះទេ។</div>';
+                return;
+            }
+
+            if (renderAllStudents) {
+                container.innerHTML = studentsList.map(stu => buildSingleStudentTrackingSheetHtml(stu)).join('');
+            } else {
+                const targetStu = studentsList.find(s => Number(s.id) === Number(selectedStudentId)) || studentsList[0];
+                selectedStudentId = targetStu.id;
+                container.innerHTML = buildSingleStudentTrackingSheetHtml(targetStu);
+            }
+        }
+
+        function printSingleStudent() {
+            renderCurrentTrackingView(false);
+            setTimeout(() => window.print(), 150);
+        }
+
+        function printAllStudentsInClass() {
+            if (!studentsList || studentsList.length === 0) return;
+            renderCurrentTrackingView(true);
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => renderCurrentTrackingView(false), 500);
+            }, 250);
+        }
+
+        function updateDropdownControls() {
+            const clsEl = document.getElementById('filter_class_id');
+            const periodEl = document.getElementById('filter_period');
+            const stuEl = document.getElementById('filter_student_id');
+            const printAllBtn = document.getElementById('btn-print-all');
+
+            if (clsEl) {
+                clsEl.innerHTML = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+            }
+            if (periodEl) {
+                periodEl.value = selectedPeriod;
+            }
+            if (stuEl) {
+                stuEl.innerHTML = studentsList.length > 0
+                    ? studentsList.map((s, idx) => `<option value="${s.id}" ${Number(s.id) === Number(selectedStudentId) ? 'selected' : ''}>${idx + 1}. ${escapeHtml(s.full_name)}</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានសិស្ស --</option>';
+            }
+            if (printAllBtn) {
+                printAllBtn.textContent = `🖨️ បោះពុម្ពសិស្សទាំងអស់ (${studentsList.length} នាក់)`;
+            }
+        }
+
+        async function onTrackingControlChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const periodEl = document.getElementById('filter_period');
+            const stuEl = document.getElementById('filter_student_id');
+
+            const prevClassId = selectedClassId;
+            const prevPeriod = selectedPeriod;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (periodEl) selectedPeriod = periodEl.value || 'ខែវិច្ឆិកា';
+            if (stuEl) selectedStudentId = Number(stuEl.value) || null;
+
+            if (selectedClassId !== prevClassId || selectedPeriod !== prevPeriod) {
+                await syncPeriodAndRender(selectedClassId !== prevClassId);
+            } else {
+                renderCurrentTrackingView(false);
+            }
+        }
+
+        function mergeUniqueSubjects(existingArr, incomingArr) {
+            const map = new Map();
+            (existingArr || []).forEach(s => map.set(String(s.id), s));
+            (incomingArr || []).forEach(s => map.set(String(s.id), s));
+            return Array.from(map.values());
+        }
+
+        async function fetchPeriodScoresIntoCache(activeSchoolId, clsId, dbPeriod, clsObj) {
+            const cache = getClassCache(clsId);
+            if (cache.scoresByPeriod[dbPeriod]) return null;
+
+            const params = new URLSearchParams();
+            if (activeSchoolId) params.set('school_id', activeSchoolId);
+            if (clsId) params.set('class_id', String(clsId));
+            if (dbPeriod) {
+                params.set('period_label', dbPeriod);
+                params.set('month', dbPeriod);
+            }
+            if (clsObj?.academic_year) params.set('academic_year', clsObj.academic_year);
+
+            const [resScores, resReport] = await Promise.all([
+                fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' }),
+                clsId ? fetch('/api/score-report-data?' + params.toString(), { cache: 'no-store', credentials: 'include' }).catch(() => null) : Promise.resolve(null)
+            ]);
+
+            if (resScores.status === 401) return { status: 401 };
+
+            const data = resScores.ok ? await resScores.json() : {};
+            const reportData = (resReport && resReport.ok) ? await resReport.json() : {};
+
+            const resolvedClsId = data.selectedClassId || clsId;
+            const targetCache = getClassCache(resolvedClsId);
+
+            let finalReportData = reportData;
+            if (!clsId && resolvedClsId) {
+                const p2 = new URLSearchParams(params);
+                p2.set('class_id', String(resolvedClsId));
+                const r2 = await fetch('/api/score-report-data?' + p2.toString(), { cache: 'no-store', credentials: 'include' }).catch(() => null);
+                if (r2 && r2.ok) finalReportData = await r2.json();
+            }
+
+            if (Array.isArray(data.subjects) && data.subjects.length > 0) {
+                targetCache.allSubjects = mergeUniqueSubjects(targetCache.allSubjects, data.subjects);
+                targetCache.subjectsByPeriod[dbPeriod] = data.subjects;
+            }
+            if (Array.isArray(finalReportData.subjects) && finalReportData.subjects.length > 0) {
+                targetCache.allSubjects = mergeUniqueSubjects(targetCache.allSubjects, finalReportData.subjects);
+            }
+            if (Array.isArray(finalReportData.gradeRules) && finalReportData.gradeRules.length > 0) {
+                gradeRulesList = finalReportData.gradeRules;
+            }
+
+            const mergedPayload = {
+                ...data,
+                scoreRows: finalReportData.scoreRows || data.scoreRows || data.studentScores || []
+            };
+
+            targetCache.scoresByPeriod[dbPeriod] = parseScoresPayload(mergedPayload, dbPeriod);
+            return { status: 200, data };
+        }
+
+        async function fetchMonthAttendanceIntoCache(activeSchoolId, clsId, clsObj, monthNum, periodLabel) {
+            const cache = getClassCache(clsId);
+            if (cache.attendanceByMonth[monthNum]) return;
+
+            try {
+                const yearNum = resolveAttendanceYear(clsObj, monthNum);
+                const attParams = new URLSearchParams();
+                if (activeSchoolId) attParams.set('school_id', activeSchoolId);
+                if (clsId) attParams.set('class_id', String(clsId));
+                if (yearNum) attParams.set('year', String(yearNum));
+                if (monthNum) attParams.set('month', String(monthNum));
+                if (periodLabel) attParams.set('period_label', periodLabel);
+
+                const attRes = await fetch('/api/attendance?' + attParams.toString(), { cache: 'no-store', credentials: 'include' });
+                if (!attRes.ok) {
+                    cache.attendanceByMonth[monthNum] = {};
+                    return;
+                }
+                const attData = await attRes.json();
+                const maps = extractAttendanceRecordsArrays(attData);
+                const byStu = {};
+                maps.forEach(m => {
+                    Object.entries(m).forEach(([stuId, codes]) => {
+                        if (!byStu[stuId]) byStu[stuId] = [];
+                        byStu[stuId].push(codes);
+                    });
+                });
+                cache.attendanceByMonth[monthNum] = byStu;
+            } catch (_) {
+                cache.attendanceByMonth[monthNum] = {};
+            }
+        }
+
+        async function syncPeriodAndRender(isClassChanged = false) {
+            const app = document.getElementById('tracking-app');
+            setLoadingStatus(true);
+
+            try {
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                const meta = getSelectedPeriodMeta();
+                const dbPeriod = meta.dbPeriod || selectedPeriod;
+                const existingClsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+
+                const fetched = await fetchPeriodScoresIntoCache(activeSchoolId, selectedClassId, dbPeriod, existingClsObj);
+                if (fetched?.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                if (fetched?.data) {
+                    const data = fetched.data;
+                    currentSchool = data.school || currentSchool;
+                    classesList = Array.isArray(data.classes) ? data.classes : classesList;
+                    studentsList = Array.isArray(data.students) ? data.students : studentsList;
+                    if (Array.isArray(data.gradeRules) && data.gradeRules.length > 0) {
+                        gradeRulesList = data.gradeRules;
+                    }
+                    selectedClassId = data.selectedClassId || selectedClassId || (classesList[0]?.id ?? null);
+                }
+
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+
+                if (!studentsList.some(s => Number(s.id) === Number(selectedStudentId))) {
+                    selectedStudentId = studentsList[0]?.id ?? null;
+                }
+
+                if (meta.isExam) {
+                    const semMonths = PERIOD_GROUPS[0].items.filter(m => m.sem === meta.sem);
+                    await Promise.all(
+                        semMonths.map(m => fetchMonthAttendanceIntoCache(activeSchoolId, selectedClassId, clsObj, m.monthNum, m.value))
+                    );
+                } else if (meta.monthNum) {
+                    await fetchMonthAttendanceIntoCache(activeSchoolId, selectedClassId, clsObj, meta.monthNum, selectedPeriod);
+                }
+
+                loadCustomNotes();
+
+                if (!isShellRendered) {
+                    const periodOptionsHtml = PERIOD_GROUPS.map(g => `
+                        <optgroup label="${escapeHtml(g.groupLabel)}">
+                            ${g.items.map(it => `<option value="${escapeHtml(it.value)}" ${it.value === selectedPeriod ? 'selected' : ''}>${escapeHtml(it.label)}</option>`).join('')}
+                        </optgroup>
+                    `).join('');
+
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">📒 សៀវភៅតាមដានការសិក្សា</span>
+                                <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                                <span id="loading-status-badge" class="status-badge">⏳ កំពុងផ្ទុកទិន្នន័យ...</span>
+                            </div>
+                            <div class="toolbar">
+                                <button type="button" class="btn btn-amber" onclick="printSingleStudent()">🖨️ បោះពុម្ពសិស្សនេះ (១ សន្លឹក)</button>
+                                <button type="button" id="btn-print-all" class="btn btn-emerald" onclick="printAllStudentsInClass()">🖨️ បោះពុម្ពសិស្សទាំងអស់ (${studentsList.length} នាក់)</button>
+                            </div>
+                        </div>
+
+                        <div class="control-panel">
+                            <div class="filter-grid">
+                                <div class="field-group">
+                                    <label>ថ្នាក់រៀន</label>
+                                    <select id="filter_class_id" onchange="onTrackingControlChanged()"></select>
+                                </div>
+                                <div class="field-group">
+                                    <label>រយៈពេល (ប្រចាំខែ / ប្រឡងឆមាស)</label>
+                                    <select id="filter_period" onchange="onTrackingControlChanged()">${periodOptionsHtml}</select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ជ្រើសរើសឈ្មោះសិស្ស</label>
+                                    <select id="filter_student_id" onchange="onTrackingControlChanged()"></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tracking-container"></div>
+                    `;
+                    isShellRendered = true;
+                }
+
+                if (isClassChanged || !document.getElementById('filter_class_id')?.options.length) {
+                    updateDropdownControls();
+                } else {
+                    const periodEl = document.getElementById('filter_period');
+                    if (periodEl) periodEl.value = selectedPeriod;
+                }
+
+                renderCurrentTrackingView(false);
+            } catch (err) {
+                console.error(err);
+                const container = document.getElementById('tracking-container') || app;
+                container.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យសៀវភៅតាមដាន៖<br>${escapeHtml(err.message || err)}</div>`;
+            } finally {
+                setLoadingStatus(false);
+            }
+        }
+
+        syncPeriodAndRender(true);
+    </script>
+</body>
+</html>

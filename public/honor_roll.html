@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងកិត្តិយស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Kantumruy+Pro:wght@400;600;700&family=Moul&family=Noto+Serif+Khmer:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --board-zoom: 1;
+            --paper-border-color: #cbd5e1;
+            --paper-bg: #ffffff;
+            --photo-frame-color: #64748b;
+            --photo-radius: 0px;
+            --name-frame-color: #0f172a;
+            --name-bg: #ffffff;
+            --badge-color: #0284c7;
+            --student-font: 'Battambang', 'Siemreap', sans-serif;
+            --student-name-color: #0f172a;
+            --student-avg-color: #475569;
+            --rank-text-color: #ffffff;
+            --title-main-color: #0f172a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; }
+        .btn-blue:hover { background: #0369a1; }
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; }
+        .btn-slate { background: #475569; }
+        .btn-slate:hover { background: #334155; }
+        .btn-light {
+            background: #fff;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-light:hover { background: #f8fafc; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .control-panel h3 {
+            font-size: 14.5px;
+            color: #0284c7;
+            margin-bottom: 12px;
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .frames-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .frame-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .frame-card-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #334155;
+        }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+        input[type="color"] {
+            width: 38px;
+            height: 28px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 2px;
+            cursor: pointer;
+            background: #fff;
+        }
+        input[type="file"] {
+            font-size: 11.5px;
+            color: #475569;
+        }
+        .inline-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .zoom-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 12px;
+            margin-top: 12px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .zoom-bar input[type="range"] {
+            width: 180px;
+            cursor: pointer;
+        }
+        .zoom-label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0284c7;
+            min-width: 52px;
+        }
+
+        .board-viewport {
+            overflow-x: auto;
+            padding: 6px 0;
+        }
+        .honor-board-outer {
+            transform: scale(var(--board-zoom));
+            transform-origin: top center;
+            transition: transform 0.15s ease;
+            margin: 0 auto;
+            max-width: 980px;
+        }
+
+        .honor-paper {
+            position: relative;
+            background: var(--paper-bg);
+            border: 2px solid var(--paper-border-color);
+            border-radius: 12px;
+            padding: 24px 28px 34px 28px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+            overflow: hidden;
+        }
+        .honor-paper.paper-royal {
+            border-style: double;
+            border-width: 6px;
+        }
+        .honor-paper.paper-modern {
+            border-style: solid;
+            border-width: 2px;
+        }
+        .honor-paper.paper-classic {
+            border-style: ridge;
+            border-width: 5px;
+        }
+        .honor-paper.has-custom-paper-frame {
+            border-color: transparent;
+            background-color: #fff;
+        }
+        .custom-paper-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .honor-paper-content {
+            position: relative;
+            z-index: 3;
+        }
+
+        .official-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 10px;
+        }
+        .official-left-block {
+            text-align: left;
+            font-size: 13px;
+            line-height: 1.65;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .official-logo-img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            padding: 2px;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .official-right-motto {
+            text-align: center;
+            font-size: 13.5px;
+            line-height: 1.7;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .kingdom-motto-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            font-weight: normal;
+        }
+
+        .template-center-heading {
+            text-align: center;
+            margin: 8px 0 22px 0;
+        }
+        .template-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 24px;
+            font-weight: normal;
+            line-height: 1.5;
+            margin-bottom: 4px;
+            color: var(--title-main-color);
+        }
+        .template-main-title.style-3d {
+            color: var(--title-main-color);
+            text-shadow: 2px 2px 0 #0f172a, 3px 3px 0 #f97316;
+        }
+        .template-main-title.style-clean {
+            color: var(--title-main-color);
+        }
+        .template-sub-line {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            font-weight: normal;
+            color: #991b1b;
+            line-height: 1.65;
+        }
+        .template-class-line {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14.5px;
+            font-weight: normal;
+            color: #0f172a;
+            line-height: 1.6;
+        }
+
+        .podium-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            margin-top: 8px;
+        }
+        .podium-row-1 {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+        .podium-row-pairs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(240px, 340px));
+            gap: 24px 44px;
+            justify-content: center;
+            width: 100%;
+        }
+        @media (max-width: 640px) {
+            .podium-row-pairs {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .honor-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .khmer-rank-top {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 20px;
+            font-weight: normal;
+            color: #dc2626;
+            line-height: 1.2;
+        }
+
+        .photo-frame-wrap {
+            position: relative;
+            width: 124px;
+            height: 156px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .photo-frame-wrap.shape-circle {
+            width: 132px;
+            height: 132px;
+        }
+        .photo-frame-box {
+            width: 82%;
+            height: 82%;
+            border: 2px solid var(--photo-frame-color);
+            border-radius: var(--photo-radius);
+            overflow: hidden;
+            background: #e0f2fe;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+        }
+        .photo-frame-wrap.shape-circle .photo-frame-box {
+            border-radius: 50%;
+        }
+        .photo-frame-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .photo-initial {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0369a1;
+        }
+        .photo-custom-frame-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .photo-frame-wrap.frame-mode-multiply .photo-custom-frame-img {
+            z-index: 3;
+            mix-blend-mode: multiply;
+        }
+        .photo-frame-wrap.frame-mode-overlay .photo-custom-frame-img {
+            z-index: 3;
+        }
+
+        .name-capsule-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            min-height: 50px;
+            background: var(--name-bg);
+            border: 2px solid var(--name-frame-color);
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            padding: 5px 18px 5px 8px;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+        .name-capsule-wrap.style-ornate {
+            border-radius: 8px;
+            border-width: 2px;
+            padding: 8px 18px;
+            justify-content: center;
+        }
+        .name-capsule-wrap.style-double {
+            border-style: double;
+            border-width: 4px;
+            border-radius: 12px;
+            justify-content: center;
+        }
+        .name-capsule-wrap.has-custom-name-frame {
+            border-color: transparent !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            padding: 12px 34px;
+            min-height: 60px;
+        }
+        .rank-circle-badge {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 50%;
+            background: var(--badge-color);
+            color: var(--rank-text-color);
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            font-weight: normal;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+        .student-honor-name {
+            flex: 1;
+            text-align: center;
+            font-family: var(--student-font);
+            font-weight: bold;
+            font-size: 15.5px;
+            color: var(--student-name-color);
+            position: relative;
+            z-index: 2;
+        }
+        .student-avg-mini {
+            font-family: var(--student-font);
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--student-avg-color);
+            white-space: nowrap;
+            position: relative;
+            z-index: 2;
+        }
+        .name-custom-frame-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .name-capsule-wrap.name-frame-multiply .name-custom-frame-img {
+            z-index: 3;
+            mix-blend-mode: multiply;
+        }
+        .name-capsule-wrap.name-frame-overlay .name-custom-frame-img {
+            z-index: 3;
+        }
+
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-top: 28px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+        .sig-bold { font-weight: bold; }
+        .sig-space { height: 60px; }
+
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+        .debug-status {
+            font-size: 11.5px;
+            color: #475569;
+            margin-top: 4px;
+        }
+
+        @media print {
+            .sticky-header, .control-panel { display: none !important; }
+            body { background: #fff; padding: 0; }
+            .honor-board-outer { transform: scale(var(--board-zoom)); max-width: 100%; }
+            .honor-paper { box-shadow: none; }
+            .photo-frame-wrap.frame-mode-multiply .photo-custom-frame-img,
+            .name-capsule-wrap.name-frame-multiply .name-custom-frame-img {
+                mix-blend-mode: multiply;
+            }
+        }
+    </style>
+</head>
+<body>
+    <input type="file" id="single_student_photo_picker" accept="image/*" style="display:none;" onchange="onSingleStudentPhotoPicked(event)">
+    <div id="honor-roll-app">កំពុងទាញទិន្នន័យតារាងកិត្តិយស...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let subjectsList = [];
+        let gradeRulesList = [];
+        let gradeDisplayMode = localStorage.getItem('grade_display_mode') || 'km';
+        let selectedClassId = null;
+        let selectedPeriod = 'ខែវិច្ឆិកា';
+        let userPickedPeriod = false;
+        let scoreMapByStudent = {};
+        let pickingStudentId = null;
+        let localStudentPhotoMap = {};
+
+        const DEFAULT_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#e0f2fe"/><text x="32" y="40" text-anchor="middle" font-size="26">🏫</text></svg>'
+        );
+
+        let honorConfig = {
+            photoMode: 'with_photo',
+            topLimit: '5',
+            titleStyle: 'style-clean',
+            titleColor: '#0f172a',
+            studentFont: "'Battambang', 'Siemreap', sans-serif",
+            studentNameColor: '#0f172a',
+            studentAvgColor: '#475569',
+            rankTextColor: '#ffffff',
+            showAvgScore: 'yes',
+            paperStyle: 'paper-modern',
+            paperColor: '#cbd5e1',
+            paperBg: '#ffffff',
+            customPaperFrameUrl: '',
+            photoShape: 'rect',
+            photoColor: '#94a3b8',
+            photoFrameMode: 'border_around',
+            customPhotoFrameUrl: '',
+            nameStyle: 'capsule',
+            nameColor: '#0f172a',
+            nameBg: '#ffffff',
+            badgeColor: '#0284c7',
+            nameFrameMode: 'border_around',
+            customNameFrameUrl: '',
+            zoom: 100
+        };
+
+        const HONOR_STORAGE_KEY = 'honor_roll_template_config_v9';
+        const LOCAL_STUDENT_PHOTOS_KEY = 'honor_roll_student_photos_v1';
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function toKhmerDigits(num) {
+            return String(num ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)] ?? d);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatClassLabelForHeader(rawClassName) {
+            const name = String(rawClassName || '').trim();
+            if (!name || name === '-') return 'ថ្នាក់៖ -';
+            return name.startsWith('ថ្នាក់') ? name : `ថ្នាក់៖ ${name}`;
+        }
+
+        function loadLocalStudentPhotos() {
+            try {
+                localStudentPhotoMap = JSON.parse(localStorage.getItem(LOCAL_STUDENT_PHOTOS_KEY) || '{}') || {};
+            } catch (_) {
+                localStudentPhotoMap = {};
+            }
+        }
+
+        function saveLocalStudentPhotos() {
+            try {
+                localStorage.setItem(LOCAL_STUDENT_PHOTOS_KEY, JSON.stringify(localStudentPhotoMap));
+            } catch (_) {}
+        }
+
+        function triggerStudentPhotoPick(studentId) {
+            pickingStudentId = Number(studentId);
+            const picker = document.getElementById('single_student_photo_picker');
+            if (picker) {
+                picker.value = '';
+                picker.click();
+            }
+        }
+
+        function onSingleStudentPhotoPicked(event) {
+            const file = event?.target?.files?.[0];
+            if (!file || !pickingStudentId) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                localStudentPhotoMap[String(pickingStudentId)] = String(reader.result || '');
+                saveLocalStudentPhotos();
+                renderHonorBoard();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearAllLocalStudentPhotos() {
+            localStudentPhotoMap = {};
+            saveLocalStudentPhotos();
+            renderHonorBoard();
+        }
+
+        function loadHonorConfig() {
+            try {
+                const raw = localStorage.getItem(HONOR_STORAGE_KEY);
+                if (raw) {
+                    honorConfig = { ...honorConfig, ...JSON.parse(raw) };
+                }
+            } catch (_) {}
+        }
+
+        function saveHonorConfig() {
+            try {
+                localStorage.setItem(HONOR_STORAGE_KEY, JSON.stringify(honorConfig));
+            } catch (_) {}
+        }
+
+        function applyVisualVariables() {
+            const root = document.documentElement;
+            const z = Math.min(140, Math.max(60, Number(honorConfig.zoom) || 100));
+            honorConfig.zoom = z;
+            root.style.setProperty('--board-zoom', String(z / 100));
+            root.style.setProperty('--paper-border-color', honorConfig.paperColor || '#cbd5e1');
+            root.style.setProperty('--paper-bg', honorConfig.paperBg || '#ffffff');
+            root.style.setProperty('--photo-frame-color', honorConfig.photoColor || '#94a3b8');
+            root.style.setProperty('--photo-radius', honorConfig.photoShape === 'circle' ? '50%' : '0px');
+            root.style.setProperty('--name-frame-color', honorConfig.nameColor || '#0f172a');
+            root.style.setProperty('--name-bg', honorConfig.nameBg || '#ffffff');
+            root.style.setProperty('--badge-color', honorConfig.badgeColor || '#0284c7');
+            root.style.setProperty('--student-font', honorConfig.studentFont || "'Battambang', 'Siemreap', sans-serif");
+            root.style.setProperty('--student-name-color', honorConfig.studentNameColor || '#0f172a');
+            root.style.setProperty('--student-avg-color', honorConfig.studentAvgColor || '#475569');
+            root.style.setProperty('--rank-text-color', honorConfig.rankTextColor || '#ffffff');
+            root.style.setProperty('--title-main-color', honorConfig.titleColor || '#0f172a');
+
+            const zoomRange = document.getElementById('zoom_range_input');
+            const zoomText = document.getElementById('zoom_percent_text');
+            if (zoomRange) zoomRange.value = String(z);
+            if (zoomText) zoomText.textContent = `${z}%`;
+        }
+
+        function setZoomLevel(newPercent) {
+            honorConfig.zoom = Math.min(140, Math.max(60, Number(newPercent) || 100));
+            saveHonorConfig();
+            applyVisualVariables();
+        }
+
+        function stepZoom(delta) {
+            setZoomLevel((Number(honorConfig.zoom) || 100) + delta);
+        }
+
+        function handleCustomFrameUpload(event, targetKey) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                honorConfig[targetKey] = String(reader.result || '');
+                saveHonorConfig();
+                renderHonorBoard();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCustomFrame(targetKey) {
+            honorConfig[targetKey] = '';
+            saveHonorConfig();
+            renderHonorBoard();
+        }
+
+        function onConfigInputChange() {
+            honorConfig.photoMode = document.getElementById('cfg_photo_mode')?.value || 'with_photo';
+            honorConfig.topLimit = document.getElementById('cfg_top_limit')?.value || '5';
+            honorConfig.titleStyle = document.getElementById('cfg_title_style')?.value || 'style-clean';
+            honorConfig.titleColor = document.getElementById('cfg_title_color')?.value || '#0f172a';
+            honorConfig.studentFont = document.getElementById('cfg_student_font')?.value || "'Battambang', 'Siemreap', sans-serif";
+            honorConfig.studentNameColor = document.getElementById('cfg_student_name_color')?.value || '#0f172a';
+            honorConfig.studentAvgColor = document.getElementById('cfg_student_avg_color')?.value || '#475569';
+            honorConfig.rankTextColor = document.getElementById('cfg_rank_text_color')?.value || '#ffffff';
+            honorConfig.showAvgScore = document.getElementById('cfg_show_avg_score')?.value || 'yes';
+            honorConfig.paperStyle = document.getElementById('cfg_paper_style')?.value || 'paper-modern';
+            honorConfig.paperColor = document.getElementById('cfg_paper_color')?.value || '#cbd5e1';
+            honorConfig.paperBg = document.getElementById('cfg_paper_bg')?.value || '#ffffff';
+            honorConfig.photoShape = document.getElementById('cfg_photo_shape')?.value || 'rect';
+            honorConfig.photoColor = document.getElementById('cfg_photo_color')?.value || '#94a3b8';
+            honorConfig.photoFrameMode = document.getElementById('cfg_photo_frame_mode')?.value || 'border_around';
+            honorConfig.nameStyle = document.getElementById('cfg_name_style')?.value || 'capsule';
+            honorConfig.nameColor = document.getElementById('cfg_name_color')?.value || '#0f172a';
+            honorConfig.nameBg = document.getElementById('cfg_name_bg')?.value || '#ffffff';
+            honorConfig.badgeColor = document.getElementById('cfg_badge_color')?.value || '#0284c7';
+            honorConfig.nameFrameMode = document.getElementById('cfg_name_frame_mode')?.value || 'border_around';
+            saveHonorConfig();
+            applyVisualVariables();
+            renderHonorBoard();
+        }
+
+        function getEffectiveMaxScore(sub) {
+            const parts = Array.isArray(sub?.sub_components) ? sub.sub_components : [];
+            if (parts.length > 0) {
+                const sumPartsMax = parts.reduce((acc, p) => acc + (Number(p.max_score) > 0 ? Number(p.max_score) : 10), 0);
+                if (sumPartsMax > 0) return sumPartsMax;
+            }
+            return Number(sub?.max_score) > 0 ? Number(sub.max_score) : 10;
+        }
+
+        function computeStudentSummary(studentId) {
+            const stScores = scoreMapByStudent[studentId] || {};
+            let weightedSum = 0;
+            let totalCoeff = 0;
+            let rawSum = 0;
+
+            (subjectsList || []).forEach(sub => {
+                const entry = stScores[sub.id];
+                const rawScore = typeof entry === 'object' && entry !== null ? (Number(entry.total) || 0) : (Number(entry) || 0);
+                const maxScore = getEffectiveMaxScore(sub);
+                const coeff = Number(sub.coefficient) > 0 ? Number(sub.coefficient) : 1;
+                rawSum += rawScore;
+                weightedSum += ((rawScore / maxScore) * 10) * coeff;
+                totalCoeff += coeff;
+            });
+
+            const avgScore = totalCoeff > 0 ? Number((weightedSum / totalCoeff).toFixed(2)) : 0;
+            const totalScore = Number(rawSum.toFixed(2));
+            return { totalScore, avgScore };
+        }
+
+        function getRankedHonorList() {
+            const items = studentsList.map(stu => ({
+                student: stu,
+                ...computeStudentSummary(stu.id)
+            })).sort((a, b) => {
+                if (b.avgScore !== a.avgScore) return b.avgScore - a.avgScore;
+                return String(a.student.full_name || '').localeCompare(String(b.student.full_name || ''), 'km');
+            });
+
+            let currentRank = 1;
+            const ranked = items.map((item, idx) => {
+                if (idx > 0 && item.avgScore < items[idx - 1].avgScore) {
+                    currentRank = idx + 1;
+                }
+                return { ...item, rank: currentRank };
+            });
+
+            if (honorConfig.topLimit === 'all') return ranked;
+            const limitNum = Number(honorConfig.topLimit) || 5;
+            return ranked.filter(x => x.rank <= limitNum);
+        }
+
+        function getSolarDateText() {
+            const now = new Date();
+            const khmerMonths = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            return `ធ្វើនៅ ថ្ងៃទី ${now.getDate()} ខែ ${khmerMonths[now.getMonth()] || ''} ឆ្នាំ ${now.getFullYear()}`;
+        }
+
+        function normalizePhotoValue(val) {
+            const raw = String(val ?? '').trim();
+            if (!raw || raw.toLowerCase() === 'null' || raw.toLowerCase() === 'undefined') {
+                return '';
+            }
+            if (raw.startsWith('data:image/') || raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
+                return raw;
+            }
+            if (raw.length > 60) {
+                return 'data:image/jpeg;base64,' + raw;
+            }
+            return '';
+        }
+
+        function getStudentPhotoSource(stu) {
+            if (!stu || typeof stu !== 'object') return '';
+
+            const localPick = normalizePhotoValue(localStudentPhotoMap[String(stu.id)]);
+            if (localPick) return localPick;
+
+            const candidates = [
+                stu.photo_url,
+                stu.avatar_url,
+                stu.photo,
+                stu.image_url,
+                stu.student_photo
+            ];
+            for (const c of candidates) {
+                const normalized = normalizePhotoValue(c);
+                if (normalized) return normalized;
+            }
+            return '';
+        }
+
+        async function enrichPhotosFromStudentsEndpointIfNeeded() {
+            const missingAny = studentsList.some(s => !getStudentPhotoSource(s));
+            if (!missingAny || !selectedClassId) return;
+
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/students?' + params.toString(), {
+                    cache: 'no-store',
+                    credentials: 'include'
+                });
+                if (!res.ok) return;
+                const json = await res.json();
+                const list = Array.isArray(json) ? json : (json.students || json.data || []);
+                if (!Array.isArray(list) || list.length === 0) return;
+
+                const byId = new Map();
+                const byName = new Map();
+                list.forEach(item => {
+                    const p = normalizePhotoValue(item.photo_url || item.avatar_url || item.photo || item.image_url);
+                    if (!p) return;
+                    if (item.id != null) byId.set(Number(item.id), p);
+                    if (item.full_name) byName.set(String(item.full_name).trim(), p);
+                });
+
+                studentsList = studentsList.map(s => {
+                    if (getStudentPhotoSource(s)) return s;
+                    const found = byId.get(Number(s.id)) || byName.get(String(s.full_name || '').trim());
+                    return found ? { ...s, photo_url: found } : s;
+                });
+            } catch (_) {}
+        }
+
+        function renderSlotItem(item) {
+            const stu = item.student;
+            const kmRank = toKhmerDigits(item.rank);
+            const showPhoto = honorConfig.photoMode === 'with_photo';
+            const useCapsuleWithRank = honorConfig.nameStyle === 'capsule' && showPhoto;
+
+            const topKhmerNumberHtml = !useCapsuleWithRank
+                ? `<div class="khmer-rank-top">${escapeHtml(kmRank)}</div>`
+                : '';
+
+            let photoHtml = '';
+            if (showPhoto) {
+                const shapeCls = honorConfig.photoShape === 'circle' ? 'shape-circle' : '';
+                const frameModeCls = honorConfig.photoFrameMode === 'multiply'
+                    ? 'frame-mode-multiply'
+                    : (honorConfig.photoFrameMode === 'overlay' ? 'frame-mode-overlay' : 'frame-mode-around');
+
+                const photoSrc = getStudentPhotoSource(stu);
+                const safeName = escapeHtml(stu.full_name || 'S');
+                const initial = safeName.charAt(0).toUpperCase() || 'S';
+
+                const mediaHtml = photoSrc
+                    ? `<img src="${escapeHtml(photoSrc)}" alt="${safeName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                       <span class="photo-initial" style="display:none;">${initial}</span>`
+                    : `<span class="photo-initial">${initial}</span>`;
+
+                const customPhotoFrame = honorConfig.customPhotoFrameUrl
+                    ? `<img src="${escapeHtml(honorConfig.customPhotoFrameUrl)}" alt="" class="photo-custom-frame-img">`
+                    : '';
+
+                photoHtml = `
+                    <div class="photo-frame-wrap ${shapeCls} ${frameModeCls}" title="ចុចដើម្បីជ្រើសរើសរូបថតសិស្ស" onclick="triggerStudentPhotoPick(${Number(stu.id)})">
+                        ${customPhotoFrame}
+                        <div class="photo-frame-box">${mediaHtml}</div>
+                    </div>
+                `;
+            }
+
+            const nameStyleCls = honorConfig.nameStyle === 'ornate'
+                ? 'style-ornate'
+                : (honorConfig.nameStyle === 'double' ? 'style-double' : '');
+
+            const nameFrameModeCls = honorConfig.nameFrameMode === 'multiply'
+                ? 'name-frame-multiply'
+                : (honorConfig.nameFrameMode === 'overlay' ? 'name-frame-overlay' : 'name-frame-around');
+
+            const hasCustomNameCls = honorConfig.customNameFrameUrl ? 'has-custom-name-frame' : '';
+
+            const leftBadgeHtml = useCapsuleWithRank
+                ? `<span class="rank-circle-badge">${escapeHtml(kmRank)}</span>`
+                : '';
+
+            const avgScoreHtml = honorConfig.showAvgScore !== 'no'
+                ? `<span class="student-avg-mini">(${item.avgScore.toFixed(2)})</span>`
+                : '';
+
+            const customNameFrame = honorConfig.customNameFrameUrl
+                ? `<img src="${escapeHtml(honorConfig.customNameFrameUrl)}" alt="" class="name-custom-frame-img">`
+                : '';
+
+            return `
+                <div class="honor-slot">
+                    ${topKhmerNumberHtml}
+                    ${photoHtml}
+                    <div class="name-capsule-wrap ${nameStyleCls} ${nameFrameModeCls} ${hasCustomNameCls}">
+                        ${customNameFrame}
+                        ${leftBadgeHtml}
+                        <span class="student-honor-name">${escapeHtml(stu.full_name)}</span>
+                        ${avgScoreHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPodiumLayout(ranked) {
+            if (!ranked || ranked.length === 0) {
+                return `<div class="notice">មិនទាន់មានទិន្នន័យសិស្សសម្រាប់បង្ហាញក្នុងតារាងកិត្តិយសទេ។</div>`;
+            }
+
+            const firstItem = ranked[0];
+            const restItems = ranked.slice(1);
+
+            const pairsHtml = [];
+            for (let i = 0; i < restItems.length; i += 2) {
+                const leftItem = restItems[i];
+                const rightItem = restItems[i + 1];
+                pairsHtml.push(`
+                    <div class="podium-row-pairs">
+                        <div>${renderSlotItem(leftItem)}</div>
+                        <div>${rightItem ? renderSlotItem(rightItem) : ''}</div>
+                    </div>
+                `);
+            }
+
+            return `
+                <div class="podium-stage">
+                    <div class="podium-row-1">
+                        <div style="width:100%; max-width:340px;">
+                            ${renderSlotItem(firstItem)}
+                        </div>
+                    </div>
+                    ${pairsHtml.join('')}
+                </div>
+            `;
+        }
+
+        function renderHonorBoard() {
+            const container = document.getElementById('honor-board-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const provinceText = currentSchool?.province
+                ? `ខេត្ត${String(currentSchool.province).replace(/^ខេត្ត/, '').trim()}`
+                : '';
+            const schoolNameText = currentSchool?.school_name ? String(currentSchool.school_name).trim() : 'សាលាបឋមសិក្សា';
+            const principalNameText = currentSchool?.principal_name ? String(currentSchool.principal_name).trim() : '';
+            const mgmtRoleText = currentSchool?.management_role ? String(currentSchool.management_role).trim() : 'នាយក';
+            const issuedAtText = currentSchool?.issued_at
+                ? String(currentSchool.issued_at).trim()
+                : (provinceText || 'រាជធានី / ខេត្ត');
+            const issuedLocationLine = issuedAtText.startsWith('ធ្វើនៅ')
+                ? issuedAtText
+                : `ធ្វើនៅ ${issuedAtText} ${getSolarDateText().replace(/^ធ្វើនៅ\s*/, '')}`;
+            const homeroomTeacherText = clsObj?.homeroom_teacher_name ? String(clsObj.homeroom_teacher_name).trim() : '';
+            const classDisplay = formatClassLabelForHeader(clsObj?.class_name);
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const logoSrc = currentSchool?.logo_url ? escapeHtml(currentSchool.logo_url) : DEFAULT_LOGO;
+
+            const ranked = getRankedHonorList();
+            const paperClasses = [
+                'honor-paper',
+                honorConfig.paperStyle || 'paper-modern',
+                honorConfig.customPaperFrameUrl ? 'has-custom-paper-frame' : ''
+            ].join(' ');
+
+            const customPaperOverlay = honorConfig.customPaperFrameUrl
+                ? `<img src="${escapeHtml(honorConfig.customPaperFrameUrl)}" alt="" class="custom-paper-overlay">`
+                : '';
+
+            const titleCls = honorConfig.titleStyle === 'style-3d' ? 'style-3d' : 'style-clean';
+            const periodHeadingText = selectedPeriod === 'ប្រចាំឆ្នាំ'
+                ? 'ប្រចាំឆ្នាំ'
+                : `ប្រចាំ${selectedPeriod}`;
+
+            container.innerHTML = `
+                <div class="${paperClasses}">
+                    ${customPaperOverlay}
+                    <div class="honor-paper-content">
+                        <div class="official-top-bar">
+                            <div class="official-left-block">
+                                <img src="${logoSrc}" alt="Logo" class="official-logo-img" onerror="this.onerror=null;this.src='${DEFAULT_LOGO}';">
+                                <div>មន្ទីរអប់រំ យុវជន និងកីឡា ${escapeHtml(provinceText)}</div>
+                                <div>${escapeHtml(schoolNameText)}</div>
+                            </div>
+                            <div class="official-right-motto">
+                                <div class="kingdom-motto-title">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                                <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            </div>
+                        </div>
+
+                        <div class="template-center-heading">
+                            <div class="template-main-title ${titleCls}">តារាងកិត្តិយស</div>
+                            <div class="template-sub-line">${escapeHtml(periodHeadingText)}</div>
+                            <div class="template-class-line">${escapeHtml(classDisplay)} &nbsp;|&nbsp; ឆ្នាំសិក្សា៖ ${escapeHtml(academicYearText)}</div>
+                        </div>
+
+                        ${renderPodiumLayout(ranked)}
+
+                        <div class="signatures-grid">
+                            <div>
+                                <div class="sig-bold">បានឃើញ និងឯកភាព</div>
+                                <div class="sig-bold">${escapeHtml(mgmtRoleText)}</div>
+                                <div class="sig-space"></div>
+                                ${principalNameText ? `<div class="sig-bold">${escapeHtml(principalNameText)}</div>` : ''}
+                            </div>
+                            <div>
+                                <div>ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥...</div>
+                                <div>${escapeHtml(issuedLocationLine)}</div>
+                                <div class="sig-bold">គ្រូបន្ទុកថ្នាក់</div>
+                                <div class="sig-space"></div>
+                                ${homeroomTeacherText ? `<div class="sig-bold">${escapeHtml(homeroomTeacherText)}</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const statusEl = document.getElementById('photo-debug-status');
+            if (statusEl) {
+                const withPhotoCount = ranked.filter(x => Boolean(getStudentPhotoSource(x.student))).length;
+                statusEl.textContent = `រូបថតដែលមាន៖ ${withPhotoCount} / ${ranked.length} នាក់`;
+            }
+        }
+
+        function syncGradeModeFromStorage() {
+            const stored = localStorage.getItem('grade_display_mode');
+            if (stored === 'en' || stored === 'km') {
+                gradeDisplayMode = stored;
+            }
+            renderHonorBoard();
+        }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'grade_display_mode') {
+                syncGradeModeFromStorage();
+            }
+        });
+
+        window.addEventListener('focus', () => syncGradeModeFromStorage());
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) syncGradeModeFromStorage();
+        });
+
+        async function onFilterChange() {
+            const classEl = document.getElementById('filter_class_id');
+            const periodEl = document.getElementById('filter_period_label');
+            if (classEl) {
+                selectedClassId = Number(classEl.value) || null;
+            }
+            if (periodEl && periodEl.value) {
+                selectedPeriod = periodEl.value;
+                userPickedPeriod = true;
+            }
+            await loadHonorRollPage();
+        }
+
+        async function loadHonorRollPage() {
+            loadHonorConfig();
+            loadLocalStudentPhotos();
+            const app = document.getElementById('honor-roll-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+                if (selectedPeriod) params.set('period_label', selectedPeriod);
+
+                const res = await fetch('/api/scores?' + params.toString(), {
+                    cache: 'no-store',
+                    credentials: 'include'
+                });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                subjectsList = data.subjects || [];
+                gradeRulesList = data.gradeRules || [];
+
+                if (data.selectedClassId) {
+                    selectedClassId = data.selectedClassId;
+                } else if (!selectedClassId && classesList.length > 0) {
+                    selectedClassId = classesList[0].id;
+                }
+
+                if (!userPickedPeriod && data.periodLabel) {
+                    selectedPeriod = data.periodLabel;
+                }
+
+                await enrichPhotosFromStudentsEndpointIfNeeded();
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">🏅 តារាងកិត្តិយស</span>
+                            </div>
+                        </div>
+                        <div class="notice">
+                            គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។
+                        </div>
+                    `;
+                    return;
+                }
+
+                scoreMapByStudent = {};
+                (data.scores || []).forEach(sc => {
+                    scoreMapByStudent[sc.student_id] = sc.scores_by_subject || {};
+                });
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                const periods = ['ខែកញ្ញា', 'ខែតុលា', 'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ឆមាសទី១', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ឆមាសទី២', 'ប្រចាំឆ្នាំ'];
+                const periodOptionsHtml = periods.map(p => `<option value="${p}" ${p === selectedPeriod ? 'selected' : ''}>${p}</option>`).join('');
+
+                const fontOptions = [
+                    { label: 'Battambang (អក្សរស្អាត)', val: "'Battambang', 'Siemreap', sans-serif" },
+                    { label: 'Siemreap (អក្សររៀបរយ)', val: "'Siemreap', 'Battambang', sans-serif" },
+                    { label: 'Kantumruy Pro (ទំនើប)', val: "'Kantumruy Pro', 'Battambang', sans-serif" },
+                    { label: 'Noto Serif Khmer (ច្បាស់)', val: "'Noto Serif Khmer', 'Battambang', serif" },
+                    { label: 'Moul (អក្សរមូល)', val: "'Moul', 'Battambang', serif" }
+                ];
+                const fontOptionsHtml = fontOptions.map(f =>
+                    `<option value="${escapeHtml(f.val)}" ${honorConfig.studentFont === f.val ? 'selected' : ''}>${escapeHtml(f.label)}</option>`
+                ).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">🏅 តារាងកិត្តិយស</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-blue" onclick="loadHonorRollPage()">🔄 ផ្ទុកឡើងវិញ</button>
+                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ព</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <h3>⚙️ កំណត់ទម្រង់ Font ពណ៌អក្សរ ស៊ុម និងទំហំពង្រីក/បង្រួម</h3>
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onFilterChange()">
+                                    ${classOptionsHtml}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ខែ / ឆមាស / ប្រចាំឆ្នាំ</label>
+                                <select id="filter_period_label" onchange="onFilterChange()">
+                                    ${periodOptionsHtml}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ជម្រើសរូបថត</label>
+                                <select id="cfg_photo_mode" onchange="onConfigInputChange()">
+                                    <option value="with_photo" ${honorConfig.photoMode === 'with_photo' ? 'selected' : ''}>🖼️ មានរូបថត</option>
+                                    <option value="without_photo" ${honorConfig.photoMode === 'without_photo' ? 'selected' : ''}>📄 គ្មានរូបថត</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ចំនួនសិស្សបង្ហាញ</label>
+                                <select id="cfg_top_limit" onchange="onConfigInputChange()">
+                                    <option value="5" ${honorConfig.topLimit === '5' ? 'selected' : ''}>Top 5 (១ / ២-៣ / ៤-៥)</option>
+                                    <option value="3" ${honorConfig.topLimit === '3' ? 'selected' : ''}>Top 3 (១ / ២-៣)</option>
+                                    <option value="10" ${honorConfig.topLimit === '10' ? 'selected' : ''}>Top 10</option>
+                                    <option value="all" ${honorConfig.topLimit === 'all' ? 'selected' : ''}>ទាំងអស់ក្នុងថ្នាក់</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>រចនាប័ទ្មចំណងជើង</label>
+                                <select id="cfg_title_style" onchange="onConfigInputChange()">
+                                    <option value="style-clean" ${honorConfig.titleStyle === 'style-clean' ? 'selected' : ''}>អក្សរស្អាត</option>
+                                    <option value="style-3d" ${honorConfig.titleStyle === 'style-3d' ? 'selected' : ''}>អក្សរ 3D</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="frames-grid">
+                            <div class="frame-card">
+                                <div class="frame-card-title">
+                                    <span>🔤 Font និងពណ៌អក្សរ</span>
+                                </div>
+                                <select id="cfg_student_font" onchange="onConfigInputChange()">
+                                    ${fontOptionsHtml}
+                                </select>
+                                <select id="cfg_show_avg_score" onchange="onConfigInputChange()">
+                                    <option value="yes" ${honorConfig.showAvgScore !== 'no' ? 'selected' : ''}>បង្ហាញពិន្ទុមធ្យមភាគ (9.00)</option>
+                                    <option value="no" ${honorConfig.showAvgScore === 'no' ? 'selected' : ''}>លាក់ពិន្ទុមធ្យមភាគ</option>
+                                </select>
+                                <div class="inline-row">
+                                    <span style="font-size:12px;">ឈ្មោះសិស្ស៖</span>
+                                    <input type="color" id="cfg_student_name_color" value="${escapeHtml(honorConfig.studentNameColor)}" onchange="onConfigInputChange()">
+                                    <span style="font-size:12px;">ពិន្ទុ៖</span>
+                                    <input type="color" id="cfg_student_avg_color" value="${escapeHtml(honorConfig.studentAvgColor)}" onchange="onConfigInputChange()">
+                                </div>
+                                <div class="inline-row">
+                                    <span style="font-size:12px;">ចំណងជើង៖</span>
+                                    <input type="color" id="cfg_title_color" value="${escapeHtml(honorConfig.titleColor)}" onchange="onConfigInputChange()">
+                                    <span style="font-size:12px;">លេខរៀង៖</span>
+                                    <input type="color" id="cfg_rank_text_color" value="${escapeHtml(honorConfig.rankTextColor)}" onchange="onConfigInputChange()">
+                                </div>
+                            </div>
+
+                            <div class="frame-card">
+                                <div class="frame-card-title">
+                                    <span>📜 ស៊ុមក្រដាស</span>
+                                    ${honorConfig.customPaperFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPaperFrameUrl')">លុបរូបស៊ុម</button>` : ''}
+                                </div>
+                                <select id="cfg_paper_style" onchange="onConfigInputChange()">
+                                    <option value="paper-modern" ${honorConfig.paperStyle === 'paper-modern' ? 'selected' : ''}>ស៊ុមក្រដាសសាមញ្ញ (Modern)</option>
+                                    <option value="paper-royal" ${honorConfig.paperStyle === 'paper-royal' ? 'selected' : ''}>ស៊ុមក្រដាសគែមទ្វេ (Royal)</option>
+                                    <option value="paper-classic" ${honorConfig.paperStyle === 'paper-classic' ? 'selected' : ''}>ស៊ុមក្រដាសបុរាណ (Classic)</option>
+                                </select>
+                                <div class="inline-row">
+                                    <span style="font-size:12px;">គែម៖</span>
+                                    <input type="color" id="cfg_paper_color" value="${escapeHtml(honorConfig.paperColor)}" onchange="onConfigInputChange()">
+                                    <span style="font-size:12px;">ផ្ទៃ៖</span>
+                                    <input type="color" id="cfg_paper_bg" value="${escapeHtml(honorConfig.paperBg)}" onchange="onConfigInputChange()">
+                                </div>
+                                <div class="field-group">
+                                    <label>បញ្ចូលរូបស៊ុមក្រដាសផ្ទាល់ខ្លួន</label>
+                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPaperFrameUrl')">
+                                </div>
+                            </div>
+
+                            <div class="frame-card">
+                                <div class="frame-card-title">
+                                    <span>🖼️ ស៊ុមរូបថត</span>
+                                    <div class="inline-row" style="gap:4px;">
+                                        ${Object.keys(localStudentPhotoMap).length > 0 ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearAllLocalStudentPhotos()">កំណត់រូបសិស្សឡើងវិញ</button>` : ''}
+                                        ${honorConfig.customPhotoFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPhotoFrameUrl')">លុបរូបស៊ុម</button>` : ''}
+                                    </div>
+                                </div>
+                                <select id="cfg_photo_shape" onchange="onConfigInputChange()">
+                                    <option value="rect" ${honorConfig.photoShape === 'rect' ? 'selected' : ''}>រូបថតការ៉េ/ចតុកោណ</option>
+                                    <option value="circle" ${honorConfig.photoShape === 'circle' ? 'selected' : ''}>រូបថតរង្វង់ (Circle)</option>
+                                </select>
+                                <select id="cfg_photo_frame_mode" onchange="onConfigInputChange()">
+                                    <option value="border_around" ${honorConfig.photoFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញរូបថត (មិនបាំងរូប)</option>
+                                    <option value="multiply" ${honorConfig.photoFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
+                                    <option value="overlay" ${honorConfig.photoFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើរូបថត (PNG ថ្លា)</option>
+                                </select>
+                                <div class="inline-row">
+                                    <span style="font-size:12px;">ពណ៌ស៊ុមរូបថត៖</span>
+                                    <input type="color" id="cfg_photo_color" value="${escapeHtml(honorConfig.photoColor)}" onchange="onConfigInputChange()">
+                                </div>
+                                <div class="field-group">
+                                    <label>បញ្ចូលរូបស៊ុមរូបថតផ្ទាល់ខ្លួន</label>
+                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPhotoFrameUrl')">
+                                </div>
+                                <div id="photo-debug-status" class="debug-status"></div>
+                            </div>
+
+                            <div class="frame-card">
+                                <div class="frame-card-title">
+                                    <span>🏷️ ស៊ុមឈ្មោះ</span>
+                                    ${honorConfig.customNameFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customNameFrameUrl')">លុបរូបស៊ុម</button>` : ''}
+                                </div>
+                                <select id="cfg_name_style" onchange="onConfigInputChange()">
+                                    <option value="capsule" ${honorConfig.nameStyle === 'capsule' ? 'selected' : ''}>បន្ទះឈ្មោះមានរង្វង់លេខ</option>
+                                    <option value="ornate" ${honorConfig.nameStyle === 'ornate' ? 'selected' : ''}>ស៊ុមឈ្មោះចតុកោណ</option>
+                                    <option value="double" ${honorConfig.nameStyle === 'double' ? 'selected' : ''}>ស៊ុមឈ្មោះគែមទ្វេ (Double)</option>
+                                </select>
+                                <select id="cfg_name_frame_mode" onchange="onConfigInputChange()">
+                                    <option value="border_around" ${honorConfig.nameFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញឈ្មោះ (មិនបាំងអក្សរ)</option>
+                                    <option value="multiply" ${honorConfig.nameFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
+                                    <option value="overlay" ${honorConfig.nameFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើឈ្មោះ (PNG ថ្លា)</option>
+                                </select>
+                                <div class="inline-row">
+                                    <span style="font-size:12px;">គែម៖</span>
+                                    <input type="color" id="cfg_name_color" value="${escapeHtml(honorConfig.nameColor)}" onchange="onConfigInputChange()">
+                                    <span style="font-size:12px;">ផ្ទៃ៖</span>
+                                    <input type="color" id="cfg_name_bg" value="${escapeHtml(honorConfig.nameBg)}" onchange="onConfigInputChange()">
+                                    <span style="font-size:12px;">រង្វង់លេខ៖</span>
+                                    <input type="color" id="cfg_badge_color" value="${escapeHtml(honorConfig.badgeColor)}" onchange="onConfigInputChange()">
+                                </div>
+                                <div class="field-group">
+                                    <label>បញ្ចូលរូបស៊ុមឈ្មោះផ្ទាល់ខ្លួន</label>
+                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customNameFrameUrl')">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="zoom-bar">
+                            <span style="font-size:12.5px; font-weight:bold; color:#334155;">🔍 ពង្រីក / បង្រួម៖</span>
+                            <button type="button" class="btn btn-light" onclick="stepZoom(-10)">➖ បង្រួម</button>
+                            <input id="zoom_range_input" type="range" min="60" max="140" step="5" value="${honorConfig.zoom}" oninput="setZoomLevel(this.value)">
+                            <button type="button" class="btn btn-light" onclick="stepZoom(10)">➕ ពង្រីក</button>
+                            <span id="zoom_percent_text" class="zoom-label">${honorConfig.zoom}%</span>
+                            <button type="button" class="btn btn-slate" onclick="setZoomLevel(100)">↺ 100%</button>
+                        </div>
+                    </div>
+
+                    <div class="board-viewport">
+                        <div class="honor-board-outer">
+                            <div id="honor-board-container"></div>
+                        </div>
+                    </div>
+                `;
+
+                applyVisualVariables();
+                renderHonorBoard();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = '<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យតារាងកិត្តិយស។</div>';
+            }
+        }
+
+        loadHonorRollPage();
+    </script>
+</body>
+</html>

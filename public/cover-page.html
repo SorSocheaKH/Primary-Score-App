@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ទំព័រដើម (ក្របឯកសាររដ្ឋបាលថ្នាក់រៀន)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+
+        .panel-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 0 auto 16px auto;
+            max-width: 820px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .grid-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"].ctrl-inp {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹកក្រប A4 Portrait ─── */
+        .a4-cover-sheet {
+            width: 210mm;
+            max-width: 100%;
+            height: 296mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ស៊ុមក្របក្បាច់ ២ ជាន់ */
+        .cover-outer-frame {
+            flex: 1;
+            border: 4px solid var(--theme-primary, #1e3a8a);
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .cover-inner-frame {
+            flex: 1;
+            border: 1.5px solid var(--theme-accent, #b45309);
+            padding: 12mm 12mm 10mm 12mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            background: radial-gradient(circle at center, #ffffff 65%, var(--theme-bg-tint, #f8fafc) 100%);
+        }
+
+        /* ក្បាច់ជ្រុងទាំង ៤ */
+        .corner-ornament {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border: 3px solid var(--theme-accent, #b45309);
+            pointer-events: none;
+        }
+        .c-tl { top: 5px; left: 5px; border-right: none; border-bottom: none; }
+        .c-tr { top: 5px; right: 5px; border-left: none; border-bottom: none; }
+        .c-bl { bottom: 5px; left: 5px; border-right: none; border-top: none; }
+        .c-br { bottom: 5px; right: 5px; border-left: none; border-top: none; }
+
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+            outline: none;
+            padding: 0 3px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: rgba(240, 249, 255, 0.8);
+        }
+
+        /* ─── ផ្នែកទី ១៖ បាវចនាជាតិ និង ព័ត៌មានសាលា (Logo នៅពីលើ) ─── */
+        .cover-top-section {
+            text-align: center;
+        }
+        .motto-kingdom {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            color: var(--theme-primary, #1e3a8a);
+            line-height: 1.65;
+        }
+        .motto-divider {
+            font-size: 14px;
+            color: var(--theme-accent, #b45309);
+            letter-spacing: 2px;
+            margin-top: -2px;
+            margin-bottom: 14px;
+        }
+        .school-brand-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .cover-school-logo {
+            width: 78px;
+            height: 78px;
+            object-fit: contain;
+            margin-bottom: 4px;
+        }
+        .dept-line {
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        .school-name-line {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14.5px;
+            color: var(--theme-primary, #1e3a8a);
+        }
+
+        /* ─── ផ្នែកទី ២៖ ចំណងជើងក្របធំ ─── */
+        .cover-center-hero {
+            text-align: center;
+            margin: 14px 0;
+        }
+        .cover-banner-box {
+            border-top: 2.5px solid var(--theme-accent, #b45309);
+            border-bottom: 2.5px solid var(--theme-accent, #b45309);
+            background: var(--theme-banner-bg, #eff6ff);
+            padding: 16px 14px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+        }
+        .cover-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 21px;
+            color: var(--theme-primary, #1e3a8a);
+            line-height: 1.7;
+            width: 100%;
+            text-align: center;
+        }
+        .cover-subtitle {
+            font-size: 14.5px;
+            font-weight: bold;
+            color: var(--theme-accent, #b45309);
+            margin-top: 4px;
+        }
+        .class-year-pill {
+            display: inline-block;
+            border: 2px solid var(--theme-primary, #1e3a8a);
+            background: #fff;
+            padding: 8px 26px;
+            border-radius: 999px;
+            font-size: 15px;
+            font-weight: bold;
+            color: var(--theme-primary, #1e3a8a);
+        }
+
+        /* ─── តារាងមាតិកាសង្ខេបលើក្រប (Optional) ─── */
+        .cover-toc-box {
+            width: 84%;
+            margin: 10px auto 0 auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 16px;
+            text-align: left;
+            font-size: 13px;
+            line-height: 1.85;
+        }
+        .toc-header {
+            text-align: center;
+            font-weight: bold;
+            color: var(--theme-primary, #1e3a8a);
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+        }
+
+        /* ─── ផ្នែកទី ៣៖ ព័ត៌មានគ្រូទទួលបន្ទុកថ្នាក់ និង នាយកសាលា ─── */
+        .cover-bottom-section {
+            margin-top: 10px;
+        }
+        .staff-info-card {
+            width: 84%;
+            margin: 0 auto 14px auto;
+            border: 1.5px solid var(--theme-primary, #1e3a8a);
+            border-radius: 10px;
+            padding: 12px 18px;
+            background: #fff;
+            font-size: 13.5px;
+            line-height: 1.95;
+        }
+        .staff-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px dotted #cbd5e1;
+            padding: 2px 0;
+        }
+        .staff-row:last-child {
+            border-bottom: none;
+        }
+        .staff-label {
+            font-weight: bold;
+            color: #334155;
+        }
+        .cover-year-footer {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13.5px;
+            color: var(--theme-primary, #1e3a8a);
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 5mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .panel-box, .no-print {
+                display: none !important;
+            }
+            .a4-cover-sheet {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: 286mm !important;
+                box-shadow: none !important;
+                padding: 2mm !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="cover-app">កំពុងទាញទិន្នន័យទំព័រដើម (ក្រប)...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+
+        let coverTheme = 'royal_blue'; // 'royal_blue' | 'classic_gold' | 'emerald_green'
+        let showTocOnCover = true;
+
+        const THEMES = {
+            royal_blue: {
+                label: 'ខៀវផ្លូវការ (Royal Blue)',
+                primary: '#1e3a8a',
+                accent: '#b45309',
+                bannerBg: '#eff6ff',
+                bgTint: '#f8fafc'
+            },
+            classic_gold: {
+                label: 'មាសប្រណិត (Classic Gold)',
+                primary: '#78350f',
+                accent: '#d97706',
+                bannerBg: '#fffbeb',
+                bgTint: '#fefce8'
+            },
+            emerald_green: {
+                label: 'បៃតងស្រស់ (Emerald Green)',
+                primary: '#065f46',
+                accent: '#b45309',
+                bannerBg: '#ecfdf5',
+                bgTint: '#f0fdf4'
+            }
+        };
+
+        let metaState = {
+            office_department: 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត...',
+            main_title: 'កម្រងឯកសាររដ្ឋបាលថ្នាក់រៀន',
+            sub_title: 'សៀវភៅតាមដាន និងគ្រប់គ្រងដំណើរការរៀន និងបង្រៀន',
+            academic_year: '២០២៦-២០២៧',
+            teacher_name: '',
+            director_name: '',
+            toc_items: [
+                '១. រចនាសម្ព័ន្ធថ្នាក់រៀន និងរចនាសម្ព័ន្ធក្រុមប្រឹក្សាកុមារ',
+                '២. បញ្ជីឈ្មោះសិស្ស និងស្ថិតិសិស្សតាមអាយុ',
+                '៣. កាលវិភាគប្រចាំសប្ដាហ៍ និងវេនសម្អាតថ្នាក់',
+                '៤. កម្រងកិច្ចការផ្ទះ និងសន្លឹកកិច្ចការសិស្ស',
+                '៥. បញ្ជីតាមដានវត្តមាន និងលទ្ធផលសិក្សាប្រចាំខែ'
+            ]
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderPage() {
+            const app = document.getElementById('cover-app');
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const className = clsObj?.class_name || 'ថ្នាក់ទី...';
+            const schoolName = currentSchool?.school_name || 'សាលាបឋមសិក្សា...';
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="cover-school-logo">` : '';
+
+            const maleCount = studentsList.filter(s => ['ប្រុស', 'M', 'Male', 'male'].includes(String(s.gender || '').trim())).length;
+            const femaleCount = studentsList.length - maleCount;
+
+            const t = THEMES[coverTheme] || THEMES.royal_blue;
+            const themeStyle = `--theme-primary:${t.primary}; --theme-accent:${t.accent}; --theme-banner-bg:${t.bannerBg}; --theme-bg-tint:${t.bgTint};`;
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📘 ទំព័រដើម (ក្របឯកសារ)</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4 ក្រប)</button>
+                    </div>
+                </div>
+
+                <div class="panel-box">
+                    <div class="grid-controls">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select onchange="selectedClassId=Number(this.value); metaState.teacher_name=''; loadCoverData();">
+                                ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ជ្រើសរើសម៉ូដពណ៌ស៊ុមក្រប</label>
+                            <select onchange="coverTheme=this.value; renderPage();">
+                                ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${coverTheme === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>បង្ហាញបញ្ជីមាតិកាលើក្រប</label>
+                            <select onchange="showTocOnCover=(this.value==='1'); renderPage();">
+                                <option value="1" ${showTocOnCover ? 'selected' : ''}>✓ បង្ហាញបញ្ជីមាតិកាសង្ខេប</option>
+                                <option value="0" ${!showTocOnCover ? 'selected' : ''}>✕ លាក់បញ្ជីមាតិកា (ក្របទទេស្អាត)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-cover-sheet" style="${themeStyle}">
+                    <div class="cover-outer-frame">
+                        <div class="cover-inner-frame">
+                            <div class="corner-ornament c-tl"></div>
+                            <div class="corner-ornament c-tr"></div>
+                            <div class="corner-ornament c-bl"></div>
+                            <div class="corner-ornament c-br"></div>
+
+                            <!-- ផ្នែកខាងលើ៖ បាវចនាជាតិ + Logo នៅពីលើឈ្មោះសាលា -->
+                            <div class="cover-top-section">
+                                <div class="motto-kingdom">
+                                    <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                                    <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                                </div>
+                                <div class="motto-divider">═══════❖═══════</div>
+
+                                <div class="school-brand-center">
+                                    ${logoHtml}
+                                    <div class="dept-line">
+                                        <input type="text" class="inline-edit" style="width:420px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.office_department)}" oninput="metaState.office_department=this.value">
+                                    </div>
+                                    <div class="school-name-line">
+                                        <input type="text" class="inline-edit" style="width:420px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(schoolName)}" oninput="if(currentSchool) currentSchool.school_name=this.value">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ផ្នែកកណ្ដាល៖ ចំណងជើងក្រប -->
+                            <div class="cover-center-hero">
+                                <div class="cover-banner-box">
+                                    <input type="text" class="inline-edit cover-main-title" value="${escapeHtml(metaState.main_title)}" oninput="metaState.main_title=this.value">
+                                    <div class="cover-subtitle">
+                                        <input type="text" class="inline-edit" style="width:92%; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.sub_title)}" oninput="metaState.sub_title=this.value">
+                                    </div>
+                                </div>
+
+                                <div class="class-year-pill">
+                                    ${escapeHtml(className)} • សិស្សសរុប ${studentsList.length} នាក់ (ស្រី ${femaleCount} នាក់)
+                                </div>
+
+                                ${showTocOnCover ? `
+                                    <div class="cover-toc-box">
+                                        <div class="toc-header">មាតិកាឯកសារសំខាន់ៗ</div>
+                                        ${metaState.toc_items.map((line, i) => `
+                                            <div>
+                                                <input type="text" class="inline-edit" style="width:100%;" value="${escapeHtml(line)}" oninput="metaState.toc_items[${i}]=this.value">
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <!-- ផ្នែកខាងក្រោម៖ គ្រូទទួលបន្ទុកថ្នាក់ និង ឆ្នាំសិក្សា -->
+                            <div class="cover-bottom-section">
+                                <div class="staff-info-card">
+                                    <div class="staff-row">
+                                        <span class="staff-label">គ្រូទទួលបន្ទុកថ្នាក់៖</span>
+                                        <input type="text" class="inline-edit" style="width:260px; text-align:right; font-weight:bold;" placeholder="បញ្ចូលឈ្មោះគ្រូ..." value="${escapeHtml(metaState.teacher_name)}" oninput="metaState.teacher_name=this.value">
+                                    </div>
+                                    <div class="staff-row">
+                                        <span class="staff-label">នាយកសាលា៖</span>
+                                        <input type="text" class="inline-edit" style="width:260px; text-align:right; font-weight:bold;" placeholder="បញ្ចូលឈ្មោះនាយក..." value="${escapeHtml(metaState.director_name)}" oninput="metaState.director_name=this.value">
+                                    </div>
+                                </div>
+
+                                <div class="cover-year-footer">
+                                    ឆ្នាំសិក្សា <input type="text" class="inline-edit" style="width:130px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.academic_year)}" oninput="metaState.academic_year=this.value">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function loadCoverData() {
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+            const p = new URLSearchParams();
+            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+            if (selectedClassId) p.set('class_id', String(selectedClassId));
+            p.set('_t', String(Date.now()));
+
+            const [priRes, scoresRes] = await Promise.all([
+                safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                safeFetchJson('/api/scores?' + p.toString())
+            ]);
+
+            const priData = priRes.data || {};
+            const scData = scoresRes.data || {};
+
+            if (priData?.school || scData?.school) {
+                currentSchool = priData?.school || scData?.school;
+            }
+
+            const candidateClasses = [
+                ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                ...(Array.isArray(priData?.classes) ? priData.classes : [])
+            ];
+            const clsMap = new Map();
+            candidateClasses.forEach(c => {
+                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+            });
+            classesList = Array.from(clsMap.values());
+            if (!selectedClassId) {
+                selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (classesList[0]?.id ?? null);
+            }
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            if (clsObj?.academic_year || currentSchool?.academic_year) {
+                metaState.academic_year = clsObj?.academic_year || currentSchool?.academic_year;
+            }
+            if (currentSchool?.office_department) {
+                metaState.office_department = currentSchool.office_department;
+            }
+            if (!metaState.director_name && (currentSchool?.principal_name || currentSchool?.director_name)) {
+                metaState.director_name = currentSchool.principal_name || currentSchool.director_name;
+            }
+            if (!metaState.teacher_name) {
+                metaState.teacher_name = clsObj?.homeroom_teacher_name || clsObj?.teacher_name || currentUser?.full_name || currentUser?.name || '';
+            }
+
+            studentsList = Array.isArray(scData?.students)
+                ? scData.students
+                : (Array.isArray(priData?.students) ? priData.students : []);
+
+            renderPage();
+        }
+
+        async function initPage() {
+            const app = document.getElementById('cover-app');
+            try {
+                const meRes = await safeFetchJson('/api/me?_t=' + Date.now());
+                if (meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = meData?.school || null;
+                await loadCoverData();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

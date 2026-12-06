@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្លង់តុ ផ្លាកឈ្មោះលើតុ និងបញ្ជីតួនាទីសិស្ស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 8px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            color: #334155;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+        }
+        .tab-btn.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #0284c7;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .btn-slate { background: #475569; } .btn-slate:hover { background: #334155; }
+
+        .panel-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 0 auto 16px auto;
+            max-width: 1120px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .grid-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 10px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"].ctrl-inp, input[type="number"].ctrl-inp {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Landscape (ប្លង់តុ) ─── */
+        .a4-landscape {
+            width: 297mm;
+            max-width: 100%;
+            min-height: 210mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 9mm 12mm 11mm 12mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        /* ─── សន្លឹក A4 Portrait (ផ្លាកឈ្មោះ & បញ្ជីតួនាទី) ─── */
+        .a4-portrait {
+            width: 210mm;
+            max-width: 100%;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 12mm 12mm 12mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            font-size: 12.5px;
+            line-height: 1.65;
+        }
+
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+            outline: none;
+            padding: 0 3px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        /* ─── ក្បាលទំព័រផ្លូវការ + Logo ─── */
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 4px;
+        }
+        .school-logo-top {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 3px auto;
+        }
+        .school-info-left {
+            font-size: 12px;
+            line-height: 1.6;
+            text-align: center;
+        }
+        .motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            line-height: 1.55;
+            padding-top: 4px;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 12.5px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+        .doc-title-block {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13.5px;
+            line-height: 1.65;
+            margin-bottom: 8px;
+        }
+
+        /* ─── ប្លង់ក្តារខៀន និងតុគ្រូ ─── */
+        .front-classroom-bar {
+            display: grid;
+            grid-template-columns: 150px 1fr 150px;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .teacher-desk-box {
+            border: 1.5px solid #000;
+            background: #fef3c7;
+            text-align: center;
+            padding: 6px 8px;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .whiteboard-box {
+            border: 2px solid #000;
+            background: #f8fafc;
+            text-align: center;
+            padding: 7px 12px;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13px;
+            letter-spacing: 2px;
+            border-radius: 4px;
+        }
+        .door-box {
+            border: 1.5px dashed #475569;
+            text-align: center;
+            padding: 6px 8px;
+            font-size: 11.5px;
+            color: #334155;
+            border-radius: 4px;
+        }
+
+        /* ─── ក្រឡាប្លង់តុសិស្ស ─── */
+        .desks-columns-grid {
+            display: grid;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+        .desk-col-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .col-header-label {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11.5px;
+            background: #e2e8f0;
+            border: 1px solid #000;
+            padding: 2px 4px;
+        }
+        .desk-unit {
+            border: 1.5px solid #000;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .desk-unit-top {
+            background: #f1f5f9;
+            border-bottom: 1px solid #000;
+            text-align: center;
+            font-size: 10.5px;
+            font-weight: bold;
+            padding: 1px 4px;
+            color: #334155;
+        }
+        .desk-seats-row { display: grid; }
+        .seat-slot {
+            padding: 5px 4px;
+            min-height: 38px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: grab;
+        }
+        .seat-slot:not(:last-child) { border-right: 1px solid #000; }
+        .seat-slot:hover { background: #e0f2fe; }
+        .seat-slot.drag-over { background: #bae6fd; outline: 2px dashed #0284c7; }
+        .seat-slot.female-seat { background: #fff1f2; }
+        .seat-slot.male-seat { background: #f0f9ff; }
+        .seat-student-name { font-weight: bold; font-size: 11.5px; line-height: 1.3; }
+        .seat-student-meta { font-size: 10px; color: #475569; }
+        .seat-empty-text { font-size: 10.5px; color: #94a3b8; font-style: italic; }
+
+        /* ─── ថេប ២៖ ផ្លាកឈ្មោះសម្រាប់កាត់បិទលើតុសិស្ស ─── */
+        .desk-labels-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .desk-name-card {
+            border: 1.5px dashed #334155;
+            border-radius: 8px;
+            padding: 8px 10px;
+            background: #fff;
+            position: relative;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .desk-name-card-inner {
+            border: 1.5px solid #0284c7;
+            border-radius: 6px;
+            padding: 8px 10px;
+            background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 42%);
+        }
+        .card-top-school {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #bae6fd;
+            padding-bottom: 5px;
+            margin-bottom: 6px;
+        }
+        .card-logo-mini {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .card-school-txt {
+            font-size: 10.5px;
+            line-height: 1.35;
+            color: #0369a1;
+            font-weight: bold;
+        }
+        .card-student-main {
+            text-align: center;
+            padding: 4px 0;
+        }
+        .card-student-name {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+        .card-student-sub {
+            font-size: 11.5px;
+            color: #334155;
+            font-weight: bold;
+        }
+        .cut-scissor-hint {
+            position: absolute;
+            top: -8px;
+            right: 10px;
+            background: #fff;
+            padding: 0 4px;
+            font-size: 10px;
+            color: #64748b;
+        }
+
+        /* ─── ថេប ៣៖ បញ្ជីតួនាទីសិស្សប្រចាំថ្នាក់ ─── */
+        .duty-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+        }
+        .duty-table th, .duty-table td {
+            border: 1px solid #000;
+            padding: 5px 6px;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        .duty-table th {
+            text-align: center;
+            font-weight: bold;
+            background: #f1f5f9 !important;
+        }
+        .duty-select {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+        }
+        .row-del-btn {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 10.5px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* ─── សង្ខេប និងហត្ថលេខា ─── */
+        .bottom-footer-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 10px;
+            padding: 0 24px;
+            font-size: 12px;
+        }
+        .sign-block {
+            text-align: center;
+            line-height: 1.65;
+        }
+        .sign-role {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+        }
+        .sign-name {
+            margin-top: 38px;
+            font-weight: bold;
+            font-size: 12.5px;
+        }
+
+        @media print {
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .panel-box, .no-print {
+                display: none !important;
+            }
+            .a4-landscape, .a4-portrait {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 2mm !important;
+                margin: 0 !important;
+            }
+            .duty-select {
+                appearance: none;
+                -webkit-appearance: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="seating-app">កំពុងទាញទិន្នន័យសិស្ស និងព័ត៌មានសាលា...</div>
+
+    <script>
+        let activeTab = 'seating'; // 'seating' | 'labels' | 'roles'
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+
+        let layoutConfig = {
+            numCols: 3,
+            rowsPerCol: 6,
+            seatsPerDesk: 2
+        };
+
+        let seatAssignments = [];
+        let draggedSeatIndex = null;
+
+        // បញ្ជីតួនាទីសិស្សប្រចាំថ្នាក់
+        let classRolesList = [];
+
+        let metaState = {
+            office_department: 'មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត...',
+            academic_year: '២០២៦-២០២៧',
+            director_role: 'នាយកសាលា',
+            director_name: '',
+            lunar_date: 'ថ្ងៃអាទិត្យ ៤កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ព.ស.២៥៦៨',
+            solar_date: 'ធ្វើនៅ ថ្ងៃទី ២ ខែ មីនា ឆ្នាំ ២០២៥',
+            teacher_role: 'គ្រូទទួលបន្ទុកថ្នាក់',
+            teacher_name: ''
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function isFemale(genderVal) {
+            const g = String(genderVal || '').trim().toLowerCase();
+            return g === 'ស្រី' || g === 'f' || g === 'female' || g === 'ស';
+        }
+
+        function getStudentDisplayName(st) {
+            if (!st) return '';
+            return st.full_name || st.name || `${st.last_name || ''} ${st.first_name || ''}`.trim();
+        }
+
+        function getTotalSeatsCount() {
+            return layoutConfig.numCols * layoutConfig.rowsPerCol * layoutConfig.seatsPerDesk;
+        }
+
+        function getStorageKey() {
+            return `seating_and_roles_class_${selectedClassId || 'default'}`;
+        }
+
+        function saveAllToLocal() {
+            if (!selectedClassId) return;
+            localStorage.setItem(getStorageKey(), JSON.stringify({
+                layoutConfig,
+                seatAssignments,
+                classRolesList
+            }));
+        }
+
+        // ─── បង្កើតបញ្ជីតួនាទីសិស្សលំនាំដើម ───
+        function initDefaultRoles() {
+            const defaultTitles = [
+                { role_title: 'ប្រធានថ្នាក់', duty_desc: 'គ្រប់គ្រងរួម ជំនួសគ្រូពេលអវត្តមាន និងកត់ត្រាវត្តមានសិស្ស' },
+                { role_title: 'អនុប្រធានថ្នាក់ទី១ (ទទួលបន្ទុកសិក្សា)', duty_desc: 'ជួយមើលការសិក្សា កត់មេរៀនលើក្តារខៀន និងប្រមូលកិច្ចការសិស្ស' },
+                { role_title: 'អនុប្រធានថ្នាក់ទី២ (ទទួលបន្ទុកអនាម័យ-វិន័យ)', duty_desc: 'ត្រួតពិនិត្យអនាម័យថ្នាក់រៀន សណ្តាប់ធ្នាប់ និងសម្ភារៈក្នុងថ្នាក់' },
+                { role_title: 'ប្រធានក្រុមទី ១', duty_desc: 'ដឹកនាំសមាជិកក្រុមទី ១ ធ្វើកិច្ចការក្រុម និងវេនសម្អាត' },
+                { role_title: 'ប្រធានក្រុមទី ២', duty_desc: 'ដឹកនាំសមាជិកក្រុមទី ២ ធ្វើកិច្ចការក្រុម និងវេនសម្អាត' },
+                { role_title: 'ប្រធានក្រុមទី ៣', duty_desc: 'ដឹកនាំសមាជិកក្រុមទី ៣ ធ្វើកិច្ចការក្រុម និងវេនសម្អាត' },
+                { role_title: 'ប្រធានក្រុមទី ៤', duty_desc: 'ដឹកនាំសមាជិកក្រុមទី ៤ ធ្វើកិច្ចការក្រុម និងវេនសម្អាត' },
+                { role_title: 'ទទួលបន្ទុកសម្ភារៈសិក្សា និងបណ្ណាល័យ', duty_desc: 'ថែរក្សាសៀវភៅពុម្ព ដីស ហ្វឺត និងសម្ភារៈឧបទេសក្នុងថ្នាក់' }
+            ];
+
+            classRolesList = defaultTitles.map((item, idx) => ({
+                role_title: item.role_title,
+                student_id: studentsList[idx]?.id ? Number(studentsList[idx].id) : null,
+                duty_desc: item.duty_desc
+            }));
+        }
+
+        function addRoleRow() {
+            classRolesList.push({
+                role_title: 'តួនាទីថ្មី',
+                student_id: null,
+                duty_desc: ''
+            });
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function removeRoleRow(idx) {
+            classRolesList.splice(idx, 1);
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function autoArrangeSeats(mode) {
+            const totalSeats = getTotalSeatsCount();
+            const arr = new Array(totalSeats).fill(null);
+
+            if (mode === 'sequential') {
+                studentsList.forEach((st, idx) => {
+                    if (idx < totalSeats) arr[idx] = st.id;
+                });
+            } else if (mode === 'alternate_gender') {
+                const females = studentsList.filter(s => isFemale(s.gender));
+                const males = studentsList.filter(s => !isFemale(s.gender));
+                const mixed = [];
+                const maxLen = Math.max(females.length, males.length);
+                for (let i = 0; i < maxLen; i++) {
+                    if (females[i]) mixed.push(females[i]);
+                    if (males[i]) mixed.push(males[i]);
+                }
+                mixed.forEach((st, idx) => {
+                    if (idx < totalSeats) arr[idx] = st.id;
+                });
+            } else if (mode === 'group_gender') {
+                const females = studentsList.filter(s => isFemale(s.gender));
+                const males = studentsList.filter(s => !isFemale(s.gender));
+                const grouped = [...females, ...males];
+                grouped.forEach((st, idx) => {
+                    if (idx < totalSeats) arr[idx] = st.id;
+                });
+            }
+
+            seatAssignments = arr;
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function updateGridDimension(key, val) {
+            const num = Math.max(1, Math.min(10, Number(val) || 1));
+            layoutConfig[key] = num;
+            const totalSeats = getTotalSeatsCount();
+            if (seatAssignments.length < totalSeats) {
+                seatAssignments = [...seatAssignments, ...new Array(totalSeats - seatAssignments.length).fill(null)];
+            } else if (seatAssignments.length > totalSeats) {
+                seatAssignments = seatAssignments.slice(0, totalSeats);
+            }
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function onSeatDragStart(seatIdx) { draggedSeatIndex = seatIdx; }
+        function onSeatDragOver(ev, el) { ev.preventDefault(); el.classList.add('drag-over'); }
+        function onSeatDragLeave(el) { el.classList.remove('drag-over'); }
+        function onSeatDrop(ev, targetSeatIdx, el) {
+            ev.preventDefault();
+            el.classList.remove('drag-over');
+            if (draggedSeatIndex === null || draggedSeatIndex === targetSeatIdx) return;
+
+            const temp = seatAssignments[targetSeatIdx];
+            seatAssignments[targetSeatIdx] = seatAssignments[draggedSeatIndex];
+            seatAssignments[draggedSeatIndex] = temp;
+            draggedSeatIndex = null;
+
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function onManualSeatSelect(seatIdx, studentIdVal) {
+            const newId = studentIdVal ? Number(studentIdVal) : null;
+            if (newId !== null) {
+                seatAssignments = seatAssignments.map(id => (Number(id) === newId ? null : id));
+            }
+            seatAssignments[seatIdx] = newId;
+            saveAllToLocal();
+            renderPage();
+        }
+
+        function printCurrentTab() {
+            // កំណត់ទំហំទំព័រ Print តាមថេបដែលកំពុងបើក (ប្លង់តុ = ផ្ដេក, ផ្លាកឈ្មោះ & តួនាទី = បញ្ឈរ)
+            let styleTag = document.getElementById('dynamic-print-orientation');
+            if (!styleTag) {
+                styleTag = document.createElement('style');
+                styleTag.id = 'dynamic-print-orientation';
+                document.head.appendChild(styleTag);
+            }
+            if (activeTab === 'seating') {
+                styleTag.textContent = '@media print { @page { size: A4 landscape; margin: 7mm 8mm; } }';
+            } else {
+                styleTag.textContent = '@media print { @page { size: A4 portrait; margin: 8mm 10mm; } }';
+            }
+            window.print();
+        }
+
+        function buildOfficialHeaderHtml(schoolName, logoUrl) {
+            const logoHtml = logoUrl
+                ? `<img src="${escapeHtml(logoUrl)}" alt="School Logo" class="school-logo-top">`
+                : '';
+            return `
+                <div class="header-top-row">
+                    <div class="school-info-left">
+                        ${logoHtml}
+                        <div>
+                            <input type="text" class="inline-edit" style="width:265px; text-align:center;" value="${escapeHtml(metaState.office_department)}" oninput="metaState.office_department=this.value">
+                        </div>
+                        <div>
+                            <input type="text" class="inline-edit" style="width:265px; text-align:center; font-weight:bold;" value="${escapeHtml(schoolName)}" oninput="if(currentSchool) currentSchool.school_name=this.value">
+                        </div>
+                    </div>
+                    <div class="motto-right">
+                        <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                        <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                        <div class="motto-tacteng">═══════❖═══════</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildOfficialFooterHtml(centerExtraHtml) {
+            return `
+                <div class="bottom-footer-grid">
+                    <div class="sign-block" style="padding-top:14px;">
+                        <div>បានឃើញ និង ឯកភាព</div>
+                        <div class="sign-role">
+                            <input type="text" class="inline-edit" style="width:190px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.director_role)}" oninput="metaState.director_role=this.value">
+                        </div>
+                        <div class="sign-name">
+                            <input type="text" class="inline-edit" style="width:190px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះនាយកសាលា..." value="${escapeHtml(metaState.director_name)}" oninput="metaState.director_name=this.value">
+                        </div>
+                    </div>
+
+                    ${centerExtraHtml || '<div></div>'}
+
+                    <div class="sign-block">
+                        <div>
+                            <input type="text" class="inline-edit" style="width:290px; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="metaState.lunar_date=this.value">
+                        </div>
+                        <div>
+                            <input type="text" class="inline-edit" style="width:240px; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="metaState.solar_date=this.value">
+                        </div>
+                        <div class="sign-role">
+                            <input type="text" class="inline-edit" style="width:210px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.teacher_role)}" oninput="metaState.teacher_role=this.value">
+                        </div>
+                        <div class="sign-name">
+                            <input type="text" class="inline-edit" style="width:210px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះគ្រូទទួលបន្ទុកថ្នាក់..." value="${escapeHtml(metaState.teacher_name)}" oninput="metaState.teacher_name=this.value">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPage() {
+            const app = document.getElementById('seating-app');
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const className = clsObj?.class_name || 'ថ្នាក់ទី...';
+            const schoolName = currentSchool?.school_name || 'សាលាបឋមសិក្សា...';
+            const logoUrl = currentSchool?.logo_url || '';
+
+            const studentById = new Map();
+            studentsList.forEach(st => studentById.set(Number(st.id), st));
+
+            const totalStudents = studentsList.length;
+            const totalFemales = studentsList.filter(s => isFemale(s.gender)).length;
+
+            let tabContentHtml = '';
+
+            // ═══════════════════════════════════════════════════════════
+            // ថេបទី ១៖ ប្លង់តុក្នុងថ្នាក់រៀន
+            // ═══════════════════════════════════════════════════════════
+            if (activeTab === 'seating') {
+                const assignedIds = new Set(seatAssignments.filter(id => id !== null).map(id => Number(id)));
+                const unassignedStudents = studentsList.filter(st => !assignedIds.has(Number(st.id)));
+
+                let columnsHtml = '';
+                let globalSeatCounter = 0;
+
+                for (let c = 0; c < layoutConfig.numCols; c++) {
+                    let desksHtml = '';
+                    for (let r = 0; r < layoutConfig.rowsPerCol; r++) {
+                        let seatsHtml = '';
+                        for (let s = 0; s < layoutConfig.seatsPerDesk; s++) {
+                            const seatIdx = globalSeatCounter++;
+                            const stId = seatAssignments[seatIdx];
+                            const stObj = stId !== null ? studentById.get(Number(stId)) : null;
+                            const genderCls = stObj ? (isFemale(stObj.gender) ? 'female-seat' : 'male-seat') : '';
+                            const stName = getStudentDisplayName(stObj);
+
+                            seatsHtml += `
+                                <div class="seat-slot ${genderCls}"
+                                     draggable="true"
+                                     ondragstart="onSeatDragStart(${seatIdx})"
+                                     ondragover="onSeatDragOver(event, this)"
+                                     ondragleave="onSeatDragLeave(this)"
+                                     ondrop="onSeatDrop(event, ${seatIdx}, this)">
+                                    ${stObj ? `
+                                        <div class="seat-student-name">${escapeHtml(stName)}</div>
+                                        <div class="seat-student-meta">(${isFemale(stObj.gender) ? 'ស្រី' : 'ប្រុស'})</div>
+                                    ` : `
+                                        <div class="seat-empty-text">កៅអីទំនេរ</div>
+                                    `}
+                                    <select class="no-print" style="margin-top:2px; font-size:10px; border:1px solid #cbd5e1; border-radius:4px; max-width:95%;" onchange="onManualSeatSelect(${seatIdx}, this.value)">
+                                        <option value="">-- ទំនេរ --</option>
+                                        ${stObj ? `<option value="${stObj.id}" selected>${escapeHtml(stName)}</option>` : ''}
+                                        ${unassignedStudents.map(u => `<option value="${u.id}">${escapeHtml(getStudentDisplayName(u))}</option>`).join('')}
+                                    </select>
+                                </div>
+                            `;
+                        }
+
+                        desksHtml += `
+                            <div class="desk-unit">
+                                <div class="desk-unit-top">តុទី ${r + 1}</div>
+                                <div class="desk-seats-row" style="grid-template-columns: repeat(${layoutConfig.seatsPerDesk}, 1fr);">
+                                    ${seatsHtml}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    columnsHtml += `
+                        <div class="desk-col-group">
+                            <div class="col-header-label">ជួរទី ${c + 1}</div>
+                            ${desksHtml}
+                        </div>
+                    `;
+                }
+
+                const centerSummary = `
+                    <div style="text-align:center; font-size:12px; padding-top:10px;">
+                        <div>សិស្សសរុប៖ <strong>${totalStudents}</strong> នាក់ (ស្រី <strong>${totalFemales}</strong> នាក់)</div>
+                        <div style="margin-top:4px; font-size:11px; color:#334155;">
+                            <span style="display:inline-block; width:12px; height:12px; background:#fff1f2; border:1px solid #000; vertical-align:middle;"></span> សិស្សស្រី &nbsp;&nbsp;
+                            <span style="display:inline-block; width:12px; height:12px; background:#f0f9ff; border:1px solid #000; vertical-align:middle;"></span> សិស្សប្រុស
+                        </div>
+                    </div>
+                `;
+
+                tabContentHtml = `
+                    <div class="panel-box">
+                        <div class="grid-controls">
+                            <div class="field-group">
+                                <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                <select onchange="selectedClassId=Number(this.value); metaState.teacher_name=''; loadSeatingData();">
+                                    ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ចំនួនជួរតុ (ឆ្វេង-ស្ដាំ)</label>
+                                <input type="number" min="1" max="6" class="ctrl-inp" value="${layoutConfig.numCols}" onchange="updateGridDimension('numCols', this.value)">
+                            </div>
+                            <div class="field-group">
+                                <label>ចំនួនតុក្នុង ១ ជួរ (មុខ-ក្រោយ)</label>
+                                <input type="number" min="1" max="10" class="ctrl-inp" value="${layoutConfig.rowsPerCol}" onchange="updateGridDimension('rowsPerCol', this.value)">
+                            </div>
+                            <div class="field-group">
+                                <label>ចំនួនសិស្សក្នុង ១ តុ</label>
+                                <select onchange="updateGridDimension('seatsPerDesk', this.value)">
+                                    <option value="1" ${layoutConfig.seatsPerDesk === 1 ? 'selected' : ''}>១ នាក់ / តុ (តុទោល)</option>
+                                    <option value="2" ${layoutConfig.seatsPerDesk === 2 ? 'selected' : ''}>២ នាក់ / តុ (តុគូ)</option>
+                                    <option value="3" ${layoutConfig.seatsPerDesk === 3 ? 'selected' : ''}>៣ នាក់ / តុ</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>រៀបចំតុស្វ័យប្រវត្តិ</label>
+                                <div style="display:flex; gap:4px;">
+                                    <button type="button" class="btn btn-sky" style="padding:7px 9px;" onclick="autoArrangeSeats('sequential')">លំដាប់</button>
+                                    <button type="button" class="btn btn-amber" style="padding:7px 9px;" onclick="autoArrangeSeats('alternate_gender')">ប្រុស-ស្រី</button>
+                                    <button type="button" class="btn btn-slate" style="padding:7px 9px;" onclick="autoArrangeSeats('group_gender')">បំបែកភេទ</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="a4-landscape">
+                        ${buildOfficialHeaderHtml(schoolName, logoUrl)}
+                        <div class="doc-title-block">
+                            <div>ប្លង់តុសិស្សប្រចាំ${escapeHtml(className)}</div>
+                            <div style="font-family:'Battambang',sans-serif; font-size:12.5px; font-weight:bold;">
+                                ឆ្នាំសិក្សា <input type="text" class="inline-edit" style="width:110px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.academic_year)}" oninput="metaState.academic_year=this.value">
+                            </div>
+                        </div>
+
+                        <div class="front-classroom-bar">
+                            <div class="teacher-desk-box">🪑 តុគ្រូ</div>
+                            <div class="whiteboard-box">ក្តារខៀន</div>
+                            <div class="door-box">🚪 ទ្វារចេញ-ចូល</div>
+                        </div>
+
+                        <div class="desks-columns-grid" style="grid-template-columns: repeat(${layoutConfig.numCols}, 1fr);">
+                            ${columnsHtml}
+                        </div>
+
+                        ${buildOfficialFooterHtml(centerSummary)}
+                    </div>
+                `;
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ថេបទី ២៖ ផ្លាកឈ្មោះសិស្សសម្រាប់កាត់បិទលើតុ
+            // ═══════════════════════════════════════════════════════════
+            if (activeTab === 'labels') {
+                const miniLogoHtml = logoUrl
+                    ? `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="card-logo-mini">`
+                    : '';
+
+                tabContentHtml = `
+                    <div class="panel-box">
+                        <div class="grid-controls">
+                            <div class="field-group">
+                                <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                <select onchange="selectedClassId=Number(this.value); metaState.teacher_name=''; loadSeatingData();">
+                                    ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ព័ត៌មានផ្លាកឈ្មោះ</label>
+                                <input type="text" class="ctrl-inp" readonly value="សរុប ${totalStudents} ផ្លាក (កាត់តាមស៊ុមដាច់ៗដើម្បីបិទលើតុ)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="a4-portrait">
+                        <div class="desk-labels-grid">
+                            ${studentsList.map((st, idx) => {
+                                const stName = getStudentDisplayName(st);
+                                const stCode = st.student_code || st.code || `St_${String(idx + 1).padStart(3, '0')}`;
+                                const genderStr = isFemale(st.gender) ? 'ស្រី' : 'ប្រុស';
+
+                                // រកទីតាំងតុដែលសិស្សនេះអង្គុយ (បើមាន)
+                                const seatPos = seatAssignments.findIndex(id => Number(id) === Number(st.id));
+                                let deskInfo = '';
+                                if (seatPos >= 0) {
+                                    const perCol = layoutConfig.rowsPerCol * layoutConfig.seatsPerDesk;
+                                    const colNum = Math.floor(seatPos / perCol) + 1;
+                                    const deskNum = Math.floor((seatPos % perCol) / layoutConfig.seatsPerDesk) + 1;
+                                    deskInfo = ` • ជួរទី${colNum} តុទី${deskNum}`;
+                                }
+
+                                return `
+                                    <div class="desk-name-card">
+                                        <span class="cut-scissor-hint">✂️ កាត់តាមស៊ុម</span>
+                                        <div class="desk-name-card-inner">
+                                            <div class="card-top-school">
+                                                ${miniLogoHtml}
+                                                <div class="card-school-txt">
+                                                    <div>${escapeHtml(schoolName)}</div>
+                                                    <div style="color:#475569; font-weight:normal;">${escapeHtml(className)} • ឆ្នាំសិក្សា ${escapeHtml(metaState.academic_year)}</div>
+                                                </div>
+                                            </div>
+                                            <div class="card-student-main">
+                                                <div class="card-student-name">${escapeHtml(stName)}</div>
+                                                <div class="card-student-sub">
+                                                    អត្តលេខ៖ ${escapeHtml(stCode)} • ភេទ៖ ${genderStr}${deskInfo}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ថេបទី ៣៖ បញ្ជីតួនាទីសិស្សប្រចាំថ្នាក់
+            // ═══════════════════════════════════════════════════════════
+            if (activeTab === 'roles') {
+                tabContentHtml = `
+                    <div class="panel-box">
+                        <div class="grid-controls">
+                            <div class="field-group">
+                                <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                <select onchange="selectedClassId=Number(this.value); metaState.teacher_name=''; loadSeatingData();">
+                                    ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <button type="button" class="btn btn-amber" style="width:100%; justify-content:center;" onclick="addRoleRow()">+ បន្ថែមជួរតួនាទី</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="a4-portrait">
+                        ${buildOfficialHeaderHtml(schoolName, logoUrl)}
+
+                        <div class="doc-title-block">
+                            <div>បញ្ជីបែងចែកតួនាទីសិស្សប្រចាំ${escapeHtml(className)}</div>
+                            <div style="font-family:'Battambang',sans-serif; font-size:13px; font-weight:bold;">
+                                ឆ្នាំសិក្សា <input type="text" class="inline-edit" style="width:110px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.academic_year)}" oninput="metaState.academic_year=this.value">
+                            </div>
+                        </div>
+
+                        <table class="duty-table">
+                            <colgroup>
+                                <col style="width:7%;">
+                                <col style="width:27%;">
+                                <col style="width:24%;">
+                                <col style="width:8%;">
+                                <col style="width:34%;">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>ល.រ</th>
+                                    <th>តួនាទី / មុខងារ</th>
+                                    <th>គោត្តនាម និងនាមសិស្ស</th>
+                                    <th>ភេទ</th>
+                                    <th>ភារកិច្ចទទួលខុសត្រូវ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${classRolesList.map((r, idx) => {
+                                    const stObj = r.student_id ? studentById.get(Number(r.student_id)) : null;
+                                    const genderText = stObj ? (isFemale(stObj.gender) ? 'ស្រី' : 'ប្រុស') : '-';
+
+                                    return `
+                                        <tr>
+                                            <td style="text-align:center;">
+                                                ${idx + 1}
+                                                <div class="no-print" style="margin-top:2px;">
+                                                    <button type="button" class="row-del-btn" onclick="removeRoleRow(${idx})">លុប</button>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="inline-edit" style="width:100%; font-weight:bold;" value="${escapeHtml(r.role_title)}" oninput="classRolesList[${idx}].role_title=this.value; saveAllToLocal();">
+                                            </td>
+                                            <td>
+                                                <select class="duty-select" onchange="classRolesList[${idx}].student_id = this.value ? Number(this.value) : null; saveAllToLocal(); renderPage();">
+                                                    <option value="">-- ជ្រើសរើសសិស្ស --</option>
+                                                    ${studentsList.map(st => `
+                                                        <option value="${st.id}" ${Number(st.id) === Number(r.student_id) ? 'selected' : ''}>
+                                                            ${escapeHtml(getStudentDisplayName(st))}
+                                                        </option>
+                                                    `).join('')}
+                                                </select>
+                                            </td>
+                                            <td style="text-align:center;">${genderText}</td>
+                                            <td>
+                                                <input type="text" class="inline-edit" style="width:100%;" value="${escapeHtml(r.duty_desc)}" oninput="classRolesList[${idx}].duty_desc=this.value; saveAllToLocal();">
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+
+                        ${buildOfficialFooterHtml('')}
+                    </div>
+                `;
+            }
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <div class="tab-bar">
+                            <button type="button" class="tab-btn ${activeTab === 'seating' ? 'active' : ''}" onclick="activeTab='seating'; renderPage();">🪑 ១. ប្លង់តុសិស្ស</button>
+                            <button type="button" class="tab-btn ${activeTab === 'labels' ? 'active' : ''}" onclick="activeTab='labels'; renderPage();">🏷️ ២. ផ្លាកឈ្មោះកាត់បិទលើតុ</button>
+                            <button type="button" class="tab-btn ${activeTab === 'roles' ? 'active' : ''}" onclick="activeTab='roles'; renderPage();">📋 ៣. បញ្ជីតួនាទីសិស្ស</button>
+                        </div>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-emerald" onclick="printCurrentTab()">🖨️ បោះពុម្ព / Save PDF</button>
+                    </div>
+                </div>
+                ${tabContentHtml}
+            `;
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function loadSeatingData() {
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+            const p = new URLSearchParams();
+            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+            if (selectedClassId) p.set('class_id', String(selectedClassId));
+            p.set('_t', String(Date.now()));
+
+            const [priRes, scoresRes] = await Promise.all([
+                safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                safeFetchJson('/api/scores?' + p.toString())
+            ]);
+
+            const priData = priRes.data || {};
+            const scData = scoresRes.data || {};
+
+            if (priData?.school || scData?.school) {
+                currentSchool = priData?.school || scData?.school;
+            }
+
+            const candidateClasses = [
+                ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                ...(Array.isArray(priData?.classes) ? priData.classes : [])
+            ];
+            const clsMap = new Map();
+            candidateClasses.forEach(c => {
+                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+            });
+            classesList = Array.from(clsMap.values());
+            if (!selectedClassId) {
+                selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (classesList[0]?.id ?? null);
+            }
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            if (clsObj?.academic_year || currentSchool?.academic_year) {
+                metaState.academic_year = clsObj?.academic_year || currentSchool?.academic_year;
+            }
+            if (currentSchool?.office_department) {
+                metaState.office_department = currentSchool.office_department;
+            }
+            if (!metaState.director_name && (currentSchool?.principal_name || currentSchool?.director_name)) {
+                metaState.director_name = currentSchool.principal_name || currentSchool.director_name;
+            }
+            if (currentSchool?.management_title) {
+                metaState.director_role = currentSchool.management_title === 'នាយក' ? 'នាយកសាលា' : currentSchool.management_title;
+            }
+            if (!metaState.teacher_name) {
+                metaState.teacher_name = clsObj?.homeroom_teacher_name || clsObj?.teacher_name || currentUser?.full_name || currentUser?.name || '';
+            }
+
+            studentsList = Array.isArray(scData?.students)
+                ? scData.students
+                : (Array.isArray(priData?.students) ? priData.students : []);
+
+            const savedRaw = localStorage.getItem(getStorageKey());
+            if (savedRaw) {
+                try {
+                    const parsed = JSON.parse(savedRaw);
+                    if (parsed?.layoutConfig) layoutConfig = parsed.layoutConfig;
+                    const validIds = new Set(studentsList.map(s => Number(s.id)));
+
+                    if (Array.isArray(parsed?.classRolesList) && parsed.classRolesList.length > 0) {
+                        classRolesList = parsed.classRolesList.map(r => ({
+                            ...r,
+                            student_id: (r.student_id && validIds.has(Number(r.student_id))) ? Number(r.student_id) : null
+                        }));
+                    } else {
+                        initDefaultRoles();
+                    }
+
+                    if (Array.isArray(parsed?.seatAssignments)) {
+                        seatAssignments = parsed.seatAssignments.map(id => (id !== null && validIds.has(Number(id))) ? Number(id) : null);
+                        renderPage();
+                        return;
+                    }
+                } catch (_) {}
+            }
+
+            initDefaultRoles();
+            autoArrangeSeats('sequential');
+        }
+
+        async function initPage() {
+            const app = document.getElementById('seating-app');
+            try {
+                const meRes = await safeFetchJson('/api/me?_t=' + Date.now());
+                if (meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = meData?.school || null;
+                await loadSeatingData();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

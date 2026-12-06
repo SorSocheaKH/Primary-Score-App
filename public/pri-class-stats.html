@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងចំនួនសិស្សតាមថ្នាក់ (សម្រាប់គ្រូ) - PRI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .status-toast {
+            font-size: 12px;
+            font-weight: bold;
+            color: #059669;
+            background: #dcfce7;
+            padding: 4px 10px;
+            border-radius: 999px;
+            display: none;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: opacity 0.15s ease;
+        }
+        .btn:disabled { opacity: 0.6; cursor: wait; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 auto 18px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 12mm 10mm 12mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            position: relative;
+        }
+
+        .top-header-wrap {
+            position: relative;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .doc-title-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            font-weight: normal;
+            line-height: 1.5;
+        }
+        .pri-circle {
+            position: absolute;
+            top: -2px;
+            right: 4px;
+            width: 66px;
+            height: 66px;
+            border: 1.5px solid #000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 15px;
+            font-family: 'Times New Roman', serif;
+        }
+
+        .loc-meta-grid {
+            display: grid;
+            grid-template-columns: 52% 48%;
+            font-size: 11.5px;
+            line-height: 1.65;
+            margin-bottom: 4px;
+        }
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: #000;
+            outline: none;
+            padding: 0 3px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        .sec-heading {
+            font-size: 11.5px;
+            font-weight: bold;
+            margin: 4px 0 3px 0;
+        }
+        .teacher-grid {
+            display: grid;
+            grid-template-columns: 53% 43%;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .pri-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.4px solid #000;
+        }
+        .pri-table th, .pri-table td {
+            border: 1px solid #000;
+            padding: 2px 5px;
+            font-size: 11px;
+            vertical-align: middle;
+            height: 21px;
+        }
+        .pri-table th {
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .cell-inp {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11px;
+            color: #000;
+            outline: none;
+            padding: 0 2px;
+        }
+        .cell-inp.center { text-align: center; }
+        .cell-inp.num { text-align: center; font-weight: normal; }
+
+        .main-two-cols {
+            display: grid;
+            grid-template-columns: 54% 44.5%;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .sub-note-inline {
+            font-size: 10.5px;
+            font-weight: normal;
+        }
+
+        .bg-gray-hdr {
+            background: #e2e8f0 !important;
+            font-weight: bold;
+            text-align: left !important;
+            padding-left: 6px !important;
+        }
+        .bg-total-row td {
+            background: #f8fafc !important;
+            font-weight: bold;
+        }
+
+        .vertical-label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.15;
+            white-space: nowrap;
+            padding: 2px 0 !important;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 46% 54%;
+            margin-top: 10px;
+            font-size: 10.5px;
+            line-height: 1.65;
+        }
+        .sig-block {
+            text-align: center;
+            padding-right: 10px;
+        }
+        .footnote-block {
+            font-size: 10px;
+            line-height: 1.5;
+            text-align: justify;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 6mm 8mm;
+            }
+            html, body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                zoom: 0.96;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="pri-stats-app">កំពុងទាញទិន្នន័យតារាងចំនួនសិស្សតាមថ្នាក់...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let formState = {};
+        let isRefreshing = false;
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        const AGE_ROWS = [
+            { key: '6', label: '៦' },
+            { key: '7', label: '៧' },
+            { key: '8', label: '៨' },
+            { key: '9', label: '៩' },
+            { key: '10', label: '១០' },
+            { key: '11', label: '១១' },
+            { key: '12', label: '១២' },
+            { key: '13', label: '១៣' },
+            { key: '14', label: '១៤' },
+            { key: '15+', label: '១៥+' }
+        ];
+
+        const ETHNIC_AGE_GROUPS = [
+            { key: '6_10', label: '៦-១០' },
+            { key: '10_14', label: '១០-១៤' },
+            { key: '15+', label: '១៥+' }
+        ];
+
+        const DISABILITY_ITEMS = [
+            { key: 'd_move', label: 'ពិបាកក្នុងការធ្វើចលនា' },
+            { key: 'd_hear', label: 'ពិបាកក្នុងការស្តាប់' },
+            { key: 'd_speak', label: 'ពិបាកក្នុងការនិយាយ' },
+            { key: 'd_see', label: 'ពិបាកក្នុងការមើល' },
+            { key: 'd_brain', label: 'ពិការសរីរាង្គខាងក្នុង' },
+            { key: 'd_intel', label: 'ពិការសតិបញ្ញា' },
+            { key: 'd_mental', label: 'ពិការខាងផ្លូវចិត្ត' },
+            { key: 'd_other', label: 'ពិការផ្សេងៗ(ក្រៅពីខាងលើ)' }
+        ];
+
+        const HEALTH_ITEMS = [
+            { key: 'h_malnut', label: 'ខ្វះអាហារូបត្ថម្ភធ្ងន់ធ្ងរ' },
+            { key: 'h_chronic', label: 'សុខភាព(ជំងឺប្រចាំកាយ)' }
+        ];
+
+        const VULNERABLE_ITEMS = [
+            { key: 'v_migrant', label: 'មកពីគ្រួសារផ្លាស់ប្តូរទីលំនៅ' },
+            { key: 'v_orphan', label: 'កុមារកំព្រា' },
+            { key: 'v_hiv', label: 'កុមាររងគ្រោះដោយ HIV/AIDS' },
+            { key: 'v_abuse', label: 'កុមាររងអំពើហិង្សាក្នុងគ្រួសារ' },
+            { key: 'v_labor', label: 'កុមាររងការកេងប្រវ័ញ្ចពលកម្ម' },
+            { key: 'v_poor', label: 'កុមារដែលមកពីគ្រួសារក្រីក្រ' }
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function fromKhmerNum(val) {
+            return String(val ?? '').replace(/[០-៩]/g, d => String(KHMER_DIGITS.indexOf(d)));
+        }
+
+        function parseNum(val) {
+            const clean = fromKhmerNum(String(val ?? '')).trim();
+            if (!clean) return 0;
+            const n = Number(clean);
+            return Number.isNaN(n) ? 0 : n;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getStorageKey() {
+            const sId = currentSchool?.id || 'default';
+            const cId = selectedClassId || 'default';
+            return `pri_class_stats_v5_${sId}_${cId}`;
+        }
+
+        function calcYearsDiffFromDate(dateStr, refYear) {
+            if (!dateStr) return null;
+            const m = String(dateStr).match(/\d{4}/);
+            if (!m) return null;
+            const y = Number(m[0]);
+            if (Number.isNaN(y) || y <= 1900 || y > refYear) return null;
+            return refYear - y;
+        }
+
+        function formatGenderKhmer(rawGender) {
+            const g = String(rawGender || '').trim().toLowerCase();
+            if (!g) return '';
+            if (g === 'f' || g === 'female' || g.includes('ស្រី')) return 'ស្រី';
+            if (g === 'm' || g === 'male' || g.includes('ប្រុស')) return 'ប្រុស';
+            return rawGender;
+        }
+
+        function getParentContextFallback() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    const pWin = window.parent;
+                    return {
+                        school: pWin.currentSchool || pWin.activeSchool || null,
+                        user: pWin.currentUser || pWin.user || null,
+                        classes: Array.isArray(pWin.classesList) ? pWin.classesList : (Array.isArray(pWin.allClasses) ? pWin.allClasses : []),
+                        students: Array.isArray(pWin.studentsList) ? pWin.studentsList : (Array.isArray(pWin.allStudents) ? pWin.allStudents : []),
+                        selectedClassId: pWin.selectedClassId || null
+                    };
+                }
+            } catch (_) {}
+            return { school: null, user: null, classes: [], students: [], selectedClassId: null };
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        function computeAutoStatsFromStudents(clsObj) {
+            const ageData = {};
+            AGE_ROWS.forEach(r => {
+                ageData[r.key] = { new_t: 0, new_f: 0, rep_t: 0, rep_f: 0 };
+            });
+
+            const ethCounts = {
+                '6_10': { t: 0, f: 0 },
+                '10_14': { t: 0, f: 0 },
+                '15+': { t: 0, f: 0 }
+            };
+
+            const specialCounts = {};
+            [...DISABILITY_ITEMS, ...HEALTH_ITEMS, ...VULNERABLE_ITEMS].forEach(item => {
+                specialCounts[item.key] = { t: 0, f: 0 };
+            });
+
+            const refYearMatch = fromKhmerNum(clsObj?.academic_year || currentSchool?.academic_year || '').match(/\d{4}/);
+            const refYear = refYearMatch ? Number(refYearMatch[0]) : new Date().getFullYear();
+            const currentClassNameClean = String(clsObj?.class_name || '').trim().toLowerCase();
+
+            studentsList.forEach(stu => {
+                const g = String(stu.gender || '').trim().toLowerCase();
+                const isFemale = g === 'f' || g === 'female' || g.includes('ស្រី');
+                const statusText = String(stu.child_status || '').trim();
+                const fromClassClean = String(stu.from_class || '').trim().toLowerCase();
+
+                const isRepeater = statusText.includes('ត្រួត') ||
+                    (currentClassNameClean && fromClassClean && fromClassClean === currentClassNameClean);
+
+                const age = calcYearsDiffFromDate(stu.date_of_birth || stu.dob, refYear);
+
+                if (age !== null) {
+                    let rowKey = null;
+                    if (age >= 6 && age <= 14) rowKey = String(age);
+                    else if (age >= 15) rowKey = '15+';
+
+                    if (rowKey && ageData[rowKey]) {
+                        if (isRepeater) {
+                            ageData[rowKey].rep_t++;
+                            if (isFemale) ageData[rowKey].rep_f++;
+                        } else {
+                            ageData[rowKey].new_t++;
+                            if (isFemale) ageData[rowKey].new_f++;
+                        }
+                    }
+
+                    if (statusText.includes('ជនជាតិ')) {
+                        let eKey = null;
+                        if (age >= 6 && age <= 10) eKey = '6_10';
+                        else if (age >= 11 && age <= 14) eKey = '10_14';
+                        else if (age >= 15) eKey = '15+';
+                        if (eKey) {
+                            ethCounts[eKey].t++;
+                            if (isFemale) ethCounts[eKey].f++;
+                        }
+                    }
+                } else {
+                    const gradeMatch = fromKhmerNum(clsObj?.class_name || '').match(/[1-6]/);
+                    const defaultAge = gradeMatch ? String(5 + Number(gradeMatch[0])) : '6';
+                    if (ageData[defaultAge]) {
+                        if (isRepeater) {
+                            ageData[defaultAge].rep_t++;
+                            if (isFemale) ageData[defaultAge].rep_f++;
+                        } else {
+                            ageData[defaultAge].new_t++;
+                            if (isFemale) ageData[defaultAge].new_f++;
+                        }
+                    }
+                }
+
+                if (statusText && statusText !== 'ធម្មតា') {
+                    const addSp = (k) => {
+                        if (!specialCounts[k]) return;
+                        specialCounts[k].t++;
+                        if (isFemale) specialCounts[k].f++;
+                    };
+
+                    if (statusText.includes('ចលនា')) addSp('d_move');
+                    if (statusText.includes('ស្តាប់') || statusText.includes('ស្ដាប់')) addSp('d_hear');
+                    if (statusText.includes('និយាយ')) addSp('d_speak');
+                    if (statusText.includes('មើល') || statusText.includes('ភ្នែក')) addSp('d_see');
+                    if (statusText.includes('សរីរាង្គ')) addSp('d_brain');
+                    if (statusText.includes('សតិបញ្ញា')) addSp('d_intel');
+                    if (statusText.includes('ផ្លូវចិត្ត')) addSp('d_mental');
+                    if (statusText.includes('ពិការ') && !statusText.includes('ចលនា') && !statusText.includes('ស្តាប់') && !statusText.includes('ស្ដាប់') && !statusText.includes('និយាយ') && !statusText.includes('មើល') && !statusText.includes('សរីរាង្គ') && !statusText.includes('សតិបញ្ញា') && !statusText.includes('ផ្លូវចិត្ត')) {
+                        addSp('d_other');
+                    }
+
+                    if (statusText.includes('អាហារ')) addSp('h_malnut');
+                    if (statusText.includes('ប្រចាំកាយ') || statusText.includes('សុខភាព')) addSp('h_chronic');
+
+                    if (statusText.includes('ផ្លាស់ប្តូរ') || statusText.includes('ចំណាកស្រុក')) addSp('v_migrant');
+                    if (statusText.includes('កំព្រា')) addSp('v_orphan');
+                    if (statusText.toLowerCase().includes('hiv') || statusText.toLowerCase().includes('aids')) addSp('v_hiv');
+                    if (statusText.includes('ហិង្សា')) addSp('v_abuse');
+                    if (statusText.includes('ពលកម្ម') || statusText.includes('កេងប្រវ័ញ្ច')) addSp('v_labor');
+                    if (statusText.includes('ក្រីក្រ')) addSp('v_poor');
+                }
+            });
+
+            const ethData = {
+                '6_10': { t: ethCounts['6_10'].t > 0 ? toKhmerNum(ethCounts['6_10'].t) : '', f: ethCounts['6_10'].f > 0 ? toKhmerNum(ethCounts['6_10'].f) : '' },
+                '10_14': { t: ethCounts['10_14'].t > 0 ? toKhmerNum(ethCounts['10_14'].t) : '', f: ethCounts['10_14'].f > 0 ? toKhmerNum(ethCounts['10_14'].f) : '' },
+                '15+': { t: ethCounts['15+'].t > 0 ? toKhmerNum(ethCounts['15+'].t) : '', f: ethCounts['15+'].f > 0 ? toKhmerNum(ethCounts['15+'].f) : '' }
+            };
+
+            const special = {};
+            Object.keys(specialCounts).forEach(k => {
+                special[k] = {
+                    t: toKhmerNum(specialCounts[k].t),
+                    f: toKhmerNum(specialCounts[k].f)
+                };
+            });
+
+            const tAgeNum = calcYearsDiffFromDate(clsObj?.teacher_dob, refYear);
+            const tAgeStr = tAgeNum !== null ? `${toKhmerNum(tAgeNum)} ឆ្នាំ` : '';
+
+            let tExpStr = String(clsObj?.teacher_service_years || '').trim();
+            if (!tExpStr && clsObj?.teacher_hire_date) {
+                const expNum = calcYearsDiffFromDate(clsObj.teacher_hire_date, refYear);
+                if (expNum !== null) tExpStr = `${toKhmerNum(expNum)} ឆ្នាំ`;
+            }
+
+            const sampleStu = studentsList[0] || {};
+            const inferredProvince = currentSchool?.province || sampleStu.current_province || sampleStu.birth_province || 'បន្ទាយមានជ័យ';
+            const inferredCommune = currentSchool?.commune || currentSchool?.district || sampleStu.current_commune || sampleStu.current_district || 'ប៉ោយប៉ែត';
+
+            return {
+                province: inferredProvince,
+                commune: inferredCommune,
+                school_name: currentSchool?.school_name || '',
+                academic_year: clsObj?.academic_year || currentSchool?.academic_year || '',
+                class_name: clsObj?.class_name || '',
+                teacher_name: clsObj?.homeroom_teacher_name || currentUser?.full_name || '',
+                teacher_gender: formatGenderKhmer(clsObj?.teacher_gender),
+                teacher_age: tAgeStr,
+                teacher_ethnic: '',
+                teacher_edu: '',
+                teacher_exp: tExpStr ? toKhmerNum(tExpStr) : '',
+                teacher_salary_grade: clsObj?.teacher_salary_grade || '',
+                teacher_major: '',
+                teacher_teaching_subj: '',
+                cutoff_date: '១២-០១-២០២៥',
+                lunar_date: 'ថ្ងៃអង្គារ ៦កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ព.ស.២៥៦៨',
+                solar_date: 'ធ្វើនៅ ថ្ងៃទី ៤ ខែ មីនា ឆ្នាំ ២០២៥',
+                ageData,
+                ethData,
+                special
+            };
+        }
+
+        function loadFormState(clsObj, forceFresh = false) {
+            const defaults = computeAutoStatsFromStudents(clsObj);
+            if (forceFresh) {
+                formState = defaults;
+                saveFormState();
+                return;
+            }
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    formState = {
+                        ...defaults,
+                        ...parsed,
+                        school_name: parsed.school_name || defaults.school_name,
+                        academic_year: parsed.academic_year || defaults.academic_year,
+                        class_name: parsed.class_name || defaults.class_name,
+                        teacher_name: parsed.teacher_name || defaults.teacher_name,
+                        teacher_gender: parsed.teacher_gender || defaults.teacher_gender,
+                        teacher_age: parsed.teacher_age || defaults.teacher_age,
+                        teacher_exp: parsed.teacher_exp || defaults.teacher_exp,
+                        teacher_salary_grade: parsed.teacher_salary_grade || defaults.teacher_salary_grade,
+                        ageData: { ...defaults.ageData, ...(parsed.ageData || {}) },
+                        ethData: { ...defaults.ethData, ...(parsed.ethData || {}) },
+                        special: { ...defaults.special, ...(parsed.special || {}) }
+                    };
+                    return;
+                }
+            } catch (_) {}
+            formState = defaults;
+        }
+
+        function saveFormState() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(formState));
+            } catch (_) {}
+        }
+
+        function showStatusToast(msg) {
+            const el = document.getElementById('status-toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = 'inline-block';
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => {
+                el.style.display = 'none';
+            }, 3500);
+        }
+
+        async function resetToSystemAuto() {
+            if (isRefreshing) return;
+            isRefreshing = true;
+            const btn = document.getElementById('btn-reset-auto');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ កំពុងទាញទិន្នន័យ...';
+            }
+
+            try {
+                Object.keys(localStorage).forEach(k => {
+                    if (k.startsWith('pri_class_stats_')) {
+                        localStorage.removeItem(k);
+                    }
+                });
+
+                await loadPriStats(true);
+                showStatusToast(`✓ បានទាញទិន្នន័យថ្មី (${toKhmerNum(studentsList.length)} នាក់)`);
+            } finally {
+                isRefreshing = false;
+                const btnAfter = document.getElementById('btn-reset-auto');
+                if (btnAfter) {
+                    btnAfter.disabled = false;
+                    btnAfter.textContent = '↺ ទាញទិន្នន័យតាមប្រព័ន្ធឡើងវិញ';
+                }
+            }
+        }
+
+        function updateField(path, value) {
+            formState[path] = value;
+            saveFormState();
+        }
+
+        function updateAgeCell(ageKey, colKey, value) {
+            if (!formState.ageData[ageKey]) {
+                formState.ageData[ageKey] = { new_t: 0, new_f: 0, rep_t: 0, rep_f: 0 };
+            }
+            formState.ageData[ageKey][colKey] = parseNum(value);
+            saveFormState();
+            recalcTotalsDOM();
+        }
+
+        function updateEthCell(ethKey, colKey, value) {
+            if (!formState.ethData[ethKey]) formState.ethData[ethKey] = { t: '', f: '' };
+            formState.ethData[ethKey][colKey] = value;
+            saveFormState();
+            recalcTotalsDOM();
+        }
+
+        function updateSpecialCell(spKey, colKey, value) {
+            if (!formState.special[spKey]) formState.special[spKey] = { t: '0', f: '0' };
+            formState.special[spKey][colKey] = value;
+            saveFormState();
+        }
+
+        function recalcTotalsDOM() {
+            let sumNewT = 0, sumNewF = 0, sumRepT = 0, sumRepF = 0;
+
+            AGE_ROWS.forEach(r => {
+                const row = formState.ageData[r.key] || { new_t: 0, new_f: 0, rep_t: 0, rep_f: 0 };
+                const nt = parseNum(row.new_t);
+                const nf = parseNum(row.new_f);
+                const rt = parseNum(row.rep_t);
+                const rf = parseNum(row.rep_f);
+                const totT = nt + rt;
+                const totF = nf + rf;
+
+                sumNewT += nt;
+                sumNewF += nf;
+                sumRepT += rt;
+                sumRepF += rf;
+
+                const elT = document.getElementById(`age_tot_t_${r.key}`);
+                const elF = document.getElementById(`age_tot_f_${r.key}`);
+                if (elT) elT.textContent = toKhmerNum(totT);
+                if (elF) elF.textContent = toKhmerNum(totF);
+            });
+
+            const grandT = sumNewT + sumRepT;
+            const grandF = sumNewF + sumRepF;
+
+            const setTxt = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = toKhmerNum(v);
+            };
+            setTxt('sum_new_t', sumNewT);
+            setTxt('sum_new_f', sumNewF);
+            setTxt('sum_rep_t', sumRepT);
+            setTxt('sum_rep_f', sumRepF);
+            setTxt('sum_all_t', grandT);
+            setTxt('sum_all_f', grandF);
+
+            let ethSumT = 0, ethSumF = 0;
+            ETHNIC_AGE_GROUPS.forEach(g => {
+                const e = formState.ethData[g.key] || { t: '', f: '' };
+                ethSumT += parseNum(e.t);
+                ethSumF += parseNum(e.f);
+            });
+            setTxt('eth_sum_t', ethSumT);
+            setTxt('eth_sum_f', ethSumF);
+        }
+
+        function renderSpecialRowsHtml(itemsList, verticalText) {
+            return itemsList.map((item, idx) => {
+                const valObj = formState.special[item.key] || { t: '0', f: '0' };
+                const firstColTd = idx === 0
+                    ? `<td rowspan="${itemsList.length}" class="vertical-label">${escapeHtml(verticalText)}</td>`
+                    : '';
+                return `
+                    <tr>
+                        ${firstColTd}
+                        <td style="padding-left:6px;">${escapeHtml(item.label)}</td>
+                        <td><input type="text" class="cell-inp num" value="${escapeHtml(valObj.t)}" oninput="updateSpecialCell('${item.key}', 't', this.value)"></td>
+                        <td><input type="text" class="cell-inp num" value="${escapeHtml(valObj.f)}" oninput="updateSpecialCell('${item.key}', 'f', this.value)"></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPage() {
+            const app = document.getElementById('pri-stats-app');
+
+            const ageRowsHtml = AGE_ROWS.map(r => {
+                const d = formState.ageData[r.key] || { new_t: 0, new_f: 0, rep_t: 0, rep_f: 0 };
+                const nt = parseNum(d.new_t);
+                const nf = parseNum(d.new_f);
+                const rt = parseNum(d.rep_t);
+                const rf = parseNum(d.rep_f);
+                return `
+                    <tr>
+                        <td style="text-align:center; font-weight:bold;">${r.label}</td>
+                        <td><input type="text" class="cell-inp num" value="${toKhmerNum(nt)}" oninput="updateAgeCell('${r.key}', 'new_t', this.value)"></td>
+                        <td><input type="text" class="cell-inp num" value="${toKhmerNum(nf)}" oninput="updateAgeCell('${r.key}', 'new_f', this.value)"></td>
+                        <td><input type="text" class="cell-inp num" value="${toKhmerNum(rt)}" oninput="updateAgeCell('${r.key}', 'rep_t', this.value)"></td>
+                        <td><input type="text" class="cell-inp num" value="${toKhmerNum(rf)}" oninput="updateAgeCell('${r.key}', 'rep_f', this.value)"></td>
+                        <td id="age_tot_t_${r.key}" style="text-align:center;">${toKhmerNum(nt + rt)}</td>
+                        <td id="age_tot_f_${r.key}" style="text-align:center;">${toKhmerNum(nf + rf)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const ethRowsHtml = ETHNIC_AGE_GROUPS.map(g => {
+                const e = formState.ethData[g.key] || { t: '', f: '' };
+                return `
+                    <tr>
+                        <td style="text-align:center; font-weight:bold;">${g.label}</td>
+                        <td><input type="text" class="cell-inp num" value="${escapeHtml(e.t)}" oninput="updateEthCell('${g.key}', 't', this.value)"></td>
+                        <td><input type="text" class="cell-inp num" value="${escapeHtml(e.f)}" oninput="updateEthCell('${g.key}', 'f', this.value)"></td>
+                    </tr>
+                `;
+            }).join('');
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📊 តារាងចំនួនសិស្សតាមថ្នាក់ (សម្រាប់គ្រូ - PRI)</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || formState.school_name || '-')}</span>
+                        <span id="status-toast" class="status-toast"></span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" id="btn-reset-auto" class="btn btn-rose" onclick="resetToSystemAuto()">↺ ទាញទិន្នន័យតាមប្រព័ន្ធឡើងវិញ</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពតារាង (A4)</button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="filter-grid">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select id="filter_class_id" onchange="onClassChanged()">
+                                ${classesList.length > 0
+                                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>'
+                                }
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ចំនួនសិស្សក្នុងបញ្ជីប្រព័ន្ធ</label>
+                            <div style="padding:7px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; font-weight:bold;">
+                                សរុប ${toKhmerNum(studentsList.length)} នាក់
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-page">
+                    <div class="top-header-wrap">
+                        <div class="doc-title-moul">
+                            តារាងចំនួនសិស្សតាមថ្នាក់ (សម្រាប់គ្រូ)<br>
+                            ឆ្នាំសិក្សា <input type="text" class="inline-edit" style="width:165px; text-align:center; font-size:14px; font-family:inherit; padding:0 4px;" value="${escapeHtml(formState.academic_year)}" oninput="updateField('academic_year', this.value)">
+                        </div>
+                        <div class="pri-circle">PRI</div>
+                    </div>
+
+                    <div class="loc-meta-grid">
+                        <div>
+                            <div>រាជធានី/ខេត្តៈ &nbsp;&nbsp;<input type="text" class="inline-edit" style="width:160px;" value="${escapeHtml(formState.province)}" oninput="updateField('province', this.value)"></div>
+                            <div>សាលាបឋមសិក្សាៈ &nbsp;<input type="text" class="inline-edit" style="width:200px;" value="${escapeHtml(formState.school_name)}" oninput="updateField('school_name', this.value)"></div>
+                        </div>
+                        <div>
+                            <div>ឃុំ/ស្រុក/ខ័ណ្ឌៈ &nbsp;&nbsp;<input type="text" class="inline-edit" style="width:170px;" value="${escapeHtml(formState.commune)}" oninput="updateField('commune', this.value)"></div>
+                        </div>
+                    </div>
+
+                    <div class="sec-heading">
+                        ១.ព័ត៌មានសាវតារបស់គ្រូបន្ទុក "<input type="text" class="inline-edit" style="width:120px; text-align:center; font-weight:bold;" value="${escapeHtml(formState.class_name)}" oninput="updateField('class_name', this.value)">"
+                    </div>
+
+                    <div class="teacher-grid">
+                        <table class="pri-table">
+                            <colgroup>
+                                <col style="width:45%;">
+                                <col style="width:55%;">
+                            </colgroup>
+                            <tbody>
+                                <tr>
+                                    <td>ឈ្មោះជាអក្សរខ្មែរ</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_name)}" oninput="updateField('teacher_name', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>ភេទ</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_gender)}" oninput="updateField('teacher_gender', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>អាយុ</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_age)}" oninput="updateField('teacher_age', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>ជនជាតិដើមភាគតិច</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_ethnic)}" oninput="updateField('teacher_ethnic', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>កម្រិតវប្បធម៌</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_edu)}" oninput="updateField('teacher_edu', this.value)"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="pri-table">
+                            <colgroup>
+                                <col style="width:48%;">
+                                <col style="width:52%;">
+                            </colgroup>
+                            <tbody>
+                                <tr>
+                                    <td>ចំនួនឆ្នាំបម្រើការងារ</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_exp)}" oninput="updateField('teacher_exp', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>កម្រិតកាំប្រាក់</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_salary_grade)}" oninput="updateField('teacher_salary_grade', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>មុខជំនាញដើម</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_major)}" oninput="updateField('teacher_major', this.value)"></td>
+                                </tr>
+                                <tr>
+                                    <td>មុខវិជ្ជាបង្រៀន</td>
+                                    <td><input type="text" class="cell-inp" value="${escapeHtml(formState.teacher_teaching_subj)}" oninput="updateField('teacher_teaching_subj', this.value)"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="main-two-cols">
+                        <div>
+                            <div class="sec-heading">២. សិស្សថ្មី សិស្សឡើងថ្នាក់ និងសិស្សត្រួតថ្នាក់</div>
+                            <div style="font-size:11px; margin-bottom:3px; padding-left:28px;">
+                                ក្នុងឆ្នាំសិក្សា <span class="sub-note-inline">(ចំនួនសិស្សរាប់គិតត្រឹមថ្ងៃទី<input type="text" class="inline-edit" style="width:85px; text-align:center;" value="${escapeHtml(formState.cutoff_date)}" oninput="updateField('cutoff_date', this.value)">)</span>
+                            </div>
+
+                            <table class="pri-table">
+                                <colgroup>
+                                    <col style="width:20%;">
+                                    <col style="width:13.3%;">
+                                    <col style="width:13.3%;">
+                                    <col style="width:13.3%;">
+                                    <col style="width:13.3%;">
+                                    <col style="width:13.4%;">
+                                    <col style="width:13.4%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th rowspan="3">អាយុ(ឆ្នាំ)</th>
+                                        <th colspan="6">ចំនួនសិស្ស</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="2" style="font-size:10px;">សិស្សថ្មី/សិស្សឡើងថ្នាក់</th>
+                                        <th colspan="2" style="font-size:10px;">សិស្សត្រួតថ្នាក់</th>
+                                        <th colspan="2">សរុប</th>
+                                    </tr>
+                                    <tr>
+                                        <th>សរុប</th>
+                                        <th>ស្រី</th>
+                                        <th>សរុប</th>
+                                        <th>ស្រី</th>
+                                        <th>សរុប</th>
+                                        <th>ស្រី</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${ageRowsHtml}
+                                    <tr class="bg-total-row">
+                                        <td style="text-align:center;">សរុប</td>
+                                        <td id="sum_new_t" style="text-align:center;">0</td>
+                                        <td id="sum_new_f" style="text-align:center;">0</td>
+                                        <td id="sum_rep_t" style="text-align:center;">0</td>
+                                        <td id="sum_rep_f" style="text-align:center;">0</td>
+                                        <td id="sum_all_t" style="text-align:center;">0</td>
+                                        <td id="sum_all_f" style="text-align:center;">0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="sec-heading" style="margin-top:8px;">៤. សិស្សតាមជនជាតិដើមភាគតិច</div>
+                            <table class="pri-table" style="width:92%;">
+                                <colgroup>
+                                    <col style="width:36%;">
+                                    <col style="width:32%;">
+                                    <col style="width:32%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th rowspan="2">ក្រុមអាយុ</th>
+                                        <th colspan="2">សិស្សជនជាតិដើមភាគតិច</th>
+                                    </tr>
+                                    <tr>
+                                        <th>សរុប</th>
+                                        <th>ស្រី</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${ethRowsHtml}
+                                    <tr class="bg-total-row">
+                                        <td style="text-align:center;">សរុប</td>
+                                        <td id="eth_sum_t" style="text-align:center;">0</td>
+                                        <td id="eth_sum_f" style="text-align:center;">0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div>
+                            <div style="font-size:10.5px; line-height:1.45; margin-bottom:4px; text-align:justify;">
+                                <strong>៣. ចំនួនសិស្សជួបការលំបាកតាមកម្រិតថ្នាក់</strong> (សិស្សម្នាក់អាចរាប់ច្រើនដងតាមភាពជាក់ស្ដែងបើសិស្សនោះពិការ ឬមានចំណុចច្រើនក្នុងបរិយាយ)
+                            </div>
+
+                            <table class="pri-table">
+                                <colgroup>
+                                    <col style="width:9%;">
+                                    <col style="width:65%;">
+                                    <col style="width:13%;">
+                                    <col style="width:13%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th colspan="2" rowspan="2">បរិយាយ</th>
+                                        <th colspan="2">ចំនួនសិស្ស</th>
+                                    </tr>
+                                    <tr>
+                                        <th>សរុប</th>
+                                        <th>ស្រី</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="2" class="bg-gray-hdr">សិស្សពិការ*</td>
+                                        <td class="bg-gray-hdr"></td>
+                                        <td class="bg-gray-hdr"></td>
+                                    </tr>
+                                    ${renderSpecialRowsHtml(DISABILITY_ITEMS, 'ពិការភាព')}
+
+                                    <tr>
+                                        <td colspan="2" class="bg-gray-hdr">សិស្សជួបការលំបាកផ្នែកសុខភាព**</td>
+                                        <td class="bg-gray-hdr"></td>
+                                        <td class="bg-gray-hdr"></td>
+                                    </tr>
+                                    ${renderSpecialRowsHtml(HEALTH_ITEMS, 'សុខភាព')}
+
+                                    <tr>
+                                        <td colspan="2" class="bg-gray-hdr">សិស្សជួបការលំបាក**</td>
+                                        <td class="bg-gray-hdr"></td>
+                                        <td class="bg-gray-hdr"></td>
+                                    </tr>
+                                    ${renderSpecialRowsHtml(VULNERABLE_ITEMS, 'ងាយរងគ្រោះ')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="footer-grid">
+                        <div class="sig-block">
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(formState.lunar_date)}" oninput="updateField('lunar_date', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(formState.solar_date)}" oninput="updateField('solar_date', this.value)"></div>
+                            <div style="font-weight:bold; margin-top:2px;">ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់</div>
+                            <div style="font-weight:bold; margin-top:34px;">${escapeHtml(formState.teacher_name)}</div>
+                        </div>
+
+                        <div class="footnote-block">
+                            <div>*សំដៅលើចំនួនសិស្សសរុប (ដោយរាប់សិស្សពិការម្នាក់បានតែ១ដងគត់ ទោះបីសិស្សនោះមានពិការភាពច្រើនប្រភេទក៏ដោយ)</div>
+                            <div>**សំដៅលើចំនួនសិស្សសរុបតាមប្រភេទ (ដោយរាប់សិស្សម្នាក់បានច្រើនដងតាមប្រភេទពិការភាពជាក់ស្ដែងរបស់សិស្សនោះ ប្រសិនបើសិស្សម្នាក់នោះមានពិការភាពច្រើនប្រភេទ)</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            recalcTotalsDOM();
+        }
+
+        async function onClassChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            selectedClassId = Number(clsEl?.value) || null;
+            await loadPriStats(false);
+        }
+
+        async function loadPriStats(forceFresh = false) {
+            const app = document.getElementById('pri-stats-app');
+            try {
+                const parentCtx = getParentContextFallback();
+                if (parentCtx.school && !currentSchool) currentSchool = parentCtx.school;
+                if (parentCtx.user && !currentUser) currentUser = parentCtx.user;
+
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                if (selectedClassId) p.set('class_id', String(selectedClassId));
+
+                const [priRes, scoresRes, meRes, classesRes] = await Promise.all([
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    safeFetchJson('/api/scores?' + p.toString()),
+                    safeFetchJson('/api/me'),
+                    safeFetchJson('/api/classes' + (activeSchoolId ? `?school_id=${activeSchoolId}` : ''))
+                ]);
+
+                if (priRes.status === 401 && scoresRes.status === 401 && meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const priData = priRes.data || {};
+                const scData = scoresRes.data || {};
+                const meData = meRes.data || {};
+                const clsApiData = classesRes.data || {};
+
+                currentUser = meData?.user || (meData?.id ? meData : currentUser);
+                currentSchool = priData?.school || scData?.school || meData?.school || currentSchool;
+
+                // រួមបញ្ចូលទិន្នន័យថ្នាក់ពីគ្រប់ប្រភព ដោយផ្តល់អាទិភាពលើ Object ដែលមាន teacher_gender / teacher_dob ពេញលេញ
+                const candidateClasses = [
+                    ...parentCtx.classes,
+                    ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                    ...(Array.isArray(clsApiData?.classes) ? clsApiData.classes : (Array.isArray(clsApiData) ? clsApiData : [])),
+                    ...(Array.isArray(priData?.classes) ? priData.classes : [])
+                ];
+
+                const clsMap = new Map();
+                candidateClasses.forEach(c => {
+                    if (c && c.id !== undefined) {
+                        const existing = clsMap.get(Number(c.id)) || {};
+                        clsMap.set(Number(c.id), { ...existing, ...c });
+                    }
+                });
+                classesList = Array.from(clsMap.values());
+
+                selectedClassId = priData?.selectedClassId
+                    || scData?.selectedClassId
+                    || selectedClassId
+                    || parentCtx.selectedClassId
+                    || (classesList[0]?.id ?? null);
+
+                let candidateStudents = [
+                    ...parentCtx.students,
+                    ...(Array.isArray(scData?.students) ? scData.students : []),
+                    ...(Array.isArray(priData?.students) ? priData.students : [])
+                ];
+
+                if (candidateStudents.length === 0 && selectedClassId) {
+                    const stuRes = await safeFetchJson(`/api/students?class_id=${selectedClassId}${activeSchoolId ? `&school_id=${activeSchoolId}` : ''}`);
+                    const stuRaw = stuRes.data;
+                    if (Array.isArray(stuRaw?.students)) candidateStudents = stuRaw.students;
+                    else if (Array.isArray(stuRaw)) candidateStudents = stuRaw;
+                }
+
+                const stuMap = new Map();
+                candidateStudents.forEach(s => {
+                    if (s && s.id !== undefined) {
+                        if (!selectedClassId || !s.class_id || Number(s.class_id) === Number(selectedClassId)) {
+                            const existing = stuMap.get(Number(s.id)) || {};
+                            stuMap.set(Number(s.id), { ...existing, ...s });
+                        }
+                    }
+                });
+                studentsList = Array.from(stuMap.values());
+
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+                loadFormState(clsObj, forceFresh);
+                renderPage();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadPriStats(false);
+    </script>
+</body>
+</html>

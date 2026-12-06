@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងស្រង់ពិន្ទុតាមមុខវិជ្ជាសម្រាប់សាលាបឋមសិក្សា</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+
+        .panel-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 0 auto 16px auto;
+            max-width: 1120px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .grid-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"].ctrl-inp {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Landscape ─── */
+        .a4-landscape {
+            width: 297mm;
+            max-width: 100%;
+            min-height: 210mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 12mm 12mm 12mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+            font-size: 12.5px;
+            line-height: 1.65;
+        }
+
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+            outline: none;
+            padding: 0 3px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        .doc-title-block {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13.5px;
+            line-height: 1.75;
+            margin-bottom: 6px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            gap: 8px;
+            font-size: 12.5px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .meta-left { text-align: left; }
+        .meta-center { text-align: center; }
+        .meta-right { text-align: right; }
+
+        /* ─── តារាងស្រង់ពិន្ទុតាមមុខវិជ្ជា ─── */
+        .stat-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+        }
+        .stat-table th, .stat-table td {
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+            padding: 4px 3px;
+            font-size: 12.5px;
+        }
+        .bg-gray-head {
+            background: #d9d9d9 !important;
+            font-weight: normal;
+        }
+        .bg-peach-head {
+            background: #fce4d6 !important;
+            font-weight: normal;
+        }
+        .score-num-red {
+            color: #dc2626 !important;
+            font-weight: normal;
+        }
+        .class-vertical-cell {
+            background: #fff;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .vertical-text {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            margin: 0 auto;
+            white-space: nowrap;
+        }
+
+        /* ─── ហត្ថលេខាខាងក្រោម ─── */
+        .footer-sign-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 14px;
+            padding: 0 42px;
+            font-size: 12.5px;
+        }
+        .sign-left {
+            padding-top: 18px;
+            text-align: center;
+            line-height: 1.75;
+        }
+        .sign-right {
+            text-align: center;
+            line-height: 1.75;
+        }
+        .sign-role {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            margin-top: 2px;
+        }
+        .sign-name {
+            margin-top: 44px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 8mm 9mm;
+            }
+            html, body {
+                width: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .panel-box, .no-print {
+                display: none !important;
+            }
+            .a4-landscape {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 1px !important;
+                margin: 0 !important;
+            }
+            .stat-table {
+                width: 99.8% !important;
+                margin: 0 auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="subject-stats-app">កំពុងទាញទិន្នន័យពិន្ទុតាមមុខវិជ្ជា...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let subjectsList = [];
+        let rawScoresPayload = {};
+        let availablePeriods = [];
+        let selectedClassId = null;
+        let selectedPeriod = '';
+
+        let metaState = {
+            academic_year: '២០២៦-២០២៧',
+            province: '',
+            district: '',
+            commune: '',
+            phone: '',
+            school_code_note: '""',
+            director_role: 'នាយកសាលា',
+            director_name: '',
+            lunar_date: 'ថ្ងៃអាទិត្យ ៤កើត ខែផល្គុន ឆ្នាំរោង ឆស័ក ព.ស.២៥៦៨',
+            solar_date: 'ធ្វើនៅ ថ្ងៃទី ២ ខែ មីនា ឆ្នាំ ២០២៥',
+            teacher_role: 'គ្រូទទួលបន្ទុកថ្នាក់',
+            teacher_name: ''
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function isFemale(genderVal) {
+            const g = String(genderVal || '').trim().toLowerCase();
+            return g === 'ស្រី' || g === 'f' || g === 'female' || g === 'ស';
+        }
+
+        // គណនាពិន្ទុពេញ (maxScore) របស់មុខវិជ្ជានីមួយៗ
+        function getSubjectMaxScore(subjObj) {
+            if (!subjObj) return 10;
+            if (Number(subjObj.max_score) > 0) return Number(subjObj.max_score);
+            if (Number(subjObj.full_score) > 0) return Number(subjObj.full_score);
+            if (Array.isArray(subjObj.parts) && subjObj.parts.length > 0) {
+                const sumParts = subjObj.parts.reduce((acc, p) => {
+                    const pm = Number(p?.max_score ?? p?.max ?? 10);
+                    return acc + (pm > 0 ? pm : 10);
+                }, 0);
+                if (sumParts > 0) return sumParts;
+            }
+            return 10;
+        }
+
+        // ទាញពិន្ទុសរុប (total) របស់សិស្សសម្រាប់មុខវិជ្ជា និងខែ/ឆមាសដែលបានជ្រើសរើស
+        function extractStudentSubjectTotal(studentId, subjObj) {
+            const sid = String(studentId);
+            const subId = String(subjObj.id);
+            const subName = String(subjObj.subject_name || subjObj.name || '').trim();
+
+            if (Array.isArray(rawScoresPayload)) {
+                const row = rawScoresPayload.find(r =>
+                    String(r.student_id) === sid &&
+                    (!selectedPeriod || String(r.period_label || '').trim() === selectedPeriod)
+                );
+                const bySub = row?.scores_by_subject || {};
+                const cell = bySub[subId] ?? bySub[subName];
+                if (cell !== undefined && cell !== null) {
+                    const val = typeof cell === 'object' ? (cell.total ?? cell.score) : cell;
+                    if (val !== undefined && val !== null && val !== '' && !Number.isNaN(Number(val))) {
+                        return { total: Number(val), cellObj: typeof cell === 'object' ? cell : null };
+                    }
+                }
+                return null;
+            }
+
+            if (rawScoresPayload && typeof rawScoresPayload === 'object') {
+                let stNode = rawScoresPayload[sid] || rawScoresPayload[Number(sid)] || null;
+                if (!stNode && selectedPeriod && rawScoresPayload[selectedPeriod]) {
+                    stNode = rawScoresPayload[selectedPeriod][sid] || rawScoresPayload[selectedPeriod][Number(sid)] || null;
+                }
+                if (stNode && typeof stNode === 'object') {
+                    const periodNode = (selectedPeriod && stNode[selectedPeriod]) ? stNode[selectedPeriod] : stNode;
+                    const bySub = periodNode?.scores_by_subject || periodNode;
+                    const cell = bySub?.[subId] ?? bySub?.[subName];
+                    if (cell !== undefined && cell !== null) {
+                        const val = typeof cell === 'object' ? (cell.total ?? cell.score) : cell;
+                        if (val !== undefined && val !== null && val !== '' && !Number.isNaN(Number(val))) {
+                            return { total: Number(val), cellObj: typeof cell === 'object' ? cell : null };
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // គណនាចំនួនសិស្សស្រី/ប្រុសតាមកម្រិតពិន្ទុ 0..10 សម្រាប់មុខវិជ្ជានីមួយៗ
+        function computeSubjectStats(subjObj) {
+            const femaleCounts = new Array(11).fill(0);
+            const maleCounts = new Array(11).fill(0);
+            const baseMax = getSubjectMaxScore(subjObj);
+
+            studentsList.forEach(st => {
+                const found = extractStudentSubjectTotal(st.id, subjObj);
+                if (!found) return;
+
+                let maxScore = baseMax;
+                if (maxScore === 10 && found.cellObj?.parts && typeof found.cellObj.parts === 'object') {
+                    const partKeys = Object.keys(found.cellObj.parts);
+                    if (partKeys.length > 1) {
+                        maxScore = partKeys.length * 10;
+                    }
+                }
+
+                const scaledScore = maxScore > 0 ? (found.total / maxScore) * 10 : found.total;
+                let bucket = Math.round(scaledScore);
+                if (bucket < 0) bucket = 0;
+                if (bucket > 10) bucket = 10;
+
+                if (isFemale(st.gender)) {
+                    femaleCounts[bucket]++;
+                } else {
+                    maleCounts[bucket]++;
+                }
+            });
+
+            const fTotal = femaleCounts.reduce((a, b) => a + b, 0);
+            const mTotal = maleCounts.reduce((a, b) => a + b, 0);
+            const fPass = femaleCounts.slice(5).reduce((a, b) => a + b, 0);
+            const mPass = maleCounts.slice(5).reduce((a, b) => a + b, 0);
+
+            return { femaleCounts, maleCounts, fTotal, mTotal, fPass, mPass };
+        }
+
+        function renderPage() {
+            const app = document.getElementById('subject-stats-app');
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const className = clsObj?.class_name || '';
+            const schoolName = currentSchool?.school_name || 'សាលាបឋមសិក្សា...';
+
+            const displaySubjects = subjectsList.length > 0
+                ? subjectsList
+                : [
+                    { id: '11', subject_name: 'ភាសាខ្មែរ', max_score: 40 },
+                    { id: '12', subject_name: 'គណិតវិទ្យា', max_score: 30 },
+                    { id: '13', subject_name: 'សិក្សាសង្គម', max_score: 10 },
+                    { id: '14', subject_name: 'វិទ្យាសាស្ត្រ', max_score: 10 }
+                ];
+
+            const rowsHtml = displaySubjects.map((subj, sIdx) => {
+                const st = computeSubjectStats(subj);
+                const label = subj.subject_name || subj.name || 'មុខវិជ្ជា';
+
+                const classColHtml = sIdx === 0
+                    ? `<td rowspan="${displaySubjects.length * 2}" class="class-vertical-cell">
+                           <div class="vertical-text">${escapeHtml(className || '“ “')}</div>
+                       </td>`
+                    : '';
+
+                return `
+                    <tr>
+                        ${classColHtml}
+                        <td rowspan="2" class="bg-gray-head">${escapeHtml(label)}</td>
+                        <td class="bg-peach-head">ស្រី</td>
+                        ${st.femaleCounts.map(cnt => `<td>${cnt}</td>`).join('')}
+                        <td>${st.fTotal}</td>
+                        <td>${st.fPass}</td>
+                    </tr>
+                    <tr>
+                        <td class="bg-peach-head">ប្រុស</td>
+                        ${st.maleCounts.map(cnt => `<td>${cnt}</td>`).join('')}
+                        <td>${st.mTotal}</td>
+                        <td>${st.mPass}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">📊 តារាងស្រង់ពិន្ទុតាមមុខវិជ្ជា</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-sky" onclick="loadScoresData()">🔄 ទាញពិន្ទុឡើងវិញ</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4 ផ្ដេក)</button>
+                    </div>
+                </div>
+
+                <div class="panel-box">
+                    <div class="grid-controls">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select id="filter_class_id" onchange="selectedClassId=Number(this.value); selectedPeriod=''; metaState.teacher_name=''; loadScoresData();">
+                                ${classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ខែ / ឆមាស</label>
+                            <select id="filter_period" onchange="selectedPeriod=this.value; loadScoresData();">
+                                ${availablePeriods.map(m => `<option value="${escapeHtml(m)}" ${selectedPeriod === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>សិស្សក្នុងថ្នាក់សរុប</label>
+                            <input type="text" class="ctrl-inp" readonly value="${studentsList.length} នាក់ (ស្រី ${studentsList.filter(s => isFemale(s.gender)).length} នាក់)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-landscape">
+                    <div class="doc-title-block">
+                        <div>តារាងស្រង់ពិន្ទុតាមមុខវិជ្ជាសម្រាប់សាលាបឋមសិក្សា</div>
+                        <div>
+                            ឆ្នាំសិក្សាៈ <input type="text" class="inline-edit" style="width:130px; text-align:center;" value="${escapeHtml(metaState.academic_year)}" oninput="metaState.academic_year=this.value">
+                        </div>
+                        <div>(សម្រាប់គ្រូ)</div>
+                    </div>
+
+                    <div class="meta-grid">
+                        <div class="meta-left">
+                            រាជធានី/ខេត្តៈ <input type="text" class="inline-edit" style="width:140px; font-weight:bold;" value="${escapeHtml(metaState.province)}" oninput="metaState.province=this.value">
+                        </div>
+                        <div class="meta-center">
+                            <div>
+                                ក្រុង/ស្រុក/ខណ្ឌៈ <input type="text" class="inline-edit" style="width:140px; font-weight:bold;" value="${escapeHtml(metaState.district)}" oninput="metaState.district=this.value">
+                            </div>
+                            <div>
+                                លេខទូរស័ព្ទៈ <input type="text" class="inline-edit" style="width:140px;" value="${escapeHtml(metaState.phone)}" oninput="metaState.phone=this.value">
+                            </div>
+                        </div>
+                        <div class="meta-right">
+                            <div>
+                                ឃុំ/សង្កាត់ <input type="text" class="inline-edit" style="width:120px; font-weight:bold;" value="${escapeHtml(metaState.commune)}" oninput="metaState.commune=this.value">
+                            </div>
+                            <div style="padding-right:42px;">
+                                <input type="text" class="inline-edit" style="width:80px; text-align:center;" value="${escapeHtml(metaState.school_code_note)}" oninput="metaState.school_code_note=this.value">
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="stat-table">
+                        <colgroup>
+                            <col style="width:4.5%;">
+                            <col style="width:14%;">
+                            <col style="width:5.5%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:5.2%;">
+                            <col style="width:8.8%;">
+                            <col style="width:10%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="background:#fff;"></th>
+                                <th rowspan="2" class="bg-gray-head">មុខវិជ្ជា</th>
+                                <th rowspan="2" class="bg-peach-head">ភេទ</th>
+                                <th colspan="11" class="bg-peach-head">ចំនួនសិស្សស្រី ប្រុស តាមកម្រិតពិន្ទុ និងមុខវិជ្ជា</th>
+                                <th rowspan="2" class="bg-peach-head">សរុប</th>
+                                <th rowspan="2" class="bg-peach-head">សរុប<br>សិស្សជាប់</th>
+                            </tr>
+                            <tr>
+                                ${[0,1,2,3,4,5,6,7,8,9,10].map(n => `<th class="bg-gray-head score-num-red">${n}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="footer-sign-row">
+                        <div class="sign-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sign-role">
+                                <input type="text" class="inline-edit" style="width:200px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.director_role)}" oninput="metaState.director_role=this.value">
+                            </div>
+                            <div class="sign-name">
+                                <input type="text" class="inline-edit" style="width:200px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះនាយកសាលា..." value="${escapeHtml(metaState.director_name)}" oninput="metaState.director_name=this.value">
+                            </div>
+                        </div>
+                        <div class="sign-right">
+                            <div>
+                                <input type="text" class="inline-edit" style="width:330px; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="metaState.lunar_date=this.value">
+                            </div>
+                            <div>
+                                <input type="text" class="inline-edit" style="width:280px; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="metaState.solar_date=this.value">
+                            </div>
+                            <div class="sign-role">
+                                <input type="text" class="inline-edit" style="width:220px; text-align:center; font-family:'Moul',serif;" value="${escapeHtml(metaState.teacher_role)}" oninput="metaState.teacher_role=this.value">
+                            </div>
+                            <div class="sign-name">
+                                <input type="text" class="inline-edit" style="width:220px; text-align:center; font-weight:bold;" placeholder="ឈ្មោះគ្រូទទួលបន្ទុកថ្នាក់..." value="${escapeHtml(metaState.teacher_name)}" oninput="metaState.teacher_name=this.value">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function loadScoresData() {
+            const activeSchoolId = localStorage.getItem('admin_selected_school_id') || '';
+            const p = new URLSearchParams();
+            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+            if (selectedClassId) p.set('class_id', String(selectedClassId));
+            if (selectedPeriod) {
+                p.set('period_label', String(selectedPeriod));
+                p.set('month', String(selectedPeriod));
+            }
+            p.set('_t', String(Date.now()));
+
+            const [priRes, scoresRes] = await Promise.all([
+                safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                safeFetchJson('/api/scores?' + p.toString())
+            ]);
+
+            const priData = priRes.data || {};
+            const scData = scoresRes.data || {};
+
+            if (priData?.school || scData?.school) {
+                currentSchool = priData?.school || scData?.school;
+            }
+
+            const candidateClasses = [
+                ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                ...(Array.isArray(priData?.classes) ? priData.classes : [])
+            ];
+            const clsMap = new Map();
+            candidateClasses.forEach(c => {
+                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+            });
+            classesList = Array.from(clsMap.values());
+            if (!selectedClassId) {
+                selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (classesList[0]?.id ?? null);
+            }
+
+            const apiPeriods = scData?.periods || scData?.periodLabels || priData?.periods || [];
+            const defaultPeriods = [
+                'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា',
+                'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា', 'ឆមាសទី១', 'ឆមាសទី២', 'ប្រចាំឆ្នាំ'
+            ];
+            availablePeriods = Array.from(new Set([...apiPeriods, ...defaultPeriods]));
+
+            if (!selectedPeriod) {
+                selectedPeriod = scData?.selectedPeriod || scData?.period_label || availablePeriods[0] || 'ខែវិច្ឆិកា';
+            }
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            if (clsObj?.academic_year) metaState.academic_year = clsObj.academic_year;
+            if (currentSchool?.academic_year && !clsObj?.academic_year) metaState.academic_year = currentSchool.academic_year;
+            if (currentSchool?.province || currentSchool?.address) metaState.province = currentSchool.province || currentSchool.address;
+            if (currentSchool?.district) metaState.district = currentSchool.district;
+            if (currentSchool?.commune) metaState.commune = currentSchool.commune;
+            if (currentSchool?.phone || currentUser?.phone) metaState.phone = currentSchool?.phone || currentUser?.phone;
+
+            // ទាញឈ្មោះ និងតួនាទីនាយកសាលាពី public.schools (principal_name, management_title)
+            if (!metaState.director_name && (currentSchool?.principal_name || currentSchool?.director_name)) {
+                metaState.director_name = currentSchool.principal_name || currentSchool.director_name;
+            }
+            if (currentSchool?.management_title) {
+                metaState.director_role = currentSchool.management_title === 'នាយក' ? 'នាយកសាលា' : currentSchool.management_title;
+            }
+
+            // ទាញឈ្មោះគ្រូទទួលបន្ទុកថ្នាក់ពី public.classes (homeroom_teacher_name)
+            if (!metaState.teacher_name) {
+                metaState.teacher_name = clsObj?.homeroom_teacher_name || clsObj?.teacher_name || currentUser?.full_name || currentUser?.name || '';
+            }
+
+            studentsList = Array.isArray(scData?.students)
+                ? scData.students
+                : (Array.isArray(priData?.students) ? priData.students : []);
+
+            subjectsList = Array.isArray(scData?.subjects)
+                ? scData.subjects
+                : (Array.isArray(priData?.subjects) ? priData.subjects : []);
+
+            rawScoresPayload = scData?.scores || scData?.records || priData?.scores || {};
+
+            renderPage();
+        }
+
+        async function initPage() {
+            const app = document.getElementById('subject-stats-app');
+            try {
+                const meRes = await safeFetchJson('/api/me?_t=' + Date.now());
+                if (meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const meData = meRes.data || {};
+                currentUser = meData?.user || (meData?.id ? meData : null);
+                currentSchool = meData?.school || null;
+                await loadScoresData();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>បញ្ជីសារពើភ័ណ្ឌសម្ភារៈក្នុងថ្នាក់រៀន</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        /* ─── ក្រដាសបញ្ជីសារពើភ័ណ្ឌ (A4 Portrait) ─── */
+        .inv-sheet {
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 28px 24px 28px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+        }
+
+        .inv-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .inv-org-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 4px;
+        }
+        .inv-logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+        .inv-org-texts {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: #1e3a8a;
+        }
+        .inv-motto {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #000;
+            padding-top: 4px;
+        }
+        .inv-motto-divider {
+            font-family: 'Battambang', sans-serif;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #1e3a8a;
+            margin-top: -2px;
+        }
+
+        .inv-title-block {
+            text-align: center;
+            margin-top: 2px;
+            margin-bottom: 12px;
+        }
+        .inv-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15.5px;
+            font-weight: normal;
+            color: #000;
+            line-height: 1.45;
+        }
+        .inv-sub-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0f172a;
+            margin-top: 1px;
+        }
+        .inv-sub-title span {
+            color: #1e3a8a;
+        }
+
+        /* ─── តារាងសារពើភ័ណ្ឌ ─── */
+        .inv-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+            margin-bottom: 10px;
+        }
+        .inv-table th,
+        .inv-table td {
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 4px;
+            font-size: 12.5px;
+        }
+        .inv-table thead th {
+            background: #fcd5b4;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11.5px;
+            font-weight: normal;
+            color: #0018d8;
+            height: 30px;
+        }
+        .inv-table tbody td {
+            height: 29px;
+        }
+        .inv-table tfoot td {
+            background: #f1f5f9;
+            font-weight: bold;
+            height: 30px;
+        }
+
+        /* ប្រអប់បញ្ចូលទិន្នន័យក្នុងតារាង */
+        .cell-input {
+            width: 100%;
+            height: 24px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 4px;
+            background: transparent;
+            font-family: 'Battambang', sans-serif;
+            font-size: 12.5px;
+            color: #0f172a;
+            padding: 0 5px;
+        }
+        .cell-input-left { text-align: left; font-weight: bold; }
+        .cell-input-center { text-align: center; }
+        .cell-input:hover { background: #f8fafc; border-color: #0284c7; }
+        .cell-input:focus { outline: none; border-color: #0284c7; background: #e0f2fe; }
+
+        .btn-del-row {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-del-row:hover { background: #fecaca; }
+
+        .print-text {
+            display: none;
+            font-size: 12.5px;
+            color: #0f172a;
+        }
+        .print-text-left {
+            text-align: left;
+            padding-left: 6px;
+            font-weight: bold;
+        }
+
+        .inv-note-line {
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        /* ─── ផ្នែកហត្ថលេខាខាងក្រោម ─── */
+        .inv-footer-sigs {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 8px;
+            padding: 0 18px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .sig-col {
+            width: 42%;
+            text-align: center;
+        }
+        .sig-role-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11.5px;
+            font-weight: normal;
+        }
+        .sig-space {
+            height: 36px;
+        }
+        .sig-name-bold {
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        .notice {
+            padding: 18px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 6mm 8mm;
+            }
+            html, body {
+                width: 100% !important;
+                height: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: hidden !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel, .no-print {
+                display: none !important;
+            }
+            .inv-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                max-height: 282mm !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                zoom: 0.92;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .inv-table th,
+            .inv-table td {
+                height: 25px !important;
+                padding: 1px 3px !important;
+            }
+            .cell-input {
+                display: none !important;
+            }
+            .print-text {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="inventory-app">កំពុងទាញទិន្នន័យបញ្ជីសារពើភ័ណ្ឌ...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let selectedClassId = null;
+        let inventoryItems = [];
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        const SAMPLE_CLASSROOM_ITEMS = [
+            { name: 'តុគ្រូ', unit: 'គ្រឿង', good: 1, fair: 0, broken: 0, note: '' },
+            { name: 'កៅអីគ្រូ', unit: 'គ្រឿង', good: 1, fair: 0, broken: 0, note: '' },
+            { name: 'តុសិស្ស (កៅអីជាប់)', unit: 'គ្រឿង', good: 18, fair: 2, broken: 0, note: '' },
+            { name: 'ក្តារខៀន', unit: 'ផ្ទាំង', good: 1, fair: 0, broken: 0, note: '' },
+            { name: 'ទូដាក់ឯកសារ', unit: 'គ្រឿង', good: 1, fair: 0, broken: 0, note: '' },
+            { name: 'កង្ហារព្យួរជញ្ជាំង/ពិដាន', unit: 'គ្រឿង', good: 4, fair: 0, broken: 0, note: '' },
+            { name: 'អំពូលភ្លើងម៉ែត្រ', unit: 'ដើម', good: 4, fair: 0, broken: 0, note: '' },
+            { name: 'ធុងសំរាម', unit: 'ធុង', good: 2, fair: 0, broken: 0, note: '' },
+            { name: 'អំបោសបោសថ្នាក់', unit: 'ដើម', good: 3, fair: 1, broken: 0, note: '' },
+            { name: 'ប្រដាប់កើបសំរាម', unit: 'គ្រឿង', good: 2, fair: 0, broken: 0, note: '' },
+            { name: 'ប៉ោតទឹក / ធុងទឹកស្អាត', unit: 'គ្រឿង', good: 1, fair: 0, broken: 0, note: '' },
+            { name: 'រូបថតព្រះមហាក្សត្រ និងបាវចនាជាតិ', unit: 'ឈុត', good: 1, fair: 0, broken: 0, note: '' }
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getStorageKey() {
+            const schoolId = currentSchool?.id || 'default';
+            const clsId = selectedClassId || 'default';
+            return `classroom_inventory_${schoolId}_${clsId}`;
+        }
+
+        function createEmptyRows(count) {
+            return Array.from({ length: count }, () => ({
+                name: '',
+                unit: '',
+                good: 0,
+                fair: 0,
+                broken: 0,
+                note: ''
+            }));
+        }
+
+        function loadInventoryFromStorage() {
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        inventoryItems = parsed;
+                        return;
+                    }
+                }
+            } catch (_) {}
+            inventoryItems = createEmptyRows(12);
+        }
+
+        function saveInventoryToStorage() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(inventoryItems));
+            } catch (_) {}
+        }
+
+        function printInventoryClean() {
+            if (window.self !== window.top) {
+                const sheetEl = document.querySelector('.inv-sheet');
+                if (!sheetEl) return;
+                const stylesHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+                    .map(el => el.outerHTML)
+                    .join('\n');
+                const printWin = window.open('', '_blank');
+                if (printWin) {
+                    printWin.document.write(`
+                        <!DOCTYPE html>
+                        <html lang="km">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>បោះពុម្ពបញ្ជីសារពើភ័ណ្ឌ</title>
+                            ${stylesHtml}
+                        </head>
+                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
+                            ${sheetEl.outerHTML}
+                        </body>
+                        </html>
+                    `);
+                    printWin.document.close();
+                    return;
+                }
+            }
+            window.print();
+        }
+
+        function formatProvinceEducationHeader(school) {
+            const rawProv = String(school?.province || '').trim();
+            if (!rawProv) return 'មន្ទីរអប់រំ យុវជន និងកីឡា';
+            if (rawProv.startsWith('ខេត្ត') || rawProv.startsWith('រាជធានី')) {
+                return `មន្ទីរអប់រំ យុវជន និងកីឡា${rawProv}`;
+            }
+            return `មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត${rawProv}`;
+        }
+
+        function getCurrentKhmerSolarDateText(school) {
+            const now = new Date();
+            const day = toKhmerNum(now.getDate());
+            const year = toKhmerNum(now.getFullYear());
+            const monthNames = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            const monthName = monthNames[now.getMonth()];
+            let place = String(school?.issued_at || '').trim();
+            if (!place) {
+                place = String(school?.school_name || '')
+                    .replace(/^សាលាបឋមសិក្សា\s*/i, '')
+                    .replace(/^បឋម\.\s*/i, '')
+                    .trim();
+            }
+            return `${place ? 'ធ្វើនៅ ' + place : 'ធ្វើនៅ...................'} ថ្ងៃទី ${day} ខែ ${monthName} ឆ្នាំ ${year}`;
+        }
+
+        function onItemFieldChange(idx, field, val) {
+            if (!inventoryItems[idx]) return;
+            if (field === 'good' || field === 'fair' || field === 'broken') {
+                inventoryItems[idx][field] = Math.max(0, parseInt(val, 10) || 0);
+                saveInventoryToStorage();
+                renderInventorySheet();
+            } else {
+                inventoryItems[idx][field] = val;
+                saveInventoryToStorage();
+                // ធ្វើបច្ចុប្បន្នភាពអក្សរសម្រាប់ Print ដោយមិនរំខានការវាយអក្សរ
+                const printEl = document.getElementById(`print_${field}_${idx}`);
+                if (printEl) printEl.textContent = val;
+            }
+        }
+
+        function addInventoryRow() {
+            inventoryItems.push({ name: '', unit: '', good: 0, fair: 0, broken: 0, note: '' });
+            saveInventoryToStorage();
+            renderInventorySheet();
+        }
+
+        function removeInventoryRow(idx) {
+            if (inventoryItems.length <= 1) {
+                inventoryItems[0] = { name: '', unit: '', good: 0, fair: 0, broken: 0, note: '' };
+            } else {
+                inventoryItems.splice(idx, 1);
+            }
+            saveInventoryToStorage();
+            renderInventorySheet();
+        }
+
+        function fillSampleInventory() {
+            inventoryItems = SAMPLE_CLASSROOM_ITEMS.map(item => ({ ...item }));
+            saveInventoryToStorage();
+            renderInventorySheet();
+        }
+
+        function clearInventoryTable() {
+            if (!confirm('តើអ្នកពិតជាចង់សម្អាតបញ្ជីសារពើភ័ណ្ឌសម្រាប់ថ្នាក់នេះមែនទេ?')) return;
+            inventoryItems = createEmptyRows(12);
+            saveInventoryToStorage();
+            renderInventorySheet();
+        }
+
+        function renderInventorySheet() {
+            const container = document.getElementById('inventory-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const classNameText = clsObj?.class_name ? String(clsObj.class_name).trim() : '.........';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const provinceHeaderText = formatProvinceEducationHeader(currentSchool);
+            const schoolNameText = String(currentSchool?.school_name || 'សាលាបឋមសិក្សា').trim();
+            const schoolLogoUrl = String(currentSchool?.logo_url || '').trim();
+            const principalRole = String(currentSchool?.management_role || 'នាយក').trim();
+            const principalName = String(currentSchool?.principal_name || '').trim();
+            const homeroomTeacher = String(clsObj?.homeroom_teacher_name || '').trim();
+            const solarDateText = getCurrentKhmerSolarDateText(currentSchool);
+
+            let sumTotal = 0;
+            let sumGood = 0;
+            let sumFair = 0;
+            let sumBroken = 0;
+            let activeItemCount = 0;
+
+            const rowsHtml = inventoryItems.map((item, idx) => {
+                const good = Number(item.good) || 0;
+                const fair = Number(item.fair) || 0;
+                const broken = Number(item.broken) || 0;
+                const rowTotal = good + fair + broken;
+                const hasName = String(item.name || '').trim().length > 0;
+
+                if (hasName) activeItemCount += 1;
+                sumTotal += rowTotal;
+                sumGood += good;
+                sumFair += fair;
+                sumBroken += broken;
+
+                return `
+                    <tr>
+                        <td>${toKhmerNum(idx + 1)}</td>
+                        <td>
+                            <input type="text" class="cell-input cell-input-left" value="${escapeHtml(item.name)}" placeholder="បញ្ចូលឈ្មោះសម្ភារៈ..." oninput="onItemFieldChange(${idx}, 'name', this.value)">
+                            <span id="print_name_${idx}" class="print-text print-text-left">${escapeHtml(item.name)}</span>
+                        </td>
+                        <td>
+                            <input type="text" class="cell-input cell-input-center" value="${escapeHtml(item.unit)}" placeholder="គ្រឿង" oninput="onItemFieldChange(${idx}, 'unit', this.value)">
+                            <span id="print_unit_${idx}" class="print-text">${escapeHtml(item.unit)}</span>
+                        </td>
+                        <td style="font-weight:bold; color:#1e3a8a;">
+                            ${rowTotal > 0 ? toKhmerNum(rowTotal) : ''}
+                        </td>
+                        <td>
+                            <input type="number" min="0" class="cell-input cell-input-center" value="${good || ''}" onchange="onItemFieldChange(${idx}, 'good', this.value)">
+                            <span class="print-text">${good > 0 ? toKhmerNum(good) : (hasName ? '០' : '')}</span>
+                        </td>
+                        <td>
+                            <input type="number" min="0" class="cell-input cell-input-center" value="${fair || ''}" onchange="onItemFieldChange(${idx}, 'fair', this.value)">
+                            <span class="print-text">${fair > 0 ? toKhmerNum(fair) : (hasName ? '០' : '')}</span>
+                        </td>
+                        <td>
+                            <input type="number" min="0" class="cell-input cell-input-center" value="${broken || ''}" onchange="onItemFieldChange(${idx}, 'broken', this.value)">
+                            <span class="print-text">${broken > 0 ? toKhmerNum(broken) : (hasName ? '០' : '')}</span>
+                        </td>
+                        <td>
+                            <input type="text" class="cell-input cell-input-left" value="${escapeHtml(item.note)}" oninput="onItemFieldChange(${idx}, 'note', this.value)">
+                            <span id="print_note_${idx}" class="print-text print-text-left">${escapeHtml(item.note)}</span>
+                        </td>
+                        <td class="no-print">
+                            <button type="button" class="btn-del-row" title="លុបជួរនេះ" onclick="removeInventoryRow(${idx})">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="inv-sheet">
+                    <div class="inv-top-row">
+                        <div class="inv-org-box">
+                            ${schoolLogoUrl ? `<img src="${escapeHtml(schoolLogoUrl)}" alt="Logo" class="inv-logo" onerror="this.style.display='none';">` : ''}
+                            <div class="inv-org-texts">
+                                <div>${escapeHtml(provinceHeaderText)}</div>
+                                <div>${escapeHtml(schoolNameText)}</div>
+                            </div>
+                        </div>
+
+                        <div class="inv-motto">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="inv-motto-divider">════❖════</div>
+                        </div>
+                    </div>
+
+                    <div class="inv-title-block">
+                        <div class="inv-main-title">បញ្ជីសារពើភ័ណ្ឌសម្ភារៈក្នុងថ្នាក់រៀន</div>
+                        <div class="inv-sub-title">
+                            ថ្នាក់៖ <span>${escapeHtml(classNameText)}</span> &nbsp;&nbsp;&nbsp; ឆ្នាំសិក្សា៖ <span>${escapeHtml(toKhmerNum(academicYearText))}</span>
+                        </div>
+                    </div>
+
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="width:6%;">ល.រ</th>
+                                <th rowspan="2" style="width:30%;">ឈ្មោះសម្ភារៈ</th>
+                                <th rowspan="2" style="width:9%;">ខ្នាត</th>
+                                <th rowspan="2" style="width:9%;">ចំនួនសរុប</th>
+                                <th colspan="3" style="width:24%;">សភាពសម្ភារៈ</th>
+                                <th rowspan="2" style="width:17%;">ផ្សេងៗ</th>
+                                <th rowspan="2" class="no-print" style="width:5%;">លុប</th>
+                            </tr>
+                            <tr>
+                                <th style="width:8%;">ល្អ</th>
+                                <th style="width:8%;">មធ្យម</th>
+                                <th style="width:8%;">ខូច</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" style="text-align:right; padding-right:10px;">សរុបរួម (${toKhmerNum(activeItemCount)} មុខ)៖</td>
+                                <td>-</td>
+                                <td style="color:#1e3a8a;">${toKhmerNum(sumTotal)}</td>
+                                <td style="color:#059669;">${toKhmerNum(sumGood)}</td>
+                                <td style="color:#d97706;">${toKhmerNum(sumFair)}</td>
+                                <td style="color:#dc2626;">${toKhmerNum(sumBroken)}</td>
+                                <td></td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="inv-note-line">
+                        <strong>កំណត់សម្គាល់៖</strong> សម្ភារៈទាំងអស់ខាងលើត្រូវបានត្រួតពិនិត្យ និងប្រគល់ទទួលសម្រាប់ប្រើប្រាស់ក្នុងថ្នាក់រៀនប្រចាំឆ្នាំសិក្សា ។
+                    </div>
+
+                    <div class="inv-footer-sigs">
+                        <div class="sig-col">
+                            <div>បានឃើញ និងឯកភាព</div>
+                            <div class="sig-role-moul">${escapeHtml(principalRole)}</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(principalName)}</div>
+                        </div>
+
+                        <div class="sig-col">
+                            <div>ថ្ងៃ........... ខែ.......... ឆ្នាំ.......... ព.ស.២៥...</div>
+                            <div>${escapeHtml(solarDateText)}</div>
+                            <div class="sig-role-moul">គ្រូបន្ទុកថ្នាក់</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(homeroomTeacher)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function onInventoryClassChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            await loadInventoryPage();
+        }
+
+        async function loadInventoryPage() {
+            const app = document.getElementById('inventory-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                loadInventoryFromStorage();
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">📦 បញ្ជីសារពើភ័ណ្ឌសម្ភារៈក្នុងថ្នាក់រៀន</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-blue" onclick="addInventoryRow()">➕ បន្ថែមជួរសម្ភារៈ</button>
+                            <button type="button" class="btn btn-emerald" onclick="fillSampleInventory()">⚡ បំពេញសម្ភារៈថ្នាក់រៀនគំរូ</button>
+                            <button type="button" class="btn btn-rose" onclick="clearInventoryTable()">🗑️ សម្អាតតារាង</button>
+                            <button type="button" class="btn btn-amber" onclick="printInventoryClean()">🖨️ បោះពុម្ពបញ្ជីសារពើភ័ណ្ឌ (A4)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onInventoryClassChanged()">${classOptionsHtml}</select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="inventory-container"></div>
+                `;
+
+                renderInventorySheet();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យបញ្ជីសារពើភ័ណ្ឌ៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadInventoryPage();
+    </script>
+</body>
+</html>

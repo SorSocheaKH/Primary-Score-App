@@ -1,0 +1,3519 @@
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const passport = require('passport');
+const GoogleStrategy = require('passport-google-oauth20').Strategy;
+const bcrypt = require('bcryptjs');
+const supabase = require('./config/supabase');
+const { requireAuth, requirePlatformAdmin } = require('./middleware/authMiddleware');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// បើកសិទ្ធិឱ្យ Flutter App ភ្ជាប់មកពី Internet បានដោយសេរី
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+    res.header('Access-Control-Allow-Credentials', 'true');
+    if (req.method === 'OPTIONS') return res.sendStatus(200);
+    next();
+});
+
+// ដាក់ limit: '15mb' នៅខាងលើគេបង្អស់ (លុបបន្ទាត់គ្មាន limit ចេញ)
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.set('trust proxy', 1);
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'primary-score-secret-key-2026',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, maxAge: 1000 * 60 * 60 * 24 * 7 }
+}));
+
+app.use((req, res, next) => {
+    const origSend = res.send.bind(res);
+    res.send = (body) => {
+        if (typeof body === 'string' && !res.get('Content-Type')) {
+            res.set('Content-Type', 'text/html; charset=utf-8');
+        }
+        return origSend(body);
+    };
+    next();
+});
+
+app.use(passport.initialize());
+app.use(passport.session());
+
+// ─── GOOGLE OAUTH 2.0 ───
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    passport.use(new GoogleStrategy({
+        clientID: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        callbackURL: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${PORT}/auth/google/callback`
+    }, async (accessToken, refreshToken, profile, done) => {
+        try {
+            const googleId = profile.id;
+            const email = profile.emails?.[0]?.value || null;
+            const fullName = profile.displayName || profile.username || 'Google User';
+            const avatarUrl = profile.photos?.[0]?.value || null;
+
+            let { data: existingUser } = await supabase
+                .from('users')
+                .select('*')
+                .or(`google_id.eq.${googleId}${email ? `,email.eq.${email}` : ''}`)
+                .maybeSingle();
+
+            if (existingUser) {
+                const { data: updated } = await supabase
+                    .from('users')
+                    .update({
+                        google_id: existingUser.google_id || googleId,
+                        full_name: existingUser.full_name || fullName,
+                        avatar_url: avatarUrl || existingUser.avatar_url
+                    })
+                    .eq('id', existingUser.id)
+                    .select('*')
+                    .single();
+                return done(null, updated || existingUser);
+            }
+
+            const baseUsername = (email ? email.split('@')[0] : `user_${googleId}`).replace(/[^a-zA-Z0-9_]/g, '');
+            const { data: newUser, error } = await supabase
+                .from('users')
+                .insert([{
+                    google_id: googleId,
+                    username: `${baseUsername}_${Math.floor(100 + Math.random() * 900)}`,
+                    email,
+                    full_name: fullName,
+                    avatar_url: avatarUrl,
+                    role: 'homeroom_teacher',
+                    school_id: null,
+                    assigned_class_id: null
+                }])
+                .select('*')
+                .single();
+
+            if (error) return done(error);
+            return done(null, newUser);
+        } catch (err) {
+            return done(err);
+        }
+    }));
+}
+
+passport.serializeUser((user, done) => done(null, user.id));
+passport.deserializeUser(async (id, done) => {
+    try {
+        const { data: user } = await supabase.from('users').select('*').eq('id', id).maybeSingle();
+        done(null, user || null);
+    } catch (err) {
+        done(err);
+    }
+});
+
+// ─── PAGE ROUTES (ហៅហ្វាល់ HTML ដាច់ដោយឡែកពី public/) ───
+app.get('/', (req, res) => {
+    const user = req.user || req.session?.user;
+    res.redirect(user ? '/dashboard' : '/login');
+});
+
+app.get('/login', (req, res) => {
+    const user = req.user || req.session?.user;
+    if (user) return res.redirect('/dashboard');
+    res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+app.get('/dashboard', requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+});
+
+// ─── AUTH API ROUTES ───
+app.post('/register', async (req, res) => {
+    try {
+        const { full_name, username, email, password, avatar_url } = req.body;
+        if (!username || !password) {
+            return res.send(`<script>alert('សូមបំពេញ Username និង Password!'); window.location.href='/login';</script>`);
+        }
+
+        const cleanUsername = username.trim();
+        const cleanEmail = email ? email.trim() : null;
+        const cleanFullName = full_name ? full_name.trim() : cleanUsername;
+
+        // ពិនិត្យ Username ជាន់គ្នា
+        const { data: existing } = await supabase
+            .from('users')
+            .select('id')
+            .eq('username', cleanUsername)
+            .maybeSingle();
+
+        if (existing) {
+            return res.send(`<script>alert('Username នេះមានរួចហើយ!'); window.location.href='/login';</script>`);
+        }
+
+        // ពិនិត្យ Email ជាន់គ្នា (ប្រសិនបើបានបញ្ចូល Email)
+        if (cleanEmail) {
+            const { data: existingEmail } = await supabase
+                .from('users')
+                .select('id')
+                .eq('email', cleanEmail)
+                .maybeSingle();
+            if (existingEmail) {
+                return res.send(`<script>alert('Email នេះត្រូវបានចុះឈ្មោះរួចហើយ!'); window.location.href='/login';</script>`);
+            }
+        }
+
+        // ស្វែងរកក្នុងតារាង classes ក្រែងលោ Admin/សាលា បានបញ្ចូលព័ត៌មានគ្រូ (តាម Email ឬ ឈ្មោះ) រួចហើយ
+        let matchedClass = null;
+        if (cleanEmail) {
+            const { data: cByEmail } = await supabase
+                .from('classes')
+                .select('id, school_id, teacher_photo_url')
+                .ilike('homeroom_teacher_email', cleanEmail)
+                .order('id', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            matchedClass = cByEmail;
+        }
+        if (!matchedClass && cleanFullName) {
+            const { data: cByName } = await supabase
+                .from('classes')
+                .select('id, school_id, teacher_photo_url')
+                .ilike('homeroom_teacher_name', cleanFullName)
+                .is('homeroom_teacher_id', null)
+                .order('id', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            matchedClass = cByName;
+        }
+
+        const initialPhoto = (avatar_url && String(avatar_url).trim())
+            ? String(avatar_url).trim()
+            : (matchedClass?.teacher_photo_url || null);
+
+        const passwordHash = await bcrypt.hash(password, 10);
+        const { data: created, error } = await supabase
+            .from('users')
+            .insert([{
+                full_name: cleanFullName,
+                username: cleanUsername,
+                email: cleanEmail,
+                password_hash: passwordHash,
+                role: 'homeroom_teacher',
+                school_id: matchedClass?.school_id || null,
+                assigned_class_id: matchedClass?.id || null,
+                avatar_url: initialPhoto
+            }])
+            .select('*')
+            .single();
+
+        if (error) {
+            const safeErr = JSON.stringify(String(error.message || 'Database error'));
+            return res.send(`<script>alert('ចុះឈ្មោះបរាជ័យ៖ ' + ${safeErr}); window.location.href='/login';</script>`);
+        }
+
+        // ភ្ជាប់ User ID ថ្មីត្រឡប់ទៅតារាង classes វិញដោយស្វ័យប្រវត្តិ (និង Sync រូបថតបើគ្រូ Upload ពេល Register)
+        if (matchedClass?.id && created?.id) {
+            const classPatch = { homeroom_teacher_id: created.id };
+            if (!matchedClass.teacher_photo_url && initialPhoto) {
+                classPatch.teacher_photo_url = initialPhoto;
+            }
+            await supabase
+                .from('classes')
+                .update(classPatch)
+                .eq('id', matchedClass.id);
+        }
+
+        req.session.user = created;
+        res.redirect('/dashboard');
+    } catch (err) {
+        console.error('POST /register error:', err);
+        res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+app.post('/login', async (req, res) => {
+    try {
+        const identifier = (req.body.username || req.body.email || '').trim();
+        const password = req.body.password || '';
+        const { data: user } = await supabase
+            .from('users')
+            .select('*')
+            .or(`username.eq.${identifier},email.eq.${identifier}`)
+            .maybeSingle();
+
+        if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
+            return res.send(`<script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
+        }
+
+        // ប្រសិនបើក្នុង users អត់ទាន់មាន avatar_url សូមទាញពីតារាង classes មកបំពេញដោយស្វ័យប្រវត្តិ
+        if (!user.avatar_url) {
+            const filters = [`homeroom_teacher_id.eq.${user.id}`];
+            if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
+            if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
+
+            const { data: cls } = await supabase
+                .from('classes')
+                .select('id, teacher_photo_url')
+                .or(filters.join(','))
+                .not('teacher_photo_url', 'is', null)
+                .neq('teacher_photo_url', '')
+                .order('id', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (cls?.teacher_photo_url) {
+                user.avatar_url = cls.teacher_photo_url;
+                await supabase
+                    .from('users')
+                    .update({ avatar_url: cls.teacher_photo_url })
+                    .eq('id', user.id);
+            }
+        }
+
+        req.session.user = user;
+        res.redirect('/dashboard');
+    } catch (err) {
+        console.error('POST /login error:', err);
+        res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+// ─── API Login សម្រាប់ Flutter Mobile App (ប្រើ bcrypt & avatar_url ដូច Web) ───
+app.post('/api/mobile/login', async (req, res) => {
+    try {
+        const identifier = (req.body.identifier || req.body.username || req.body.email || '').trim();
+        const password = req.body.password || '';
+
+        if (!identifier || !password) {
+            return res.status(400).json({ error: 'សូមបញ្ចូល Username/Email និង Password' });
+        }
+
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .or(`username.eq.${identifier},email.eq.${identifier}`)
+            .maybeSingle();
+
+        if (error || !user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
+            return res.status(401).json({ error: 'Username/Email ឬ Password មិនត្រឹមត្រូវ!' });
+        }
+
+        // ទាញ teacher_photo_url ពីតារាង classes មកធ្វើជា avatar_url ដូច Web ដែរ
+        if (!user.avatar_url) {
+            const filters = [`homeroom_teacher_id.eq.${user.id}`];
+            if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
+            if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
+
+            const { data: cls } = await supabase
+                .from('classes')
+                .select('id, teacher_photo_url')
+                .or(filters.join(','))
+                .not('teacher_photo_url', 'is', null)
+                .neq('teacher_photo_url', '')
+                .order('id', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (cls?.teacher_photo_url) {
+                user.avatar_url = cls.teacher_photo_url;
+                await supabase
+                    .from('users')
+                    .update({ avatar_url: cls.teacher_photo_url })
+                    .eq('id', user.id);
+            }
+        }
+
+        const role = user.role || 'student';
+        const permissions = {
+            can_enter_scores: ['platform_admin', 'school_admin', 'homeroom_teacher', 'subject_teacher'].includes(role),
+            can_enter_attendance: ['platform_admin', 'school_admin', 'homeroom_teacher', 'monitor'].includes(role),
+            can_view_all_results: ['platform_admin', 'school_admin', 'homeroom_teacher', 'subject_teacher', 'monitor'].includes(role),
+            can_switch_school: role === 'platform_admin'
+        };
+
+        // រក្សាទុកក្នុង session ផង (បើមាន) និងបញ្ជូន token = user.id ទៅ Mobile App
+        if (req.session) req.session.user = user;
+
+        return res.json({
+            success: true,
+            token: String(user.id),
+            user: {
+                id: user.id,
+                full_name: user.full_name || user.username,
+                username: user.username,
+                email: user.email,
+                role: role,
+                school_id: user.school_id,
+                assigned_class_id: user.assigned_class_id,
+                avatar_url: user.avatar_url || null
+            },
+            permissions
+        });
+    } catch (err) {
+        console.error('POST /api/mobile/login error:', err);
+        return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេសនៅលើ Server' });
+    }
+});
+
+app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
+app.get('/auth/google/callback', passport.authenticate('google', { failureRedirect: '/login' }), (req, res) => {
+    if (req.user) req.session.user = req.user;
+    res.redirect('/dashboard');
+});
+
+app.get('/logout', (req, res, next) => {
+    const destroySessionAndRedirect = () => {
+        if (req.session) {
+            req.session.destroy((err) => {
+                if (err) {
+                    console.error('Session destroy error:', err);
+                }
+                res.clearCookie('connect.sid');
+                return res.redirect('/login');
+            });
+        } else {
+            return res.redirect('/login');
+        }
+    };
+
+    if (typeof req.logout === 'function') {
+        req.logout((err) => {
+            if (err) {
+                console.error('Passport logout error:', err);
+            }
+            destroySessionAndRedirect();
+        });
+    } else {
+        destroySessionAndRedirect();
+    }
+});
+
+// ─── ដាក់ Error Middleware នៅក្រោយ Routes ទាំងអស់ (ជិតចុងបញ្ចប់នៃ server.js) ───
+app.use((err, req, res, next) => {
+    console.error('Unhandled Server Error on', req.method, req.originalUrl, ':', err);
+    if (res.headersSent) return next(err);
+
+    const isApiRequest =
+        req.originalUrl.startsWith('/api/') ||
+        (req.headers.accept && req.headers.accept.includes('application/json'));
+
+    if (isApiRequest) {
+        return res.status(500).json({
+            error: err?.message || 'មានបញ្ហាបច្ចេកទេសនៅលើ Server'
+        });
+    }
+
+    const safeErrMsg = JSON.stringify(String(err?.message || err || 'Internal Server Error'));
+    return res.status(500).send(`
+        <div style="font-family: 'Battambang', 'Siemreap', sans-serif; padding: 24px;">
+            <h3>មានបញ្ហាបច្ចេកទេសនៅលើ Server</h3>
+            <p id="err-detail" style="color:#b91c1c;"></p>
+            <script>document.getElementById('err-detail').textContent = ${safeErrMsg};</script>
+        </div>
+    `);
+});
+
+
+// ============================================
+// HELPER: Sync រូបថត និងថ្នាក់ទៅតារាង users
+// ============================================
+async function syncTeacherUserProfile(req, teacherId, classId, photoUrl) {
+    if (!teacherId) return;
+    const updateData = {};
+    if (classId) updateData.assigned_class_id = Number(classId);
+    if (photoUrl) updateData.avatar_url = photoUrl;
+
+    if (Object.keys(updateData).length === 0) return;
+
+    await supabase
+        .from('users')
+        .update(updateData)
+        .eq('id', Number(teacherId));
+
+    // ធ្វើបច្ចុប្បន្នភាព Session ភ្លាមៗប្រសិនបើគ្រូម្នាក់នោះកំពុង Login ខ្លួនឯង
+    if (req.session?.user && Number(req.session.user.id) === Number(teacherId)) {
+        req.session.user = { ...req.session.user, ...updateData };
+    }
+}
+
+// ============================================
+// API: DASHBOARD DATA (សម្រាប់ dashboard.html)
+// ============================================
+app.get('/api/dashboard-data', async (req, res) => {
+    const sessionUser = req.user || req.session?.user;
+    if (!sessionUser) return res.status(401).json({ error: 'Unauthorized' });
+
+    // ទាញទិន្នន័យចុងក្រោយរបស់ User ពី Supabase
+    const { data: freshUser } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', sessionUser.id)
+        .maybeSingle();
+
+    const currentUser = freshUser ? { ...sessionUser, ...freshUser } : { ...sessionUser };
+    const isPlatformAdmin = currentUser.role === 'platform_admin';
+
+    // រក្សាទុកសាលាដែល Platform Admin បានចុចប្តូរក្នុង Session (កុំឱ្យ freshUser ជាន់លុប)
+    if (isPlatformAdmin && req.session && req.session.admin_selected_school_id !== undefined) {
+        currentUser.school_id = req.session.admin_selected_school_id;
+    }
+
+    // បើអត់ទាន់មាន avatar_url សូមទាញរូបថតគ្រូបន្ទុកថ្នាក់ពីតារាង classes
+    if (!currentUser.avatar_url) {
+        const filters = [`homeroom_teacher_id.eq.${currentUser.id}`];
+        if (currentUser.assigned_class_id) {
+            filters.push(`id.eq.${currentUser.assigned_class_id}`);
+        }
+
+        const { data: teacherClass } = await supabase
+            .from('classes')
+            .select('teacher_photo_url')
+            .or(filters.join(','))
+            .not('teacher_photo_url', 'is', null)
+            .neq('teacher_photo_url', '')
+            .order('id', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (teacherClass?.teacher_photo_url) {
+            currentUser.avatar_url = teacherClass.teacher_photo_url;
+        }
+    }
+
+    if (req.session?.user) {
+        req.session.user = currentUser;
+    }
+
+    // ច្រោះគណនីអ្នកប្រើប្រាស់តាមសាលាដែលកំពុងជ្រើសរើស
+    let usersQuery = supabase
+        .from('users')
+        .select('id, username, email, full_name, role, school_id, assigned_class_id')
+        .order('id', { ascending: false });
+
+    if (currentUser.school_id) {
+        usersQuery = usersQuery.eq('school_id', currentUser.school_id);
+    } else if (!isPlatformAdmin) {
+        usersQuery = usersQuery.eq('id', currentUser.id);
+    }
+    const { data: visibleUsers } = await usersQuery;
+
+    // ច្រោះចំនួនសិស្សតាមសាលាដែលកំពុងជ្រើសរើស
+    let studentsQuery = supabase.from('students').select('id', { count: 'exact', head: true });
+    if (currentUser.school_id) {
+        studentsQuery = studentsQuery.eq('school_id', currentUser.school_id);
+        if (!isPlatformAdmin && currentUser.role === 'homeroom_teacher' && currentUser.assigned_class_id) {
+            studentsQuery = studentsQuery.eq('class_id', currentUser.assigned_class_id);
+        }
+    } else if (!isPlatformAdmin) {
+        studentsQuery = studentsQuery.eq('school_id', -1);
+    }
+    const { count: studentCount } = await studentsQuery;
+
+    let schoolExpiryText = 'មិនទាន់កំណត់សាលា';
+    let schoolExpiryBadgeStyle = 'background: #f1f5f9; color: #475569;';
+
+    if (isPlatformAdmin && !currentUser.school_id) {
+        schoolExpiryText = 'សិទ្ធិពេញលេញ (Platform Admin - គ្រប់សាលាទាំងអស់)';
+        schoolExpiryBadgeStyle = 'background: #e0f2fe; color: #0369a1;';
+    } else if (currentUser.school_id) {
+        const { data: schoolInfo } = await supabase
+            .from('schools')
+            .select('school_name, status, expires_at')
+            .eq('id', currentUser.school_id)
+            .maybeSingle();
+
+        if (schoolInfo) {
+            const expDate = schoolInfo.expires_at ? new Date(schoolInfo.expires_at) : null;
+            const formattedDate = expDate
+                ? expDate.toLocaleDateString('km-KH', { year: 'numeric', month: '2-digit', day: '2-digit' })
+                : 'គ្មានកំណត់';
+            const isExpired = schoolInfo.status === 'expired' || (expDate && expDate < new Date());
+            const isSuspended = schoolInfo.status === 'suspended';
+
+            if (isSuspended) {
+                schoolExpiryText = `${schoolInfo.school_name} • ផ្អាកបណ្តោះអាសន្ន (${formattedDate})`;
+                schoolExpiryBadgeStyle = 'background: #fef3c7; color: #b45309;';
+            } else if (isExpired) {
+                schoolExpiryText = `${schoolInfo.school_name} • ផុតកំណត់ហើយ (${formattedDate})`;
+                schoolExpiryBadgeStyle = 'background: #fee2e2; color: #b91c1c;';
+            } else {
+                schoolExpiryText = `${schoolInfo.school_name} • ផុតកំណត់៖ ${formattedDate}`;
+                schoolExpiryBadgeStyle = 'background: #dcfce7; color: #15803d;';
+            }
+        }
+    }
+
+    let allSchools = [];
+    let allUsersAdmin = [];
+    if (isPlatformAdmin) {
+        const { data: sData } = await supabase.from('schools').select('id, school_code, school_name').order('id', { ascending: false });
+        const { data: uData } = await supabase.from('users').select('id, full_name, username, email').order('id', { ascending: false });
+        allSchools = sData || [];
+        allUsersAdmin = uData || [];
+    }
+
+    res.json({
+        currentUser,
+        isPlatformAdmin,
+        schoolExpiryText,
+        schoolExpiryBadgeStyle,
+        studentCount: studentCount || 0,
+        visibleUsers: visibleUsers || [],
+        allSchools,
+        allUsersAdmin
+    });
+});
+
+app.post('/admin/switch-school', requirePlatformAdmin, (req, res) => {
+    try {
+        const selectedId = req.body.school_id ? Number(req.body.school_id) : null;
+        if (req.session) {
+            req.session.admin_selected_school_id = selectedId;
+            if (req.session.user) {
+                req.session.user.school_id = selectedId;
+            }
+            return req.session.save((err) => {
+                if (err) {
+                    console.error('Session save error:', err);
+                    return res.status(500).json({ error: 'រក្សាទុក Session បរាជ័យ' });
+                }
+                return res.json({ success: true, school_id: selectedId });
+            });
+        }
+        if (req.user) {
+            req.user.school_id = selectedId;
+        }
+        return res.json({ success: true, school_id: selectedId });
+    } catch (err) {
+        console.error('Switch school error:', err);
+        return res.status(500).json({ error: 'ប្តូរសាលាបរាជ័យ' });
+    }
+});
+
+// ─── ADMIN & SCHOOL ROUTES ───
+app.post('/admin/schools', requirePlatformAdmin, async (req, res) => {
+    const { school_code, school_name, province, expires_at, status } = req.body;
+    const { error } = await supabase.from('schools').insert([{
+        school_code: school_code.trim(),
+        school_name: school_name.trim(),
+        province: province ? province.trim() : null,
+        expires_at: expires_at ? new Date(expires_at).toISOString() : null,
+        status: status || 'active'
+    }]);
+    if (error) return res.send(`<script>alert('បង្កើតសាលាបរាជ័យ៖ ${error.message}'); window.location.href='/dashboard';</script>`);
+    res.send(`<script>alert('បានបង្កើតសាលាជោគជ័យ!'); window.location.href='/dashboard';</script>`);
+});
+
+app.post('/admin/assign-role', requirePlatformAdmin, async (req, res) => {
+    const { user_id, role, school_id, assigned_class_id } = req.body;
+    const { error } = await supabase.from('users').update({
+        role,
+        school_id: school_id ? Number(school_id) : null,
+        assigned_class_id: assigned_class_id ? Number(assigned_class_id) : null
+    }).eq('id', Number(user_id));
+    if (error) return res.send(`<script>alert('កំណត់សិទ្ធិបរាជ័យ៖ ${error.message}'); window.location.href='/dashboard';</script>`);
+    res.send(`<script>alert('បានកំណត់សិទ្ធិ និងសាលា/ថ្នាក់ជោគជ័យ!'); window.location.href='/dashboard';</script>`);
+});
+
+//============================================SCHOOL INFOR================================================
+
+app.get('/api/school-info', async (req, res) => {
+    const currentUser = req.user || req.session?.user;
+    if (!currentUser) return res.status(401).json({ error: 'Unauthorized' });
+
+    const isPlatformAdmin = currentUser.role === 'platform_admin';
+    const activeSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
+    ? req.session.admin_selected_school_id
+    : (currentUser.school_id ? Number(currentUser.school_id) : null);
+
+    const canManageSchool = Boolean(isPlatformAdmin || currentUser.school_id);
+
+    let schools = [];
+    if (isPlatformAdmin) {
+        const { data: allSchools } = await supabase
+            .from('schools')
+            .select('*')
+            .order('id', { ascending: false });
+        schools = allSchools || [];
+    }
+
+    // កំណត់ targetSchoolId៖ បើ Admin បញ្ជូន ?school_id=... មក យកតាមនោះ បើអត់ទេយកតាម user.school_id ឬសាលាដំបូង
+    const requestedSchoolId = req.query.school_id ? Number(req.query.school_id) : null;
+    const targetSchoolId = isPlatformAdmin
+        ? (requestedSchoolId || Number(currentUser.school_id) || (schools[0]?.id || null))
+        : Number(currentUser.school_id || null);
+
+    let school = null;
+    if (targetSchoolId) {
+        const { data: sData } = await supabase
+            .from('schools')
+            .select('*')
+            .eq('id', targetSchoolId)
+            .maybeSingle();
+        school = sData || null;
+    }
+
+    let classesQuery = supabase
+        .from('classes')
+        .select(`
+            id, school_id, class_name, academic_year,
+            homeroom_teacher_id, homeroom_teacher_name, homeroom_teacher_phone, homeroom_teacher_email,
+            teacher_gender, teacher_dob, teacher_hire_date, teacher_service_years,
+            teacher_tenured_date, teacher_salary_grade, teacher_photo_url
+        `)
+        .order('id', { ascending: false });
+
+    // ច្រោះថ្នាក់រៀនតាមសាលាដែលកំពុងជ្រើសរើស ដើម្បីកុំឱ្យលាយឡំគ្នា
+    if (targetSchoolId) {
+        classesQuery = classesQuery.eq('school_id', targetSchoolId);
+    } else if (!isPlatformAdmin) {
+        classesQuery = classesQuery.eq('school_id', -1);
+    }
+
+    const { data: classes } = await classesQuery;
+
+    res.json({
+        currentUser,
+        isPlatformAdmin,
+        canManageSchool,
+        school,
+        schools,
+        classes: classes || []
+    });
+});
+
+app.post('/school/save', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const {
+            school_id,
+            school_code,
+            school_name,
+            logo_url,
+            office_department,
+            management_role,
+            issued_at,
+            province,
+            principal_name,
+            phone,
+            address,
+            academic_year
+        } = req.body || {};
+
+        const targetSchoolId = isPlatformAdmin ? Number(school_id) : Number(currentUser.school_id);
+        if (!targetSchoolId) {
+            return res.send(`<script>alert('មិនទាន់មានសាលាភ្ជាប់ជាមួយគណនីរបស់អ្នកទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        // អនុញ្ញាតឱ្យ platform_admin, school_admin និង homeroom_teacher កែប្រែព័ត៌មានសាលារបស់ខ្លួនបាន
+        if (!isPlatformAdmin && !['school_admin', 'homeroom_teacher'].includes(currentUser.role)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិកែប្រែព័ត៌មានសាលាទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        const updatePayload = {
+            school_name: school_name ? String(school_name).trim() : undefined,
+            logo_url: logo_url && String(logo_url).trim() ? String(logo_url).trim() : null,
+            office_department: office_department && String(office_department).trim() ? String(office_department).trim() : null,
+            management_role: management_role && String(management_role).trim() ? String(management_role).trim() : null,
+            issued_at: issued_at && String(issued_at).trim() ? String(issued_at).trim() : null,
+            province: province && String(province).trim() ? String(province).trim() : null,
+            principal_name: principal_name && String(principal_name).trim() ? String(principal_name).trim() : null,
+            phone: phone && String(phone).trim() ? String(phone).trim() : null,
+            address: address && String(address).trim() ? String(address).trim() : null,
+            academic_year: academic_year && String(academic_year).trim() ? String(academic_year).trim() : '២០២៦-២០២៧'
+        };
+
+        if (isPlatformAdmin && school_code) {
+            updatePayload.school_code = String(school_code).trim();
+        }
+
+        const { error } = await supabase
+            .from('schools')
+            .update(updatePayload)
+            .eq('id', targetSchoolId);
+
+        if (error) {
+            const safeErr = JSON.stringify(String(error.message || 'Database error'));
+            return res.send(`<script>alert('រក្សាទុកបរាជ័យ៖ ' + ${safeErr}); window.location.href='/school_infor.html';</script>`);
+        }
+
+        return res.send(`<script>alert('បានរក្សាទុកព័ត៌មានសាលាជោគជ័យ!'); window.location.href='/school_infor.html';</script>`);
+    } catch (err) {
+        console.error('POST /school/save error:', err);
+        const safeErr = JSON.stringify(String(err?.message || 'Server error'));
+        return res.status(500).send(`<script>alert('មានបញ្ហាបច្ចេកទេស៖ ' + ${safeErr}); window.location.href='/school_infor.html';</script>`);
+    }
+});
+
+app.post('/school/classes', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        if (!currentUser) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId || Number.isNaN(targetSchoolId)) {
+            return res.status(400).send(
+                `<meta charset="UTF-8"><script>alert('សូមកំណត់សាលាជាមុនសិន!'); window.history.back();</script>`
+            );
+        }
+
+        const cleanClassName = String(body.class_name || '').trim();
+        if (!cleanClassName) {
+            return res.status(400).send(
+                `<meta charset="UTF-8"><script>alert('សូមបញ្ចូលឈ្មោះថ្នាក់!'); window.history.back();</script>`
+            );
+        }
+
+        const cleanDateOrNull = (val) => {
+            if (!val) return null;
+            const s = String(val).trim();
+            return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+        };
+
+        const cleanTextOrNull = (val) => {
+            if (val === undefined || val === null) return null;
+            const s = String(val).trim();
+            return s.length > 0 ? s : null;
+        };
+
+        let parsedTeacherId = null;
+        const rawTeacherId = cleanTextOrNull(body.homeroom_teacher_id);
+        if (rawTeacherId && /^\d+$/.test(rawTeacherId)) {
+            const candidateId = Number(rawTeacherId);
+            if (candidateId > 0) {
+                const { data: uRow, error: uErr } = await supabase
+                    .from('users')
+                    .select('id')
+                    .eq('id', candidateId)
+                    .maybeSingle();
+                if (!uErr && uRow?.id) {
+                    parsedTeacherId = Number(uRow.id);
+                }
+            }
+        } else if (!isPlatformAdmin && currentUser.id) {
+            // បើគ្រូបន្ទុកថ្នាក់បង្កើតថ្នាក់ដោយខ្លួនឯង ហើយមិនបានបំពេញ ID គ្រូ ភ្ជាប់ ID គាត់ដោយស្វ័យប្រវត្តិ
+            parsedTeacherId = Number(currentUser.id);
+        }
+
+        const cleanPhotoUrl = cleanTextOrNull(body.teacher_photo_url);
+
+        const insertPayload = {
+            school_id: targetSchoolId,
+            class_name: cleanClassName,
+            academic_year: cleanTextOrNull(body.academic_year) || '២០២៦-២០២៧',
+            homeroom_teacher_id: parsedTeacherId,
+            homeroom_teacher_name: cleanTextOrNull(body.homeroom_teacher_name) || cleanTextOrNull(currentUser.full_name),
+            homeroom_teacher_phone: cleanTextOrNull(body.homeroom_teacher_phone),
+            homeroom_teacher_email: cleanTextOrNull(body.homeroom_teacher_email) || cleanTextOrNull(currentUser.email),
+            teacher_gender: cleanTextOrNull(body.teacher_gender),
+            teacher_dob: cleanDateOrNull(body.teacher_dob),
+            teacher_hire_date: cleanDateOrNull(body.teacher_hire_date),
+            teacher_service_years: cleanTextOrNull(body.teacher_service_years),
+            teacher_tenured_date: cleanDateOrNull(body.teacher_tenured_date),
+            teacher_salary_grade: cleanTextOrNull(body.teacher_salary_grade),
+            teacher_photo_url: cleanPhotoUrl
+        };
+
+        const { data, error } = await supabase
+            .from('classes')
+            .insert([insertPayload])
+            .select()
+            .maybeSingle();
+
+        if (error) {
+            console.error('Supabase insert classes error:', error);
+            const msgJson = JSON.stringify(
+                `${error.message || 'Database error'}${error.details ? ' | ' + error.details : ''}`
+            );
+            return res.status(500).send(
+                `<meta charset="UTF-8"><script>alert('បង្កើតថ្នាក់បរាជ័យ៖ ' + ${msgJson}); window.history.back();</script>`
+            );
+        }
+
+        // ការពារកុំឱ្យ Error ក្នុង syncTeacherUserProfile ធ្វើឱ្យរាំងស្ទះការរក្សាទុក
+        if (parsedTeacherId && data?.id && typeof syncTeacherUserProfile === 'function') {
+            try {
+                await syncTeacherUserProfile(req, parsedTeacherId, data.id, cleanPhotoUrl);
+            } catch (syncErr) {
+                console.warn('syncTeacherUserProfile warning:', syncErr);
+            }
+        }
+
+        return res.send(
+            `<meta charset="UTF-8"><script>
+                alert('បានបង្កើតថ្នាក់រៀន និងព័ត៌មានគ្រូបន្ទុកថ្នាក់ជោគជ័យ!');
+                if (window.parent && typeof window.parent.initDashboard === 'function') window.parent.initDashboard();
+                window.location.href='/school_infor.html';
+            </script>`
+        );
+    } catch (err) {
+        console.error('POST /school/classes unexpected error:', err);
+        const errJson = JSON.stringify(String(err?.message || err || 'Server error'));
+        return res.status(500).send(
+            `<meta charset="UTF-8"><script>alert('មានបញ្ហាបច្ចេកទេសនៅលើ Server៖ ' + ${errJson}); window.history.back();</script>`
+        );
+    }
+});
+
+// Helper សម្រាប់ផ្ទៀងផ្ទាត់ User ID គ្រូបន្ទុកថ្នាក់ក្នុងតារាង users
+async function sanitizeTeacherId(rawId) {
+    if (rawId === undefined || rawId === null) return null;
+    const s = String(rawId).trim();
+    if (!/^\d+$/.test(s)) return null;
+    const candidateId = Number(s);
+    if (candidateId <= 0) return null;
+
+    const { data: uRow, error: uErr } = await supabase
+        .from('users')
+        .select('id')
+        .eq('id', candidateId)
+        .maybeSingle();
+
+    return (!uErr && uRow?.id) ? Number(uRow.id) : null;
+}
+
+app.post('/school/classes/update', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        if (!currentUser) {
+            return res.status(401).send(`<script>alert('សូម Login ជាមុនសិន!'); window.location.href='/login';</script>`);
+        }
+
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const {
+            class_id,
+            class_name,
+            academic_year,
+            homeroom_teacher_id,
+            homeroom_teacher_name,
+            homeroom_teacher_phone,
+            homeroom_teacher_email,
+            teacher_gender,
+            teacher_dob,
+            teacher_hire_date,
+            teacher_service_years,
+            teacher_tenured_date,
+            teacher_salary_grade,
+            teacher_photo_url
+        } = req.body || {};
+
+        const targetClassId = Number(class_id);
+        if (!targetClassId) {
+            return res.send(`<script>alert('មិនមាន Class ID ត្រឹមត្រូវទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        const { data: existingClass, error: fetchErr } = await supabase
+            .from('classes')
+            .select('id, school_id')
+            .eq('id', targetClassId)
+            .maybeSingle();
+
+        if (fetchErr || !existingClass) {
+            return res.send(`<script>alert('រកមិនឃើញថ្នាក់រៀននេះទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        if (!isPlatformAdmin && Number(existingClass.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិកែប្រែថ្នាក់របស់សាលាផ្សេងទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        const parsedTeacherId = await sanitizeTeacherId(homeroom_teacher_id);
+        const cleanPhotoUrl = teacher_photo_url && String(teacher_photo_url).trim() ? String(teacher_photo_url).trim() : null;
+
+        const updatePayload = {
+            class_name: class_name && String(class_name).trim() ? String(class_name).trim() : undefined,
+            academic_year: (academic_year && String(academic_year).trim()) ? String(academic_year).trim() : '២០២៦-២០២៧',
+            homeroom_teacher_id: parsedTeacherId,
+            homeroom_teacher_name: homeroom_teacher_name && String(homeroom_teacher_name).trim() ? String(homeroom_teacher_name).trim() : null,
+            homeroom_teacher_phone: homeroom_teacher_phone && String(homeroom_teacher_phone).trim() ? String(homeroom_teacher_phone).trim() : null,
+            homeroom_teacher_email: homeroom_teacher_email && String(homeroom_teacher_email).trim() ? String(homeroom_teacher_email).trim() : null,
+            teacher_gender: teacher_gender && String(teacher_gender).trim() ? String(teacher_gender).trim() : null,
+            teacher_dob: teacher_dob && String(teacher_dob).trim() ? String(teacher_dob).trim() : null,
+            teacher_hire_date: teacher_hire_date && String(teacher_hire_date).trim() ? String(teacher_hire_date).trim() : null,
+            teacher_service_years: teacher_service_years && String(teacher_service_years).trim() ? String(teacher_service_years).trim() : null,
+            teacher_tenured_date: teacher_tenured_date && String(teacher_tenured_date).trim() ? String(teacher_tenured_date).trim() : null,
+            teacher_salary_grade: teacher_salary_grade && String(teacher_salary_grade).trim() ? String(teacher_salary_grade).trim() : null,
+            teacher_photo_url: cleanPhotoUrl
+        };
+
+        const { error } = await supabase
+            .from('classes')
+            .update(updatePayload)
+            .eq('id', targetClassId);
+
+        if (error) {
+            console.error('Supabase update classes error:', error);
+            const safeMsg = JSON.stringify(String(error.message || 'Unknown error'));
+            return res.send(`<script>alert('កែសម្រួលបរាជ័យ៖ ' + ${safeMsg}); window.location.href='/school_infor.html';</script>`);
+        }
+
+        if (parsedTeacherId) {
+            await syncTeacherUserProfile(req, parsedTeacherId, targetClassId, cleanPhotoUrl);
+        }
+
+        return res.send(
+            `<script>
+                alert('បានកែសម្រួលព័ត៌មានថ្នាក់ និងគ្រូបន្ទុកថ្នាក់ជោគជ័យ!');
+                if (window.parent && typeof window.parent.initDashboard === 'function') window.parent.initDashboard();
+                window.location.href='/school_infor.html';
+            </script>`
+        );
+    } catch (err) {
+        console.error('POST /school/classes/update exception:', err);
+        const safeErr = JSON.stringify(String(err?.message || err || 'Server error'));
+        return res.status(500).send(`<script>alert('មានបញ្ហាបច្ចេកទេស៖ ' + ${safeErr}); window.location.href='/school_infor.html';</script>`);
+    }
+});
+
+app.post('/school/classes/delete', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        if (!currentUser) {
+            return res.status(401).send(`<script>alert('សូម Login ជាមុនសិន!'); window.location.href='/login';</script>`);
+        }
+
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetClassId = Number(req.body?.class_id);
+
+        if (!targetClassId) {
+            return res.send(`<script>alert('មិនមាន Class ID ត្រឹមត្រូវទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        const { data: existingClass } = await supabase
+            .from('classes')
+            .select('id, school_id')
+            .eq('id', targetClassId)
+            .maybeSingle();
+
+        if (!existingClass) {
+            return res.send(`<script>alert('រកមិនឃើញថ្នាក់រៀននេះទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        if (!isPlatformAdmin && Number(existingClass.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិលុបថ្នាក់របស់សាលាផ្សេងទេ!'); window.location.href='/school_infor.html';</script>`);
+        }
+
+        const { error } = await supabase
+            .from('classes')
+            .delete()
+            .eq('id', targetClassId);
+
+        if (error) {
+            console.error('Supabase delete classes error:', error);
+            const safeMsg = JSON.stringify(String(error.message || 'Unknown error'));
+            return res.send(`<script>alert('លុបថ្នាក់បរាជ័យ៖ ' + ${safeMsg}); window.location.href='/school_infor.html';</script>`);
+        }
+
+        return res.send(`<script>alert('បានលុបថ្នាក់រៀនជោគជ័យ!'); window.location.href='/school_infor.html';</script>`);
+    } catch (err) {
+        console.error('POST /school/classes/delete exception:', err);
+        const safeErr = JSON.stringify(String(err?.message || err || 'Server error'));
+        return res.status(500).send(`<script>alert('មានបញ្ហាបច្ចេកទេស៖ ' + ${safeErr}); window.location.href='/school_infor.html';</script>`);
+    }
+});
+
+// ទាញទិន្នន័យរបៀបបង្រៀន ថ្នាក់រៀន និងបញ្ជីគ្រូមុខវិជ្ជា តាម school_id
+app.get('/api/subject-teachers', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const activeSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
+    ? req.session.admin_selected_school_id
+    : (currentUser.school_id ? Number(currentUser.school_id) : null);
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, teaching_mode, academic_year')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let classesQuery = supabase
+            .from('classes')
+            .select('id, school_id, class_name, academic_year, homeroom_teacher_name, homeroom_teacher_phone, teacher_gender, teacher_hire_date, teacher_service_years, teacher_salary_grade, teacher_photo_url')
+            .order('id', { ascending: true });
+
+        let stQuery = supabase
+            .from('subject_teachers')
+            .select('*')
+            .order('id', { ascending: false });
+
+        if (!isPlatformAdmin) {
+            if (schoolId) {
+                classesQuery = classesQuery.eq('school_id', schoolId);
+                stQuery = stQuery.eq('school_id', schoolId);
+            } else {
+                classesQuery = classesQuery.eq('school_id', -1);
+                stQuery = stQuery.eq('school_id', -1);
+            }
+        } else if (schoolId) {
+            classesQuery = classesQuery.eq('school_id', schoolId);
+            stQuery = stQuery.eq('school_id', schoolId);
+        }
+
+        const [{ data: classes }, { data: subjectTeachers }] = await Promise.all([
+            classesQuery,
+            stQuery
+        ]);
+
+        res.json({
+            school,
+            classes: classes || [],
+            subjectTeachers: subjectTeachers || []
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'មិនអាចទាញទិន្នន័យគ្រូមុខវិជ្ជាបានទេ' });
+    }
+});
+
+// រក្សាទុករបៀបបង្រៀនរបស់សាលា (subject_based ឬ homeroom_only)
+app.post('/school/teaching-mode', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetSchoolId = Number(req.body.school_id || currentUser.school_id);
+        const mode = req.body.teaching_mode === 'homeroom_only' ? 'homeroom_only' : 'subject_based';
+
+        if (!targetSchoolId) {
+            return res.send(`<script>alert('មិនទាន់មានសាលាភ្ជាប់ជាមួយគណនីទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+        if (!isPlatformAdmin && currentUser.role !== 'school_admin') {
+            return res.status(403).send(`<script>alert('មានតែរដ្ឋបាលសាលា ឬ Platform Admin ទេដែលអាចកែរបៀបបង្រៀនបាន!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const { error } = await supabase
+            .from('schools')
+            .update({ teaching_mode: mode })
+            .eq('id', targetSchoolId);
+
+        if (error) {
+            return res.send(`<script>alert('រក្សាទុករបៀបបង្រៀនបរាជ័យ៖ ${error.message}'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        res.send(`<script>alert('បានរក្សាទុករបៀបបង្រៀនជោគជ័យ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+// បន្ថែមគ្រូមុខវិជ្ជាតាមថ្នាក់
+app.post('/school/subject-teachers', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetClassId = Number(req.body.class_id);
+
+        if (!targetClassId || Number.isNaN(targetClassId)) {
+            return res.send(`<script>alert('សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const subjectName = (req.body.subject_name || '').trim();
+        const teacherName = (req.body.teacher_name || '').trim();
+
+        if (!subjectName || !teacherName) {
+            return res.send(`<script>alert('សូមបញ្ចូលឈ្មោះមុខវិជ្ជា និងឈ្មោះគ្រូបង្រៀន!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const { data: cls, error: clsError } = await supabase
+            .from('classes')
+            .select('id, school_id')
+            .eq('id', targetClassId)
+            .maybeSingle();
+
+        if (clsError) {
+            console.error('Query class error:', clsError);
+            const safeClsErr = String(clsError.message || '').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
+            return res.send(`<script>alert('មានបញ្ហាក្នុងការពិនិត្យថ្នាក់រៀន៖ ${safeClsErr}'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        if (!cls) {
+            return res.send(`<script>alert('រកមិនឃើញថ្នាក់រៀននេះទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        if (!isPlatformAdmin && Number(cls.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិបន្ថែមគ្រូឱ្យថ្នាក់របស់សាលាផ្សេងទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const payload = {
+            school_id: cls.school_id,
+            class_id: cls.id,
+            subject_name: subjectName,
+            teacher_name: teacherName,
+            teacher_gender: req.body.teacher_gender ? String(req.body.teacher_gender).trim() : null,
+            teacher_dob: req.body.teacher_dob || null,
+            teacher_hire_date: req.body.teacher_hire_date || null,
+            teacher_service_years: req.body.teacher_service_years ? String(req.body.teacher_service_years).trim() : null,
+            teacher_tenured_date: req.body.teacher_tenured_date || null,
+            teacher_salary_grade: req.body.teacher_salary_grade ? String(req.body.teacher_salary_grade).trim() : null,
+            teacher_phone: req.body.teacher_phone ? String(req.body.teacher_phone).trim() : null,
+            teacher_email: req.body.teacher_email ? String(req.body.teacher_email).trim() : null,
+            teacher_photo_url: req.body.teacher_photo_url ? String(req.body.teacher_photo_url).trim() : null,
+            academic_year: (req.body.academic_year && String(req.body.academic_year).trim())
+                ? String(req.body.academic_year).trim()
+                : '២០២៦-២០២៧'
+        };
+
+        const { error } = await supabase.from('subject_teachers').insert([payload]);
+        if (error) {
+            console.error('Insert subject_teachers error:', error);
+            const safeErr = String(error.message || '').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
+            return res.send(`<script>alert('រក្សាទុកបរាជ័យ៖ ${safeErr}'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        return res.send(`<script>alert('បានបន្ថែមគ្រូមុខវិជ្ជាជោគជ័យ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+    } catch (err) {
+        console.error('POST /school/subject-teachers error:', err);
+        return res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+// កែសម្រួលគ្រូមុខវិជ្ជា
+app.post('/school/subject-teachers/update', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const id = Number(req.body.id);
+
+        const { data: existing } = await supabase
+            .from('subject_teachers')
+            .select('id, school_id')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (!existing) {
+            return res.send(`<script>alert('រកមិនឃើញទិន្នន័យនេះទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+        if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិកែទិន្នន័យសាលាផ្សេងទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const updatePayload = {
+            class_id: Number(req.body.class_id),
+            subject_name: (req.body.subject_name || '').trim(),
+            teacher_name: (req.body.teacher_name || '').trim(),
+            teacher_gender: req.body.teacher_gender || null,
+            teacher_dob: req.body.teacher_dob || null,
+            teacher_hire_date: req.body.teacher_hire_date || null,
+            teacher_service_years: req.body.teacher_service_years ? req.body.teacher_service_years.trim() : null,
+            teacher_salary_grade: req.body.teacher_salary_grade ? req.body.teacher_salary_grade.trim() : null,
+            teacher_phone: req.body.teacher_phone ? req.body.teacher_phone.trim() : null,
+            teacher_photo_url: req.body.teacher_photo_url ? req.body.teacher_photo_url.trim() : null
+        };
+
+        const { error } = await supabase
+            .from('subject_teachers')
+            .update(updatePayload)
+            .eq('id', id);
+
+        if (error) {
+            return res.send(`<script>alert('កែសម្រួលបរាជ័យ៖ ${error.message}'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        res.send(`<script>alert('បានកែសម្រួលគ្រូមុខវិជ្ជាជោគជ័យ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+// លុបគ្រូមុខវិជ្ជា
+app.post('/school/subject-teachers/delete', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const id = Number(req.body.id);
+
+        const { data: existing } = await supabase
+            .from('subject_teachers')
+            .select('id, school_id')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (!existing) {
+            return res.send(`<script>alert('រកមិនឃើញទិន្នន័យនេះទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+        if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិលុបទិន្នន័យសាលាផ្សេងទេ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        const { error } = await supabase
+            .from('subject_teachers')
+            .delete()
+            .eq('id', id);
+
+        if (error) {
+            return res.send(`<script>alert('លុបបរាជ័យ៖ ${error.message}'); window.location.href='/subject_teacher_infor.html';</script>`);
+        }
+
+        res.send(`<script>alert('បានលុបគ្រូមុខវិជ្ជាជោគជ័យ!'); window.location.href='/subject_teacher_infor.html';</script>`);
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('មានបញ្ហាបច្ចេកទេស');
+    }
+});
+
+//================================STUDENT INFOR===================================
+
+// ទាញព័ត៌មានសាលា ថ្នាក់រៀន និងបញ្ជីសិស្ស តាម school_id / class_id
+app.get('/api/students', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const activeSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
+    ? req.session.admin_selected_school_id
+    : (currentUser.school_id ? Number(currentUser.school_id) : null);
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, academic_year')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let classesQuery = supabase
+            .from('classes')
+            .select('id, school_id, class_name, academic_year')
+            .order('id', { ascending: true });
+
+        let studentsQuery = supabase
+            .from('students')
+            .select('*')
+            .order('id', { ascending: true });
+
+        if (!isPlatformAdmin) {
+            if (schoolId) {
+                classesQuery = classesQuery.eq('school_id', schoolId);
+                studentsQuery = studentsQuery.eq('school_id', schoolId);
+            } else {
+                classesQuery = classesQuery.eq('school_id', -1);
+                studentsQuery = studentsQuery.eq('school_id', -1);
+            }
+        } else if (schoolId) {
+            classesQuery = classesQuery.eq('school_id', schoolId);
+            studentsQuery = studentsQuery.eq('school_id', schoolId);
+        }
+
+        const [{ data: classes }, { data: students }] = await Promise.all([
+            classesQuery,
+            studentsQuery
+        ]);
+
+        res.json({
+            isPlatformAdmin,
+            school,
+            classes: classes || [],
+            students: students || []
+        });
+    } catch (err) {
+        console.error('GET /api/students error:', err);
+        res.status(500).json({ error: 'មិនអាចទាញទិន្នន័យសិស្សបានទេ' });
+    }
+});
+
+// បន្ថែម ឬកែប្រែព័ត៌មានសិស្សម្នាក់ (JSON API)
+app.post('/api/students/save', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+        const id = body.id ? Number(body.id) : null;
+        const classId = Number(body.class_id);
+
+        if (!classId || Number.isNaN(classId)) {
+            return res.status(400).json({ error: 'សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន' });
+        }
+
+        const { data: cls } = await supabase
+            .from('classes')
+            .select('id, school_id, class_name')
+            .eq('id', classId)
+            .maybeSingle();
+
+        if (!cls) {
+            return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
+        }
+
+        if (!isPlatformAdmin && Number(cls.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិគ្រប់គ្រងសិស្សនៃសាលាផ្សេងទេ' });
+        }
+
+        let schoolName = body.from_school ? String(body.from_school).trim() : '';
+        if (!schoolName) {
+            const { data: sch } = await supabase
+                .from('schools')
+                .select('school_name')
+                .eq('id', cls.school_id)
+                .maybeSingle();
+            schoolName = sch?.school_name || '';
+        }
+
+        const payload = {
+            school_id: cls.school_id,
+            class_id: cls.id,
+            student_code: body.student_code ? String(body.student_code).trim() : null,
+            full_name: String(body.full_name || '').trim(),
+            gender: String(body.gender || '').trim(),
+            date_of_birth: body.date_of_birth || null,
+            from_school: schoolName || null,
+            from_class: (body.from_class && String(body.from_class).trim()) ? String(body.from_class).trim() : cls.class_name,
+            birth_village: body.birth_village ? String(body.birth_village).trim() : null,
+            birth_commune: body.birth_commune ? String(body.birth_commune).trim() : null,
+            birth_district: body.birth_district ? String(body.birth_district).trim() : null,
+            birth_province: body.birth_province ? String(body.birth_province).trim() : null,
+            father_name: body.father_name ? String(body.father_name).trim() : null,
+            father_occupation: body.father_occupation ? String(body.father_occupation).trim() : null,
+            mother_name: body.mother_name ? String(body.mother_name).trim() : null,
+            mother_occupation: body.mother_occupation ? String(body.mother_occupation).trim() : null,
+            current_village: body.current_village ? String(body.current_village).trim() : null,
+            current_commune: body.current_commune ? String(body.current_commune).trim() : null,
+            current_district: body.current_district ? String(body.current_district).trim() : null,
+            current_province: body.current_province ? String(body.current_province).trim() : null,
+            child_status: (body.child_status && String(body.child_status).trim()) ? String(body.child_status).trim() : 'ធម្មតា',
+            phone: body.phone ? String(body.phone).trim() : null,
+            photo_url: body.photo_url ? String(body.photo_url).trim() : null
+        };
+
+        if (!payload.full_name || !payload.gender) {
+            return res.status(400).json({ error: 'សូមបញ្ចូលគោត្តនាមនិងនាម និងភេទរបស់សិស្ស' });
+        }
+
+        if (id) {
+            const { data: existing } = await supabase
+                .from('students')
+                .select('id, school_id')
+                .eq('id', id)
+                .maybeSingle();
+
+            if (!existing) return res.status(404).json({ error: 'រកមិនឃើញទិន្នន័យសិស្សនេះទេ' });
+            if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+                return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិកែទិន្នន័យសាលាផ្សេងទេ' });
+            }
+
+            const { data, error } = await supabase
+                .from('students')
+                .update(payload)
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, student: data });
+        } else {
+            const { data, error } = await supabase
+                .from('students')
+                .insert([payload])
+                .select()
+                .single();
+
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, student: data });
+        }
+    } catch (err) {
+        console.error('POST /api/students/save error:', err);
+        res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេស' });
+    }
+});
+
+// នាំចូលទិន្នន័យសិស្សច្រើននាក់ (Import Excel/CSV)
+app.post('/api/students/import', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const classId = Number(req.body.class_id);
+        const rows = Array.isArray(req.body.students) ? req.body.students : [];
+
+        if (!classId || Number.isNaN(classId)) {
+            return res.status(400).json({ error: 'សូមជ្រើសរើសថ្នាក់រៀនសម្រាប់នាំចូល' });
+        }
+        if (rows.length === 0) {
+            return res.status(400).json({ error: 'គ្មានទិន្នន័យសិស្សសម្រាប់នាំចូលទេ' });
+        }
+
+        const { data: cls } = await supabase
+            .from('classes')
+            .select('id, school_id, class_name')
+            .eq('id', classId)
+            .maybeSingle();
+
+        if (!cls) return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
+        if (!isPlatformAdmin && Number(cls.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិនាំចូលសិស្សឱ្យសាលាផ្សេងទេ' });
+        }
+
+        const { data: sch } = await supabase
+            .from('schools')
+            .select('school_name')
+            .eq('id', cls.school_id)
+            .maybeSingle();
+
+        const defaultSchoolName = sch?.school_name || '';
+
+        const insertRows = rows
+            .filter(r => r && String(r.full_name || '').trim())
+            .map(r => ({
+                school_id: cls.school_id,
+                class_id: cls.id,
+                student_code: r.student_code ? String(r.student_code).trim() : null,
+                full_name: String(r.full_name).trim(),
+                gender: (r.gender && String(r.gender).trim()) ? String(r.gender).trim() : 'ប្រុស',
+                date_of_birth: r.date_of_birth || null,
+                from_school: (r.from_school && String(r.from_school).trim()) ? String(r.from_school).trim() : (defaultSchoolName || null),
+                from_class: (r.from_class && String(r.from_class).trim()) ? String(r.from_class).trim() : cls.class_name,
+                birth_village: r.birth_village ? String(r.birth_village).trim() : null,
+                birth_commune: r.birth_commune ? String(r.birth_commune).trim() : null,
+                birth_district: r.birth_district ? String(r.birth_district).trim() : null,
+                birth_province: r.birth_province ? String(r.birth_province).trim() : null,
+                father_name: r.father_name ? String(r.father_name).trim() : null,
+                father_occupation: r.father_occupation ? String(r.father_occupation).trim() : null,
+                mother_name: r.mother_name ? String(r.mother_name).trim() : null,
+                mother_occupation: r.mother_occupation ? String(r.mother_occupation).trim() : null,
+                current_village: r.current_village ? String(r.current_village).trim() : null,
+                current_commune: r.current_commune ? String(r.current_commune).trim() : null,
+                current_district: r.current_district ? String(r.current_district).trim() : null,
+                current_province: r.current_province ? String(r.current_province).trim() : null,
+                child_status: (r.child_status && String(r.child_status).trim()) ? String(r.child_status).trim() : 'ធម្មតា',
+                phone: r.phone ? String(r.phone).trim() : null,
+                photo_url: r.photo_url ? String(r.photo_url).trim() : null,
+            }));
+
+        if (insertRows.length === 0) {
+            return res.status(400).json({ error: 'មិនមានជួរឈ្មោះសិស្សត្រឹមត្រូវក្នុងហ្វាល់ទេ' });
+        }
+
+        const { data, error } = await supabase.from('students').insert(insertRows).select();
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true, importedCount: data.length, students: data });
+    } catch (err) {
+        console.error('POST /api/students/import error:', err);
+        res.status(500).json({ error: 'មានបញ្ហាក្នុងការនាំចូលទិន្នន័យសិស្ស' });
+    }
+});
+
+// លុបសិស្សម្នាក់
+app.post('/api/students/delete', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const id = Number(req.body.id);
+
+        const { data: existing } = await supabase
+            .from('students')
+            .select('id, school_id')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (!existing) return res.status(404).json({ error: 'រកមិនឃើញទិន្នន័យសិស្សនេះទេ' });
+        if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិលុបទិន្នន័យសាលាផ្សេងទេ' });
+        }
+
+        const { error } = await supabase.from('students').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('POST /api/students/delete error:', err);
+        res.status(500).json({ error: 'លុបបរាជ័យ' });
+    }
+});
+
+// លុបសិស្សទាំងអស់ (លុប All តាមថ្នាក់ ឬតាមសាលា)
+app.post('/api/students/delete-all', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetClassId = req.body.class_id ? Number(req.body.class_id) : null;
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(req.body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId && !targetClassId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលា ឬថ្នាក់មុនពេលលុបទាំងអស់' });
+        }
+
+        let delQuery = supabase.from('students').delete();
+        if (targetClassId) {
+            delQuery = delQuery.eq('class_id', targetClassId);
+            if (!isPlatformAdmin) delQuery = delQuery.eq('school_id', targetSchoolId);
+        } else {
+            delQuery = delQuery.eq('school_id', targetSchoolId);
+        }
+
+        const { error } = await delQuery;
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('POST /api/students/delete-all error:', err);
+        res.status(500).json({ error: 'លុបទាំងអស់បរាជ័យ' });
+    }
+});
+
+// ទាញបញ្ជីថ្នាក់ និងសិស្សសម្រាប់បែងចែកតួនាទី (ប្រធានថ្នាក់ / អនុប្រធានថ្នាក់)
+app.get('/api/student-roles', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, academic_year')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let classesQuery = supabase
+            .from('classes')
+            .select('id, school_id, class_name, academic_year, homeroom_teacher_name')
+            .order('id', { ascending: true });
+
+        let studentsQuery = supabase
+            .from('students')
+            .select('id, school_id, class_id, student_code, full_name, gender, date_of_birth, student_role, photo_url, phone')
+            .order('id', { ascending: true });
+
+        if (!isPlatformAdmin) {
+            if (schoolId) {
+                classesQuery = classesQuery.eq('school_id', schoolId);
+                studentsQuery = studentsQuery.eq('school_id', schoolId);
+            } else {
+                classesQuery = classesQuery.eq('school_id', -1);
+                studentsQuery = studentsQuery.eq('school_id', -1);
+            }
+        } else if (schoolId) {
+            classesQuery = classesQuery.eq('school_id', schoolId);
+            studentsQuery = studentsQuery.eq('school_id', schoolId);
+        }
+
+        const [{ data: classes }, { data: students }] = await Promise.all([
+            classesQuery,
+            studentsQuery
+        ]);
+
+        res.json({
+            isPlatformAdmin,
+            school,
+            classes: classes || [],
+            students: students || []
+        });
+    } catch (err) {
+        console.error('GET /api/student-roles error:', err);
+        res.status(500).json({ error: 'មិនអាចទាញទិន្នន័យតួនាទីសិស្សបានទេ' });
+    }
+});
+
+// កំណត់ ឬកែតួនាទីសិស្សម្នាក់ ('student', 'monitor', 'vice_monitor')
+app.post('/api/student-roles/assign', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const studentId = Number(req.body.student_id);
+        const roleVal = ['student', 'monitor', 'vice_monitor'].includes(req.body.student_role)
+            ? req.body.student_role
+            : 'student';
+
+        if (!studentId || Number.isNaN(studentId)) {
+            return res.status(400).json({ error: 'សូមជ្រើសរើសសិស្សជាមុនសិន' });
+        }
+
+        const { data: student } = await supabase
+            .from('students')
+            .select('id, school_id, class_id')
+            .eq('id', studentId)
+            .maybeSingle();
+
+        if (!student) {
+            return res.status(404).json({ error: 'រកមិនឃើញសិស្សនេះទេ' });
+        }
+        if (!isPlatformAdmin && Number(student.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិកំណត់តួនាទីសិស្សនៃសាលាផ្សេងទេ' });
+        }
+
+        const { data, error } = await supabase
+            .from('students')
+            .update({ student_role: roleVal })
+            .eq('id', studentId)
+            .select()
+            .single();
+
+        if (error) return res.status(500).json({ error: error.message });
+        res.json({ success: true, student: data });
+    } catch (err) {
+        console.error('POST /api/student-roles/assign error:', err);
+        res.status(500).json({ error: 'កំណត់តួនាទីបរាជ័យ' });
+    }
+});
+
+// កំណត់ប្រធានថ្នាក់ (១ នាក់) និងអនុប្រធានថ្នាក់ (២ នាក់) ប្រចាំថ្នាក់
+app.post('/api/student-roles/set-class-leaders', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const classId = Number(req.body.class_id);
+        const monitorId = req.body.monitor_id ? Number(req.body.monitor_id) : null;
+        const vice1Id = req.body.vice_monitor_1_id ? Number(req.body.vice_monitor_1_id) : null;
+        const vice2Id = req.body.vice_monitor_2_id ? Number(req.body.vice_monitor_2_id) : null;
+
+        if (!classId || Number.isNaN(classId)) {
+            return res.status(400).json({ error: 'សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន' });
+        }
+
+        const { data: cls } = await supabase
+            .from('classes')
+            .select('id, school_id')
+            .eq('id', classId)
+            .maybeSingle();
+
+        if (!cls) {
+            return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
+        }
+        if (!isPlatformAdmin && Number(cls.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិកំណត់តួនាទីឱ្យថ្នាក់នៃសាលាផ្សេងទេ' });
+        }
+
+        // ត្រឡប់សិស្សទាំងអស់ក្នុងថ្នាក់នោះទៅជា 'student' ជាមុន
+        const { error: resetErr } = await supabase
+            .from('students')
+            .update({ student_role: 'student' })
+            .eq('class_id', classId);
+
+        if (resetErr) return res.status(500).json({ error: resetErr.message });
+
+        if (monitorId) {
+            const { error: mErr } = await supabase
+                .from('students')
+                .update({ student_role: 'monitor' })
+                .eq('id', monitorId)
+                .eq('class_id', classId);
+            if (mErr) return res.status(500).json({ error: mErr.message });
+        }
+
+        const viceIds = [vice1Id, vice2Id].filter(id => id && id !== monitorId);
+        const uniqueViceIds = [...new Set(viceIds)];
+        if (uniqueViceIds.length > 0) {
+            const { error: vmErr } = await supabase
+                .from('students')
+                .update({ student_role: 'vice_monitor' })
+                .in('id', uniqueViceIds)
+                .eq('class_id', classId);
+            if (vmErr) return res.status(500).json({ error: vmErr.message });
+        }
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('POST /api/student-roles/set-class-leaders error:', err);
+        res.status(500).json({ error: 'រក្សាទុកប្រធាន/អនុប្រធានថ្នាក់បរាជ័យ' });
+    }
+});
+
+//========================Subject================================================
+
+function normalizeSubComponents(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+        .map((item, idx) => ({
+            name: String(item?.name || '').trim(),
+            max_score: Number(item?.max_score) > 0 ? Number(item.max_score) : 10,
+            coefficient: Number(item?.coefficient) > 0 ? Number(item.coefficient) : 1,
+            sort_order: idx + 1
+        }))
+        .filter(item => item.name.length > 0);
+}
+
+// ទាញបញ្ជីមុខវិជ្ជា ថ្នាក់រៀន និងគ្រូមុខវិជ្ជា តាម school_id
+app.get('/api/subjects', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, academic_year')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let classesQuery = supabase
+            .from('classes')
+            .select('id, school_id, class_name, academic_year, homeroom_teacher_name')
+            .order('id', { ascending: true });
+
+        let subjectsQuery = supabase
+            .from('subjects')
+            .select('*')
+            .order('sort_order', { ascending: true })
+            .order('id', { ascending: true });
+
+        let stQuery = supabase
+            .from('subject_teachers')
+            .select('id, school_id, class_id, subject_name, teacher_name')
+            .order('id', { ascending: true });
+
+        if (!isPlatformAdmin) {
+            if (schoolId) {
+                classesQuery = classesQuery.eq('school_id', schoolId);
+                subjectsQuery = subjectsQuery.eq('school_id', schoolId);
+                stQuery = stQuery.eq('school_id', schoolId);
+            } else {
+                classesQuery = classesQuery.eq('school_id', -1);
+                subjectsQuery = subjectsQuery.eq('school_id', -1);
+                stQuery = stQuery.eq('school_id', -1);
+            }
+        } else if (schoolId) {
+            classesQuery = classesQuery.eq('school_id', schoolId);
+            subjectsQuery = subjectsQuery.eq('school_id', schoolId);
+            stQuery = stQuery.eq('school_id', schoolId);
+        }
+
+        const [{ data: classes }, { data: subjects }, { data: subjectTeachers }] = await Promise.all([
+            classesQuery,
+            subjectsQuery,
+            stQuery
+        ]);
+
+        res.json({
+            isPlatformAdmin,
+            school,
+            classes: classes || [],
+            subjects: subjects || [],
+            subjectTeachers: subjectTeachers || []
+        });
+    } catch (err) {
+        console.error('GET /api/subjects error:', err);
+        res.status(500).json({ error: 'មិនអាចទាញបញ្ជីមុខវិជ្ជាបានទេ' });
+    }
+});
+
+// បន្ថែម ឬកែប្រែមុខវិជ្ជា
+app.post('/api/subjects/save', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+        const id = body.id ? Number(body.id) : null;
+
+        const sessionSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
+            ? req.session.admin_selected_school_id
+            : null;
+
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(body.school_id) || Number(sessionSchoolId) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
+        }
+
+        let classId = body.class_id ? Number(body.class_id) : null;
+        if (classId) {
+            const { data: cls } = await supabase
+                .from('classes')
+                .select('id, school_id')
+                .eq('id', classId)
+                .maybeSingle();
+            if (!cls) return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
+            if (!isPlatformAdmin && Number(cls.school_id) !== Number(currentUser.school_id)) {
+                return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិគ្រប់គ្រងមុខវិជ្ជានៃសាលាផ្សេងទេ' });
+            }
+        }
+
+        const subjectName = String(body.subject_name || '').trim();
+        if (!subjectName) {
+            return res.status(400).json({ error: 'សូមបញ្ចូលឈ្មោះមុខវិជ្ជា' });
+        }
+
+        const subComponents = normalizeSubComponents(body.sub_components);
+        const computedSubMax = subComponents.length > 0
+            ? subComponents.reduce((sum, sc) => sum + Number(sc.max_score || 0), 0)
+            : null;
+
+        // រក្សាទុកខែ/រយៈពេលដែលបានជ្រើសរើស ([] = គ្រប់ខែទាំងអស់)
+        const applicablePeriods = Array.isArray(body.applicable_periods)
+            ? body.applicable_periods.map(p => String(p || '').trim()).filter(Boolean)
+            : [];
+
+        const payload = {
+            school_id: targetSchoolId,
+            class_id: classId || null,
+            subject_code: body.subject_code ? String(body.subject_code).trim() : null,
+            subject_name: subjectName,
+            max_score: Number(body.max_score) > 0
+                ? Number(body.max_score)
+                : (computedSubMax || 10),
+            coefficient: Number(body.coefficient) > 0 ? Number(body.coefficient) : 1,
+            sort_order: Number(body.sort_order) >= 0 ? Number(body.sort_order) : 1,
+            teacher_name: body.teacher_name ? String(body.teacher_name).trim() : null,
+            academic_year: body.academic_year ? String(body.academic_year).trim() : '២០២៦-២០២៧',
+            sub_components: subComponents,
+            applicable_periods: applicablePeriods
+        };
+
+        if (id) {
+            const { data: existing } = await supabase
+                .from('subjects')
+                .select('id, school_id')
+                .eq('id', id)
+                .maybeSingle();
+            if (!existing) return res.status(404).json({ error: 'រកមិនឃើញមុខវិជ្ជានេះទេ' });
+            if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+                return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិកែមុខវិជ្ជានៃសាលាផ្សេងទេ' });
+            }
+
+            const { data, error } = await supabase
+                .from('subjects')
+                .update(payload)
+                .eq('id', id)
+                .select()
+                .single();
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, subject: data });
+        } else {
+            const { data, error } = await supabase
+                .from('subjects')
+                .insert([payload])
+                .select()
+                .single();
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, subject: data });
+        }
+    } catch (err) {
+        console.error('POST /api/subjects/save error:', err);
+        res.status(500).json({ error: 'រក្សាទុកមុខវិជ្ជាបរាជ័យ' });
+    }
+});
+
+// ផ្ទុកមុខវិជ្ជាគំរូកម្រិតបឋមសិក្សាជាក្រុម (Bulk Seed)
+app.post('/api/subjects/seed-primary', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(req.body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+        const classId = req.body.class_id ? Number(req.body.class_id) : null;
+        const academicYear = req.body.academic_year ? String(req.body.academic_year).trim() : '២០២៦-២០២៧';
+
+        if (!targetSchoolId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
+        }
+
+        const primaryDefaults = [
+            {
+                subject_code: 'KH-01',
+                subject_name: 'ភាសាខ្មែរ',
+                max_score: 40,
+                coefficient: 1,
+                sort_order: 1,
+                sub_components: [
+                    { name: 'ការស្តាប់', max_score: 10, coefficient: 1, sort_order: 1 },
+                    { name: 'ការនិយាយ', max_score: 10, coefficient: 1, sort_order: 2 },
+                    { name: 'ការអាន', max_score: 10, coefficient: 1, sort_order: 3 },
+                    { name: 'ការសរសេរ', max_score: 10, coefficient: 1, sort_order: 4 }
+                ]
+            },
+            { subject_code: 'MT-02', subject_name: 'គណិតវិទ្យា', max_score: 10, coefficient: 1, sort_order: 2, sub_components: [] },
+            { subject_code: 'SC-03', subject_name: 'វិទ្យាសាស្ត្រ', max_score: 10, coefficient: 1, sort_order: 3, sub_components: [] },
+            { subject_code: 'SS-04', subject_name: 'សិក្សាសង្គម', max_score: 10, coefficient: 1, sort_order: 4, sub_components: [] },
+            { subject_code: 'PE-05', subject_name: 'អប់រំកាយ និងកីឡា', max_score: 10, coefficient: 1, sort_order: 5, sub_components: [] },
+            { subject_code: 'AR-06', subject_name: 'អប់រំសិល្បៈ', max_score: 10, coefficient: 1, sort_order: 6, sub_components: [] },
+            { subject_code: 'EN-07', subject_name: 'ភាសាអង់គ្លេស', max_score: 10, coefficient: 1, sort_order: 7, sub_components: [] }
+        ];
+
+        const rows = primaryDefaults.map(item => ({
+            school_id: targetSchoolId,
+            class_id: classId || null,
+            subject_code: item.subject_code,
+            subject_name: item.subject_name,
+            max_score: item.max_score,
+            coefficient: item.coefficient,
+            sort_order: item.sort_order,
+            academic_year: academicYear,
+            sub_components: item.sub_components
+        }));
+
+        const { data, error } = await supabase.from('subjects').insert(rows).select();
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true, count: data.length });
+    } catch (err) {
+        console.error('POST /api/subjects/seed-primary error:', err);
+        res.status(500).json({ error: 'បន្ថែមមុខវិជ្ជាគំរូបរាជ័យ' });
+    }
+});
+
+// លុបមុខវិជ្ជា
+app.post('/api/subjects/delete', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const id = Number(req.body.id);
+
+        if (!id || Number.isNaN(id)) {
+            return res.status(400).json({ error: 'លេខសម្គាល់មុខវិជ្ជាមិនត្រឹមត្រូវទេ' });
+        }
+
+        const { data: existing } = await supabase
+            .from('subjects')
+            .select('id, school_id')
+            .eq('id', id)
+            .maybeSingle();
+        if (!existing) return res.status(404).json({ error: 'រកមិនឃើញមុខវិជ្ជានេះទេ' });
+        if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិលុបមុខវិជ្ជានៃសាលាផ្សេងទេ' });
+        }
+
+        const { error } = await supabase.from('subjects').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('POST /api/subjects/delete error:', err);
+        res.status(500).json({ error: 'លុបមុខវិជ្ជាបរាជ័យ' });
+    }
+});
+
+//========================Grade Rules============================================
+
+// ទាញបញ្ជីការកំណត់និទ្ទេស តាម school_id
+app.get('/api/grade-rules', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, academic_year, grade_display_mode')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let rulesQuery = supabase
+            .from('grade_rules')
+            .select('*')
+            .order('sort_order', { ascending: true })
+            .order('id', { ascending: true });
+
+        if (!isPlatformAdmin) {
+            if (schoolId) {
+                rulesQuery = rulesQuery.eq('school_id', schoolId);
+            } else {
+                rulesQuery = rulesQuery.eq('school_id', -1);
+            }
+        } else if (schoolId) {
+            rulesQuery = rulesQuery.eq('school_id', schoolId);
+        }
+
+        const { data: rules, error } = await rulesQuery;
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        res.json({
+            isPlatformAdmin,
+            school,
+            display_mode: school?.grade_display_mode || 'km',
+            grade_display_mode: school?.grade_display_mode || 'km',
+            rules: rules || []
+        });
+    } catch (err) {
+        console.error('GET /api/grade-rules error:', err);
+        res.status(500).json({ error: 'មិនអាចទាញទិន្នន័យការកំណត់និទ្ទេសបានទេ' });
+    }
+});
+
+// បន្ថែម ឬកែប្រែនិទ្ទេស (រួមទាំង grade_code និង color_hex)
+app.post('/api/grade-rules/save', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+        const id = body.id ? Number(body.id) : null;
+
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
+        }
+
+        const gradeLabel = String(body.grade_label || '').trim();
+        const gradeCode = body.grade_code ? String(body.grade_code).trim().toUpperCase() : null;
+        if (!gradeLabel && !gradeCode) {
+            return res.status(400).json({ error: 'សូមបញ្ចូលឈ្មោះនិទ្ទេស' });
+        }
+
+        const minScore = Number(body.min_score);
+        const maxScore = Number(body.max_score);
+        if (Number.isNaN(minScore) || Number.isNaN(maxScore) || minScore < 0 || maxScore < minScore) {
+            return res.status(400).json({ error: 'ជួរពិន្ទុអប្បបរមា និងអតិបរមាមិនត្រឹមត្រូវទេ' });
+        }
+
+        const scaleType = body.scale_type === '100' ? '100' : '10';
+        const colorHex = body.color_hex ? String(body.color_hex).trim() : '#0284c7';
+
+        const payload = {
+            school_id: targetSchoolId,
+            grade_label: gradeLabel || gradeCode,
+            grade_code: gradeCode,
+            color_hex: colorHex,
+            min_score: minScore,
+            max_score: maxScore,
+            scale_type: scaleType,
+            sort_order: Number(body.sort_order) >= 0 ? Number(body.sort_order) : 1,
+            remark: body.remark ? String(body.remark).trim() : null,
+            academic_year: body.academic_year ? String(body.academic_year).trim() : '២០២៦-២០២៧'
+        };
+
+        if (id) {
+            const { data: existing } = await supabase
+                .from('grade_rules')
+                .select('id, school_id')
+                .eq('id', id)
+                .maybeSingle();
+            if (!existing) return res.status(404).json({ error: 'រកមិនឃើញនិទ្ទេសនេះទេ' });
+            if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+                return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិកែនិទ្ទេសនៃសាលាផ្សេងទេ' });
+            }
+
+            const { data, error } = await supabase
+                .from('grade_rules')
+                .update(payload)
+                .eq('id', id)
+                .select()
+                .single();
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, rule: data });
+        } else {
+            const { data, error } = await supabase
+                .from('grade_rules')
+                .insert([payload])
+                .select()
+                .single();
+            if (error) return res.status(500).json({ error: error.message });
+            return res.json({ success: true, rule: data });
+        }
+    } catch (err) {
+        console.error('POST /api/grade-rules/save error:', err);
+        res.status(500).json({ error: 'រក្សាទុកនិទ្ទេសបរាជ័យ' });
+    }
+});
+
+// ផ្ទុកនិទ្ទេសគំរូសម្រាប់កម្រិតបឋមសិក្សា (មាត្រដ្ឋាន ១០)
+app.post('/api/grade-rules/seed-default', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(req.body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+        const academicYear = req.body.academic_year ? String(req.body.academic_year).trim() : '២០២៦-២០២៧';
+
+        if (!targetSchoolId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
+        }
+
+        const defaultsKhmer = [
+            { grade_label: 'ល្អប្រសើរ', grade_code: 'A', color_hex: '#0284c7', min_score: 9, max_score: 10, scale_type: '10', sort_order: 1, remark: 'សម្រេចបានល្អប្រសើរ' },
+            { grade_label: 'ល្អណាស់', grade_code: 'B', color_hex: '#059669', min_score: 8, max_score: 8.99, scale_type: '10', sort_order: 2, remark: 'សម្រេចបានល្អណាស់' },
+            { grade_label: 'ល្អ', grade_code: 'C', color_hex: '#16a34a', min_score: 7, max_score: 7.99, scale_type: '10', sort_order: 3, remark: 'សម្រេចបានល្អ' },
+            { grade_label: 'ល្អបង្គួរ', grade_code: 'D', color_hex: '#d97706', min_score: 6, max_score: 6.99, scale_type: '10', sort_order: 4, remark: 'សម្រេចបានល្អបង្គួរ' },
+            { grade_label: 'មធ្យម', grade_code: 'E', color_hex: '#ea580c', min_score: 5, max_score: 5.99, scale_type: '10', sort_order: 5, remark: 'សម្រេចបានមធ្យម' },
+            { grade_label: 'ខ្សោយ', grade_code: 'F', color_hex: '#dc2626', min_score: 0, max_score: 4.99, scale_type: '10', sort_order: 6, remark: 'ធ្លាក់' }
+        ];
+
+        const rows = defaultsKhmer.map(item => ({
+            school_id: targetSchoolId,
+            grade_label: item.grade_label,
+            grade_code: item.grade_code,
+            color_hex: item.color_hex,
+            min_score: item.min_score,
+            max_score: item.max_score,
+            scale_type: item.scale_type,
+            sort_order: item.sort_order,
+            remark: item.remark,
+            academic_year: academicYear
+        }));
+
+        const { data, error } = await supabase.from('grade_rules').insert(rows).select();
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true, count: data.length });
+    } catch (err) {
+        console.error('POST /api/grade-rules/seed-default error:', err);
+        res.status(500).json({ error: 'បន្ថែមនិទ្ទេសគំរូបរាជ័យ' });
+    }
+});
+
+// លុបនិទ្ទេស
+app.post('/api/grade-rules/delete', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const id = Number(req.body.id);
+
+        if (!id || Number.isNaN(id)) {
+            return res.status(400).json({ error: 'លេខសម្គាល់និទ្ទេសមិនត្រឹមត្រូវទេ' });
+        }
+
+        const { data: existing } = await supabase
+            .from('grade_rules')
+            .select('id, school_id')
+            .eq('id', id)
+            .maybeSingle();
+        if (!existing) return res.status(404).json({ error: 'រកមិនឃើញនិទ្ទេសនេះទេ' });
+        if (!isPlatformAdmin && Number(existing.school_id) !== Number(currentUser.school_id)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិលុបនិទ្ទេសនៃសាលាផ្សេងទេ' });
+        }
+
+        const { error } = await supabase.from('grade_rules').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('POST /api/grade-rules/delete error:', err);
+        res.status(500).json({ error: 'លុបនិទ្ទេសបរាជ័យ' });
+    }
+});
+
+// រក្សាទុករបៀបបង្ហាញនិទ្ទេស (ខ្មែរ 'km' ឬ អក្សរ 'en' A,B,C,D,E) តាម school_id
+app.post('/api/grade-rules/mode', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+        const mode = (body.display_mode === 'en' || body.grade_display_mode === 'en') ? 'en' : 'km';
+
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId) {
+            return res.json({ success: true, display_mode: mode, savedToDb: false });
+        }
+
+        const { error } = await supabase
+            .from('schools')
+            .update({ grade_display_mode: mode })
+            .eq('id', targetSchoolId);
+
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        res.json({ success: true, display_mode: mode, savedToDb: true });
+    } catch (err) {
+        console.error('POST /api/grade-rules/mode error:', err);
+        res.status(500).json({ error: 'រក្សាទុកជម្រើសនិទ្ទេសបរាជ័យ' });
+    }
+});
+
+//========================Scores & Ranking=======================================
+
+// ទាញទិន្នន័យថ្នាក់ សិស្ស មុខវិជ្ជា និទ្ទេស និងពិន្ទុតាមថ្នាក់ + រយៈពេល
+app.get('/api/scores', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+
+        // យក school_id តាមលំដាប់៖ ?school_id -> session.admin_selected_school_id -> currentUser.school_id
+        const sessionSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
+            ? req.session.admin_selected_school_id
+            : null;
+
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(sessionSchoolId) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, province, principal_name, management_role, issued_at, logo_url, academic_year, grade_display_mode')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData;
+        }
+
+        let classesQuery = supabase
+            .from('classes')
+            .select('id, school_id, class_name, academic_year, homeroom_teacher_name')
+            .order('id', { ascending: true });
+
+        let subjectsQuery = supabase
+            .from('subjects')
+            .select('*')
+            .order('sort_order', { ascending: true })
+            .order('id', { ascending: true });
+
+        let gradeRulesQuery = supabase
+            .from('grade_rules')
+            .select('*')
+            .order('sort_order', { ascending: true })
+            .order('id', { ascending: true });
+
+        if (schoolId) {
+            classesQuery = classesQuery.eq('school_id', schoolId);
+            subjectsQuery = subjectsQuery.eq('school_id', schoolId);
+            gradeRulesQuery = gradeRulesQuery.eq('school_id', schoolId);
+        } else if (!isPlatformAdmin) {
+            classesQuery = classesQuery.eq('school_id', -1);
+            subjectsQuery = subjectsQuery.eq('school_id', -1);
+            gradeRulesQuery = gradeRulesQuery.eq('school_id', -1);
+        }
+
+        const [{ data: classes }, { data: subjects }, { data: gradeRules }] = await Promise.all([
+            classesQuery,
+            subjectsQuery,
+            gradeRulesQuery
+        ]);
+
+        // ពិនិត្យថា class_id ដែលផ្ញើមកពិតជារបស់សាលានេះមែន (ការពារករណីប្តូរសាលាហើយជាប់ class_id សាលាចាស់)
+        const requestedClassId = Number(req.query.class_id) || null;
+        const validClass = (classes || []).find(c => Number(c.id) === requestedClassId);
+        const selectedClassId = validClass ? validClass.id : ((classes && classes[0]?.id) || null);
+
+        const periodLabel = String(req.query.period_label || 'ខែវិច្ឆិកា').trim();
+        const academicYear = String(req.query.academic_year || school?.academic_year || '២០២៦-២០២៧').trim();
+
+        let students = [];
+        let scores = [];
+
+        if (selectedClassId) {
+            let stuQuery = supabase
+                .from('students')
+                .select('id, school_id, class_id, full_name, gender, date_of_birth, student_code, student_role, photo_url, birth_village, birth_commune, birth_district, birth_province, father_name, mother_name, current_village, current_commune, current_district, current_province, phone')
+                .eq('class_id', selectedClassId)
+                .order('id', { ascending: true });
+
+            let scQuery = supabase
+                .from('student_scores')
+                .select('*')
+                .eq('class_id', selectedClassId)
+                .eq('period_label', periodLabel);
+
+            if (schoolId) {
+                stuQuery = stuQuery.eq('school_id', schoolId);
+                scQuery = scQuery.eq('school_id', schoolId);
+            }
+
+            const [{ data: stuData }, { data: scData }] = await Promise.all([stuQuery, scQuery]);
+            students = stuData || [];
+            scores = scData || [];
+        }
+
+        const filteredSubjects = (subjects || []).filter(sub => {
+            const matchClass = !sub.class_id || Number(sub.class_id) === Number(selectedClassId);
+            const appPeriods = Array.isArray(sub.applicable_periods) ? sub.applicable_periods : [];
+            const matchPeriod = appPeriods.length === 0 || appPeriods.includes(periodLabel);
+            return matchClass && matchPeriod;
+        });
+
+        res.json({
+            isPlatformAdmin,
+            school,
+            classes: classes || [],
+            selectedClassId,
+            periodLabel,
+            academicYear,
+            students,
+            subjects: filteredSubjects,
+            gradeRules: gradeRules || [],
+            scores
+        });
+    } catch (err) {
+        console.error('GET /api/scores error:', err);
+        res.status(500).json({ error: 'មិនអាចទាញទិន្នន័យតារាងពិន្ទុបានទេ' });
+    }
+});
+
+// រក្សាទុកពិន្ទុ និងចំណាត់ថ្នាក់សិស្សតាមថ្នាក់ និងរយៈពេល
+app.post('/api/scores/save-batch', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const body = req.body || {};
+
+        const classId = Number(body.class_id);
+        if (!classId || Number.isNaN(classId)) {
+            return res.status(400).json({ error: 'សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន' });
+        }
+
+        const { data: cls } = await supabase
+            .from('classes')
+            .select('id, school_id, academic_year')
+            .eq('id', classId)
+            .maybeSingle();
+        if (!cls) {
+            return res.status(404).json({ error: 'រកមិនឃើញថ្នាក់រៀននេះទេ' });
+        }
+
+        const targetSchoolId = isPlatformAdmin
+            ? (Number(body.school_id) || Number(cls.school_id))
+            : Number(currentUser.school_id || null);
+
+        if (!targetSchoolId) {
+            return res.status(400).json({ error: 'សូមកំណត់សាលាជាមុនសិន' });
+        }
+        if (!isPlatformAdmin && Number(cls.school_id) !== Number(targetSchoolId)) {
+            return res.status(403).json({ error: 'អ្នកគ្មានសិទ្ធិរក្សាទុកពិន្ទុនៃសាលាផ្សេងទេ' });
+        }
+
+        const periodLabel = String(body.period_label || 'ខែវិច្ឆិកា').trim();
+        const academicYear = String(body.academic_year || cls.academic_year || '២០២៦-២០២៧').trim();
+        const rowsInput = Array.isArray(body.rows) ? body.rows : [];
+
+        if (rowsInput.length === 0) {
+            return res.status(400).json({ error: 'មិនមានទិន្នន័យពិន្ទុសិស្សដើម្បីរក្សាទុកទេ' });
+        }
+
+        const nowIso = new Date().toISOString();
+        const rowsToUpsert = rowsInput.map(item => ({
+            school_id: targetSchoolId,
+            class_id: classId,
+            student_id: Number(item.student_id),
+            period_label: periodLabel,
+            scores_by_subject: item.scores_by_subject || {},
+            total_score: Number(item.total_score) || 0,
+            average_score: Number(item.average_score) || 0,
+            grade_label: item.grade_label ? String(item.grade_label).trim() : null,
+            rank_order: item.rank_order ? Number(item.rank_order) : null,
+            academic_year: academicYear,
+            updated_at: nowIso
+        }));
+
+        const { data, error } = await supabase
+            .from('student_scores')
+            .upsert(rowsToUpsert, {
+                onConflict: 'school_id,class_id,student_id,period_label,academic_year'
+            })
+            .select();
+
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        res.json({ success: true, count: (data || []).length });
+    } catch (err) {
+        console.error('POST /api/scores/save-batch error:', err);
+        res.status(500).json({ error: 'រក្សាទុកពិន្ទុបរាជ័យ' });
+    }
+});
+
+// GET /api/semester-annual-rankings
+app.get('/api/semester-annual-rankings', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const schoolId = isPlatformAdmin
+            ? (Number(req.query.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        if (!isPlatformAdmin && !schoolId) {
+            return res.json({
+                isPlatformAdmin: false,
+                school: null,
+                classes: [],
+                students: [],
+                scores: [],
+                savedRankings: [],
+                gradeRules: []
+            });
+        }
+
+        let school = null;
+        if (schoolId) {
+            const { data: sData } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, province, principal_name, logo_url, academic_year, grade_display_mode')
+                .eq('id', schoolId)
+                .maybeSingle();
+            school = sData || null;
+        }
+
+        let classesQuery = supabase.from('classes').select('*').order('id', { ascending: true });
+        if (schoolId) classesQuery = classesQuery.eq('school_id', schoolId);
+        const { data: classesData, error: clsErr } = await classesQuery;
+        if (clsErr) throw clsErr;
+
+        const classes = classesData || [];
+        const selectedClassId = Number(req.query.class_id) || (classes[0]?.id ? Number(classes[0].id) : null);
+        const rankTab = req.query.rank_tab === 'annual' ? 'annual' : 'semester';
+        const periodLabel = String(req.query.period_label || (rankTab === 'annual' ? 'ប្រចាំឆ្នាំ' : 'ឆមាសទី១')).trim();
+        const academicYear = String(
+            req.query.academic_year ||
+            classes.find(c => Number(c.id) === Number(selectedClassId))?.academic_year ||
+            school?.academic_year ||
+            '២០២៦-២០២៧'
+        ).trim();
+
+        let students = [];
+        let scores = [];
+        let savedRankings = [];
+        let gradeRules = [];
+
+        if (schoolId) {
+            const { data: grData } = await supabase
+                .from('grade_rules')
+                .select('*')
+                .eq('school_id', schoolId)
+                .order('sort_order', { ascending: true });
+            gradeRules = grData || [];
+        }
+
+        if (selectedClassId) {
+            const { data: stData } = await supabase
+                .from('students')
+                .select('*')
+                .eq('class_id', selectedClassId)
+                .order('id', { ascending: true });
+            students = stData || [];
+
+            const { data: scData } = await supabase
+                .from('student_scores')
+                .select('student_id, period_label, total_score, average_score, grade_label, academic_year')
+                .eq('class_id', selectedClassId);
+            scores = scData || [];
+
+            const { data: rkData } = await supabase
+                .from('semester_annual_rankings')
+                .select('*')
+                .eq('class_id', selectedClassId)
+                .eq('rank_tab', rankTab)
+                .eq('period_label', periodLabel)
+                .eq('academic_year', academicYear)
+                .order('rank_order', { ascending: true });
+            savedRankings = rkData || [];
+        }
+
+        return res.json({
+            isPlatformAdmin,
+            school,
+            classes,
+            students,
+            scores,
+            savedRankings,
+            gradeRules,
+            selectedClassId,
+            rankTab,
+            periodLabel,
+            academicYear
+        });
+    } catch (err) {
+        console.error('GET /api/semester-annual-rankings error:', err);
+        return res.status(500).json({ error: err.message || 'Server error' });
+    }
+});
+
+// POST /api/semester-annual-rankings/save
+app.post('/api/semester-annual-rankings/save', requireAuth, async (req, res) => {
+    try {
+        const currentUser = req.user || req.session?.user;
+        const isPlatformAdmin = currentUser.role === 'platform_admin';
+        const schoolId = isPlatformAdmin
+            ? (Number(req.body.school_id) || Number(currentUser.school_id) || null)
+            : Number(currentUser.school_id || null);
+
+        const classId = Number(req.body.class_id);
+        const rankTab = req.body.rank_tab === 'annual' ? 'annual' : 'semester';
+        const periodLabel = String(req.body.period_label || (rankTab === 'annual' ? 'ប្រចាំឆ្នាំ' : 'ឆមាសទី១')).trim();
+        const academicYear = String(req.body.academic_year || '២០២៦-២០២៧').trim();
+        const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+
+        if (!schoolId || !classId) {
+            return res.status(400).json({ error: 'Missing school_id or class_id' });
+        }
+
+        const payload = rows.map(r => ({
+            school_id: schoolId,
+            class_id: classId,
+            student_id: Number(r.student_id),
+            rank_tab: rankTab,
+            period_label: periodLabel,
+            academic_year: academicYear,
+            sem1_avg: Number(r.sem1_avg) || 0,
+            sem2_avg: Number(r.sem2_avg) || 0,
+            final_avg: Number(r.final_avg) || 0,
+            grade_label: r.grade_label || '',
+            rank_order: Number(r.rank_order) || null,
+            remarks: r.remarks || '',
+            updated_at: new Date().toISOString()
+        }));
+
+        if (payload.length > 0) {
+            const { error } = await supabase
+                .from('semester_annual_rankings')
+                .upsert(payload, {
+                    onConflict: 'school_id,class_id,student_id,rank_tab,period_label,academic_year'
+                });
+            if (error) throw error;
+        }
+
+        return res.json({ ok: true, count: payload.length });
+    } catch (err) {
+        console.error('POST /api/semester-annual-rankings/save error:', err);
+        return res.status(500).json({ error: err.message || 'Save error' });
+    }
+});
+
+// ១. ទាញទិន្នន័យវត្តមានពី Database
+app.get('/api/attendance', async (req, res) => {
+    try {
+        const user = req.session?.user;
+        if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+        const isPlatformAdmin = user.role === 'platform_admin';
+        const schoolId = Number(req.query.school_id || user.school_id) || null;
+        const classId = Number(req.query.class_id) || null;
+        const year = Number(req.query.year) || new Date().getFullYear();
+        const month = Number(req.query.month) || (new Date().getMonth() + 1);
+
+        if (!schoolId || !classId) {
+            return res.json({ records: {}, remarks: {} });
+        }
+
+        const { data, error } = await supabase
+            .from('student_attendance')
+            .select('records, remarks, updated_at')
+            .eq('school_id', schoolId)
+            .eq('class_id', classId)
+            .eq('year', year)
+            .eq('month', month)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        res.json({
+            records: data?.records || {},
+            remarks: data?.remarks || {},
+            updated_at: data?.updated_at || null
+        });
+    } catch (err) {
+        console.error('GET /api/attendance error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ២. រក្សាទុកវត្តមាន (ព្រឹក/រសៀល) និងកំណត់សម្គាល់ចូល Database
+app.post('/api/attendance/save', async (req, res) => {
+    try {
+        const user = req.session?.user;
+        if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+        const schoolId = Number(req.body.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const year = Number(req.body.year);
+        const month = Number(req.body.month);
+        const periodLabel = String(req.body.period_label || '');
+
+        if (!schoolId || !classId || !year || !month) {
+            return res.status(400).json({ error: 'ខ្វះព័ត៌មាន school_id, class_id, year ឬ month' });
+        }
+
+        // ទាញទិន្នន័យចាស់សិន ដើម្បីកុំឱ្យបាត់ records ឬ remarks ពេលរក្សាទុកមួយផ្នែកណា
+        const { data: existing } = await supabase
+            .from('student_attendance')
+            .select('records, remarks')
+            .eq('school_id', schoolId)
+            .eq('class_id', classId)
+            .eq('year', year)
+            .eq('month', month)
+            .maybeSingle();
+
+        const nextRecords = req.body.records !== undefined ? req.body.records : (existing?.records || {});
+        const nextRemarks = req.body.remarks !== undefined ? req.body.remarks : (existing?.remarks || {});
+
+        const { error } = await supabase
+            .from('student_attendance')
+            .upsert({
+                school_id: schoolId,
+                class_id: classId,
+                year,
+                month,
+                period_label: periodLabel,
+                records: nextRecords,
+                remarks: nextRemarks,
+                updated_at: new Date().toISOString()
+            }, {
+                onConflict: 'school_id,class_id,year,month'
+            });
+
+        if (error) throw error;
+
+        res.json({ ok: true, message: 'រក្សាទុកក្នុង Database រួចរាល់' });
+    } catch (err) {
+        console.error('POST /api/attendance/save error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.get('/api/score-report-data', async (req, res) => {
+    try {
+        const user = req.session?.user;
+        if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+        const schoolId = Number(req.query.school_id || user.school_id) || null;
+        const classId = Number(req.query.class_id) || null;
+        const periodLabel = String(req.query.period_label || 'ខែវិច្ឆិកា').trim();
+        const academicYear = String(req.query.academic_year || '').trim();
+
+        if (!classId) {
+            return res.json({ scoreRows: [], annualRows: [], gradeRules: [] });
+        }
+
+        // ១. ទាញពិន្ទុពី student_scores
+        const { data: scoreRows, error: scErr } = await supabase
+            .from('student_scores')
+            .select('*')
+            .eq('class_id', classId)
+            .eq('period_label', periodLabel);
+        if (scErr) throw scErr;
+
+        // ២. ទាញទិន្នន័យពី semester_annual_rankings
+        let annualQuery = supabase
+            .from('semester_annual_rankings')
+            .select('*')
+            .eq('class_id', classId);
+        if (academicYear) annualQuery = annualQuery.eq('academic_year', academicYear);
+        const { data: annualRows } = await annualQuery;
+
+        // ៣. ទាញការកំណត់និទ្ទេសពី public.grade_rules
+        // ទាញការកំណត់និទ្ទេសពី public.grade_rules តាម school_id ពិតប្រាកដ
+        let rulesQuery = supabase
+            .from('grade_rules')
+            .select('*')
+            .order('sort_order', { ascending: true });
+
+        if (schoolId) {
+            rulesQuery = rulesQuery.eq('school_id', schoolId);
+        }
+        if (academicYear) {
+            rulesQuery = rulesQuery.eq('academic_year', academicYear);
+        }
+
+        let { data: gradeRules } = await rulesQuery;
+
+        if ((!gradeRules || gradeRules.length === 0) && schoolId) {
+            const fallbackRes = await supabase
+                .from('grade_rules')
+                .select('*')
+                .eq('school_id', schoolId)
+                .order('sort_order', { ascending: true });
+            gradeRules = fallbackRes.data || [];
+        };
+
+        res.json({
+            scoreRows: scoreRows || [],
+            annualRows: annualRows || [],
+            gradeRules: gradeRules || []
+        });
+    } catch (err) {
+        console.error('GET /api/score-report-data error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.get(['/student-card', '/student-card.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'student-card.html'));
+});
+
+app.get(['/schedule', '/schedule.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'schedule.html'));
+});
+
+app.get(['/cleaning-duty', '/cleaning-duty.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'cleaning-duty.html'));
+});
+
+app.get(['/inventory', '/inventory.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'inventory.html'));
+});
+
+app.get(['/tracking-book', '/tracking-book.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'tracking-book.html'));
+});
+
+app.get(['/student-record-book', '/Sekhakirik.html'], requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'Sekhakirik.html'));
+});
+
+app.get('/api/pri-class-stats', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const userId = user.id || req.session?.userId || req.session?.user_id || null;
+        const userEmail = String(user.email || req.session?.email || '').trim().toLowerCase();
+        let schoolId = req.query.school_id || req.session?.school_id || user.school_id || null;
+
+        // ប្រសិនបើ server.js របស់អ្នកប្រើ Supabase Client (supabase)
+        if (typeof supabase !== 'undefined') {
+            if (!schoolId && userId) {
+                const { data: uRow } = await supabase.from('users').select('school_id').eq('id', userId).maybeSingle();
+                schoolId = uRow?.school_id || null;
+            }
+            if (!schoolId && userId) {
+                const { data: cRow } = await supabase.from('classes').select('school_id').eq('homeroom_teacher_id', userId).limit(1).maybeSingle();
+                schoolId = cRow?.school_id || null;
+            }
+
+            const { data: school } = schoolId
+                ? await supabase.from('schools').select('*').eq('id', schoolId).maybeSingle()
+                : { data: null };
+
+            let classesQuery = supabase.from('classes').select('*').order('id', { ascending: true });
+            if (schoolId) classesQuery = classesQuery.eq('school_id', schoolId);
+            const { data: allSchoolClasses } = await classesQuery;
+
+            let classes = allSchoolClasses || [];
+            const role = String(user.role || req.session?.role || '').trim();
+            if ((role === 'homeroom_teacher' || role === 'teacher') && classes.length > 0) {
+                const mine = classes.filter(c =>
+                    (userId && Number(c.homeroom_teacher_id) === Number(userId)) ||
+                    (userEmail && String(c.homeroom_teacher_email || '').trim().toLowerCase() === userEmail)
+                );
+                if (mine.length > 0) classes = mine;
+            }
+
+            const selectedClassId = Number(req.query.class_id) || (classes[0]?.id ?? null);
+            const { data: students } = selectedClassId
+                ? await supabase.from('students').select('*').eq('class_id', selectedClassId).order('id', { ascending: true })
+                : { data: [] };
+
+            return res.json({ school: school || null, classes, students: students || [], selectedClassId });
+        }
+
+        // ប្រសិនបើ server.js របស់អ្នកប្រើ PostgreSQL Pool (pool)
+        if (!schoolId && userId) {
+            const uRes = await pool.query('SELECT school_id FROM public.users WHERE id = $1 LIMIT 1', [userId]);
+            schoolId = uRes.rows[0]?.school_id || null;
+        }
+        if (!schoolId && userId) {
+            const cRes = await pool.query('SELECT school_id FROM public.classes WHERE homeroom_teacher_id = $1 LIMIT 1', [userId]);
+            schoolId = cRes.rows[0]?.school_id || null;
+        }
+
+        const schoolRes = schoolId
+            ? await pool.query('SELECT * FROM public.schools WHERE id = $1 LIMIT 1', [schoolId])
+            : { rows: [] };
+
+        const classesRes = schoolId
+            ? await pool.query('SELECT * FROM public.classes WHERE school_id = $1 ORDER BY id ASC', [schoolId])
+            : await pool.query('SELECT * FROM public.classes WHERE homeroom_teacher_id = $1 OR LOWER(COALESCE(homeroom_teacher_email, \'\')) = $2 ORDER BY id ASC', [userId, userEmail]);
+
+        const classes = classesRes.rows || [];
+        const selectedClassId = Number(req.query.class_id) || (classes[0]?.id ?? null);
+
+        const stuRes = selectedClassId
+            ? await pool.query('SELECT * FROM public.students WHERE class_id = $1 ORDER BY id ASC', [selectedClassId])
+            : { rows: [] };
+
+        return res.json({
+            school: schoolRes.rows[0] || null,
+            classes,
+            students: stuRes.rows || [],
+            selectedClassId
+        });
+    } catch (err) {
+        console.error('Error /api/pri-class-stats:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ទាញទិន្នន័យពិនិត្យសុខភាពសិស្សតាមថ្នាក់ និងឆមាស
+app.get('/api/health-checks', requireAuth, async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id) || null;
+        const semester = String(req.query.semester || 'ឆមាសទី២').trim();
+        const academicYear = String(req.query.academic_year || '').trim();
+
+        if (!classId) return res.json({ records: [] });
+
+        if (typeof supabase !== 'undefined') {
+            let query = supabase
+                .from('student_health_checks')
+                .select('*')
+                .eq('class_id', classId)
+                .eq('semester', semester);
+            if (academicYear) query = query.eq('academic_year', academicYear);
+            const { data, error } = await query;
+            if (error) throw error;
+            return res.json({ records: data || [] });
+        }
+
+        const params = [classId, semester];
+        let sql = 'SELECT * FROM public.student_health_checks WHERE class_id = $1 AND semester = $2';
+        if (academicYear) {
+            params.push(academicYear);
+            sql += ' AND academic_year = $3';
+        }
+        const result = await pool.query(sql, params);
+        return res.json({ records: result.rows || [] });
+    } catch (err) {
+        console.error('Error GET /api/health-checks:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// រក្សាទុក ឬ កែប្រែទិន្នន័យពិនិត្យសុខភាពសិស្សចូល Database
+app.post('/api/health-checks', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const semester = String(req.body.semester || 'ឆមាសទី២').trim();
+        const academicYear = String(req.body.academic_year || '២០២៦-២០២៧').trim();
+        const items = Array.isArray(req.body.items) ? req.body.items : [];
+
+        if (!schoolId || !classId || items.length === 0) {
+            return res.json({ ok: true, saved: 0 });
+        }
+
+        const rows = items
+            .filter(it => it && it.student_id)
+            .map(it => ({
+                school_id: schoolId,
+                class_id: classId,
+                student_id: Number(it.student_id),
+                academic_year: academicYear,
+                semester,
+                weight: String(it.weight ?? ''),
+                height: String(it.height ?? ''),
+                bmi: String(it.bmi ?? ''),
+                health_status: String(it.status ?? ''),
+                note: String(it.note ?? ''),
+                status_manual: Boolean(it.statusManual),
+                updated_at: new Date().toISOString()
+            }));
+
+        if (typeof supabase !== 'undefined') {
+            const { error } = await supabase
+                .from('student_health_checks')
+                .upsert(rows, { onConflict: 'class_id,student_id,academic_year,semester' });
+            if (error) throw error;
+            return res.json({ ok: true, saved: rows.length });
+        }
+
+        for (const r of rows) {
+            await pool.query(
+                `INSERT INTO public.student_health_checks
+                    (school_id, class_id, student_id, academic_year, semester, weight, height, bmi, health_status, note, status_manual, updated_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+                 ON CONFLICT (class_id, student_id, academic_year, semester)
+                 DO UPDATE SET
+                    weight = EXCLUDED.weight,
+                    height = EXCLUDED.height,
+                    bmi = EXCLUDED.bmi,
+                    health_status = EXCLUDED.health_status,
+                    note = EXCLUDED.note,
+                    status_manual = EXCLUDED.status_manual,
+                    updated_at = NOW()`,
+                [
+                    r.school_id, r.class_id, r.student_id, r.academic_year, r.semester,
+                    r.weight, r.height, r.bmi, r.health_status, r.note, r.status_manual
+                ]
+            );
+        }
+        return res.json({ ok: true, saved: rows.length });
+    } catch (err) {
+        console.error('Error POST /api/health-checks:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ទាញទិន្នន័យបញ្ជីខ្ចីសៀវភៅសិក្សាគោលតាមថ្នាក់
+app.get('/api/book-loans', requireAuth, async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id) || null;
+        const academicYear = String(req.query.academic_year || '').trim();
+
+        if (!classId) return res.json({ records: [] });
+
+        if (typeof supabase !== 'undefined') {
+            let query = supabase
+                .from('student_book_loans')
+                .select('*')
+                .eq('class_id', classId);
+            if (academicYear) query = query.eq('academic_year', academicYear);
+            const { data, error } = await query;
+            if (error) throw error;
+            return res.json({ records: data || [] });
+        }
+
+        const params = [classId];
+        let sql = 'SELECT * FROM public.student_book_loans WHERE class_id = $1';
+        if (academicYear) {
+            params.push(academicYear);
+            sql += ' AND academic_year = $2';
+        }
+        const result = await pool.query(sql, params);
+        return res.json({ records: result.rows || [] });
+    } catch (err) {
+        console.error('Error GET /api/book-loans:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// រក្សាទុក ឬ កែប្រែទិន្នន័យខ្ចីសៀវភៅសិក្សាគោលចូល Database
+app.post('/api/book-loans', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const academicYear = String(req.body.academic_year || '២០២៦-២០២៧').trim();
+        const items = Array.isArray(req.body.items) ? req.body.items : [];
+
+        if (!schoolId || !classId || items.length === 0) {
+            return res.json({ ok: true, saved: 0 });
+        }
+
+        const rows = items
+            .filter(it => it && it.student_id)
+            .map(it => ({
+                school_id: schoolId,
+                class_id: classId,
+                student_id: Number(it.student_id),
+                academic_year: academicYear,
+                khmer_qty: String(it.khmer_qty ?? ''),
+                math_qty: String(it.math_qty ?? ''),
+                science_social_qty: String(it.science_social_qty ?? ''),
+                total_qty: String(it.total_qty ?? ''),
+                thumbprint_note: String(it.thumbprint_note ?? ''),
+                note: String(it.note ?? ''),
+                updated_at: new Date().toISOString()
+            }));
+
+        if (typeof supabase !== 'undefined') {
+            const { error } = await supabase
+                .from('student_book_loans')
+                .upsert(rows, { onConflict: 'class_id,student_id,academic_year' });
+            if (error) throw error;
+            return res.json({ ok: true, saved: rows.length });
+        }
+
+        for (const r of rows) {
+            await pool.query(
+                `INSERT INTO public.student_book_loans
+                    (school_id, class_id, student_id, academic_year, khmer_qty, math_qty, science_social_qty, total_qty, thumbprint_note, note, updated_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+                 ON CONFLICT (class_id, student_id, academic_year)
+                 DO UPDATE SET
+                    khmer_qty = EXCLUDED.khmer_qty,
+                    math_qty = EXCLUDED.math_qty,
+                    science_social_qty = EXCLUDED.science_social_qty,
+                    total_qty = EXCLUDED.total_qty,
+                    thumbprint_note = EXCLUDED.thumbprint_note,
+                    note = EXCLUDED.note,
+                    updated_at = NOW()`,
+                [
+                    r.school_id, r.class_id, r.student_id, r.academic_year,
+                    r.khmer_qty, r.math_qty, r.science_social_qty, r.total_qty,
+                    r.thumbprint_note, r.note
+                ]
+            );
+        }
+        return res.json({ ok: true, saved: rows.length });
+    } catch (err) {
+        console.error('Error POST /api/book-loans:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ទាញបញ្ជីប្រវត្តិសុំច្បាប់របស់គ្រូក្នុងសាលា
+app.get('/api/leave-requests', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.query.school_id || req.session?.school_id || user.school_id) || null;
+        if (!schoolId) return res.json({ records: [] });
+
+        if (typeof supabase !== 'undefined') {
+            const { data, error } = await supabase
+                .from('teacher_leave_requests')
+                .select('*')
+                .eq('school_id', schoolId)
+                .order('created_at', { ascending: false })
+                .limit(50);
+            if (error) throw error;
+            return res.json({ records: data || [] });
+        }
+
+        const result = await pool.query(
+            'SELECT * FROM public.teacher_leave_requests WHERE school_id = $1 ORDER BY created_at DESC LIMIT 50',
+            [schoolId]
+        );
+        return res.json({ records: result.rows || [] });
+    } catch (err) {
+        console.error('Error GET /api/leave-requests:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// រក្សាទុក ឬ កែប្រែពាក្យសុំច្បាប់ចូល Database
+app.post('/api/leave-requests', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        if (!schoolId) return res.status(400).json({ error: 'Missing school_id' });
+
+        const id = Number(req.body.id) || null;
+        const payload = {
+            school_id: schoolId,
+            user_id: Number(req.body.user_id || user.id) || null,
+            full_name: String(req.body.full_name || '').trim(),
+            gender: String(req.body.gender || '').trim(),
+            staff_code: String(req.body.staff_code || '').trim(),
+            position_title: String(req.body.position_title || '').trim(),
+            unit_name: String(req.body.unit_name || '').trim(),
+            phone: String(req.body.phone || '').trim(),
+            recipient_title: String(req.body.recipient_title || '').trim(),
+            leave_type: String(req.body.leave_type || 'personal').trim(),
+            days_count: String(req.body.days_count || '០១').trim(),
+            start_date: req.body.start_date || null,
+            return_date: req.body.return_date || null,
+            reason: String(req.body.reason || '').trim(),
+            updated_at: new Date().toISOString()
+        };
+
+        if (typeof supabase !== 'undefined') {
+            if (id) {
+                const { data, error } = await supabase
+                    .from('teacher_leave_requests')
+                    .update(payload)
+                    .eq('id', id)
+                    .select()
+                    .single();
+                if (error) throw error;
+                return res.json({ ok: true, record: data });
+            } else {
+                const { data, error } = await supabase
+                    .from('teacher_leave_requests')
+                    .insert(payload)
+                    .select()
+                    .single();
+                if (error) throw error;
+                return res.json({ ok: true, record: data });
+            }
+        }
+
+        if (id) {
+            const result = await pool.query(
+                `UPDATE public.teacher_leave_requests
+                 SET full_name=$1, gender=$2, staff_code=$3, position_title=$4, unit_name=$5,
+                     phone=$6, recipient_title=$7, leave_type=$8, days_count=$9, start_date=$10,
+                     return_date=$11, reason=$12, updated_at=NOW()
+                 WHERE id=$13 RETURNING *`,
+                [
+                    payload.full_name, payload.gender, payload.staff_code, payload.position_title,
+                    payload.unit_name, payload.phone, payload.recipient_title, payload.leave_type,
+                    payload.days_count, payload.start_date, payload.return_date, payload.reason, id
+                ]
+            );
+            return res.json({ ok: true, record: result.rows[0] });
+        } else {
+            const result = await pool.query(
+                `INSERT INTO public.teacher_leave_requests
+                    (school_id, user_id, full_name, gender, staff_code, position_title, unit_name, phone, recipient_title, leave_type, days_count, start_date, return_date, reason)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+                [
+                    payload.school_id, payload.user_id, payload.full_name, payload.gender,
+                    payload.staff_code, payload.position_title, payload.unit_name, payload.phone,
+                    payload.recipient_title, payload.leave_type, payload.days_count, payload.start_date,
+                    payload.return_date, payload.reason
+                ]
+            );
+            return res.json({ ok: true, record: result.rows[0] });
+        }
+    } catch (err) {
+        console.error('Error POST /api/leave-requests:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+const fs = require('fs');
+// ─── ១. API កម្មវិធីសិក្សា (តារាងផ្ទាល់) ───
+app.get('/api/curriculum-plans', requireAuth, async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id) || null;
+        const subjectName = String(req.query.subject_name || '').trim();
+        const academicYear = String(req.query.academic_year || '').trim();
+        if (!classId) return res.json({ plan: null });
+
+        if (typeof supabase !== 'undefined') {
+            let q = supabase.from('curriculum_plans').select('*').eq('class_id', classId);
+            if (subjectName) q = q.eq('subject_name', subjectName);
+            if (academicYear) q = q.eq('academic_year', academicYear);
+            const { data, error } = await q.maybeSingle();
+            if (error) throw error;
+            return res.json({ plan: data || null });
+        }
+
+        const result = await pool.query(
+            'SELECT * FROM public.curriculum_plans WHERE class_id = $1 AND subject_name = $2 AND academic_year = $3 LIMIT 1',
+            [classId, subjectName, academicYear]
+        );
+        return res.json({ plan: result.rows[0] || null });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/curriculum-plans', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const subjectName = String(req.body.subject_name || 'ភាសាខ្មែរ').trim();
+        const academicYear = String(req.body.academic_year || '២០២៦-២០២៧').trim();
+        const rowsJson = Array.isArray(req.body.rows) ? req.body.rows : [];
+
+        if (!schoolId || !classId) return res.status(400).json({ error: 'Missing school_id or class_id' });
+
+        if (typeof supabase !== 'undefined') {
+            const { data, error } = await supabase
+                .from('curriculum_plans')
+                .upsert({
+                    school_id: schoolId,
+                    class_id: classId,
+                    subject_name: subjectName,
+                    academic_year: academicYear,
+                    rows_json: rowsJson,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'class_id,subject_name,academic_year' })
+                .select()
+                .single();
+            if (error) throw error;
+            return res.json({ ok: true, plan: data });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO public.curriculum_plans (school_id, class_id, subject_name, academic_year, rows_json, updated_at)
+             VALUES ($1, $2, $3, $4, $5::jsonb, NOW())
+             ON CONFLICT (class_id, subject_name, academic_year)
+             DO UPDATE SET rows_json = EXCLUDED.rows_json, updated_at = NOW()
+             RETURNING *`,
+            [schoolId, classId, subjectName, academicYear, JSON.stringify(rowsJson)]
+        );
+        return res.json({ ok: true, plan: result.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── ២. API កិច្ចតែងការបង្រៀន (ទម្រង់ផ្ទាល់) ───
+app.get('/api/lesson-plans', requireAuth, async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id) || null;
+        if (!classId) return res.json({ records: [] });
+
+        if (typeof supabase !== 'undefined') {
+            const { data, error } = await supabase
+                .from('lesson_plans')
+                .select('*')
+                .eq('class_id', classId)
+                .order('updated_at', { ascending: false });
+            if (error) throw error;
+            return res.json({ records: data || [] });
+        }
+
+        const result = await pool.query(
+            'SELECT * FROM public.lesson_plans WHERE class_id = $1 ORDER BY updated_at DESC',
+            [classId]
+        );
+        return res.json({ records: result.rows || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/lesson-plans', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const id = Number(req.body.id) || null;
+        if (!schoolId || !classId) return res.status(400).json({ error: 'Missing school_id or class_id' });
+
+        const payload = {
+            school_id: schoolId,
+            class_id: classId,
+            user_id: Number(user.id) || null,
+            subject_name: String(req.body.subject_name || '').trim(),
+            lesson_number: String(req.body.lesson_number || '').trim(),
+            lesson_title: String(req.body.lesson_title || '').trim(),
+            sub_topic: String(req.body.sub_topic || '').trim(),
+            source_ref: String(req.body.source_ref || '').trim(),
+            duration_text: String(req.body.duration_text || '').trim(),
+            lesson_date_text: String(req.body.lesson_date_text || '').trim(),
+            obj_knowledge: String(req.body.obj_knowledge || '').trim(),
+            obj_skill: String(req.body.obj_skill || '').trim(),
+            obj_attitude: String(req.body.obj_attitude || '').trim(),
+            mat_teacher: String(req.body.mat_teacher || '').trim(),
+            mat_student: String(req.body.mat_student || '').trim(),
+            steps_json: Array.isArray(req.body.steps) ? req.body.steps : [],
+            updated_at: new Date().toISOString()
+        };
+
+        if (typeof supabase !== 'undefined') {
+            const query = id
+                ? supabase.from('lesson_plans').update(payload).eq('id', id).select().single()
+                : supabase.from('lesson_plans').insert(payload).select().single();
+            const { data, error } = await query;
+            if (error) throw error;
+            return res.json({ ok: true, record: data });
+        }
+
+        if (id) {
+            const result = await pool.query(
+                `UPDATE public.lesson_plans SET
+                    subject_name=$1, lesson_number=$2, lesson_title=$3, sub_topic=$4, source_ref=$5,
+                    duration_text=$6, lesson_date_text=$7, obj_knowledge=$8, obj_skill=$9, obj_attitude=$10,
+                    mat_teacher=$11, mat_student=$12, steps_json=$13::jsonb, updated_at=NOW()
+                 WHERE id=$14 RETURNING *`,
+                [
+                    payload.subject_name, payload.lesson_number, payload.lesson_title, payload.sub_topic,
+                    payload.source_ref, payload.duration_text, payload.lesson_date_text, payload.obj_knowledge,
+                    payload.obj_skill, payload.obj_attitude, payload.mat_teacher, payload.mat_student,
+                    JSON.stringify(payload.steps_json), id
+                ]
+            );
+            return res.json({ ok: true, record: result.rows[0] });
+        } else {
+            const result = await pool.query(
+                `INSERT INTO public.lesson_plans
+                    (school_id, class_id, user_id, subject_name, lesson_number, lesson_title, sub_topic, source_ref, duration_text, lesson_date_text, obj_knowledge, obj_skill, obj_attitude, mat_teacher, mat_student, steps_json)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb) RETURNING *`,
+                [
+                    payload.school_id, payload.class_id, payload.user_id, payload.subject_name,
+                    payload.lesson_number, payload.lesson_title, payload.sub_topic, payload.source_ref,
+                    payload.duration_text, payload.lesson_date_text, payload.obj_knowledge, payload.obj_skill,
+                    payload.obj_attitude, payload.mat_teacher, payload.mat_student, JSON.stringify(payload.steps_json)
+                ]
+            );
+            return res.json({ ok: true, record: result.rows[0] });
+        }
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── ៣. API ឯកសារ Upload (PDF, Image, Link) សម្រាប់ទាំង ២ ថេប ───
+app.get('/api/teaching-resources', requireAuth, async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id) || null;
+        const category = String(req.query.category || '').trim();
+        if (!classId) return res.json({ records: [] });
+
+        if (typeof supabase !== 'undefined') {
+            let q = supabase.from('teaching_resources').select('*').eq('class_id', classId).order('created_at', { ascending: false });
+            if (category) q = q.eq('category', category);
+            const { data, error } = await q;
+            if (error) throw error;
+            return res.json({ records: data || [] });
+        }
+
+        const params = [classId];
+        let sql = 'SELECT * FROM public.teaching_resources WHERE class_id = $1';
+        if (category) {
+            params.push(category);
+            sql += ' AND category = $2';
+        }
+        sql += ' ORDER BY created_at DESC';
+        const result = await pool.query(sql, params);
+        return res.json({ records: result.rows || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/teaching-resources', requireAuth, async (req, res) => {
+    try {
+        const user = req.session?.user || req.user || {};
+        const schoolId = Number(req.body.school_id || req.session?.school_id || user.school_id) || null;
+        const classId = Number(req.body.class_id) || null;
+        const category = String(req.body.category || 'curriculum').trim();
+        const subjectName = String(req.body.subject_name || '').trim();
+        const title = String(req.body.title || '').trim();
+        const resourceType = String(req.body.resource_type || 'link').trim();
+        let fileUrl = String(req.body.file_url || '').trim();
+
+        if (!schoolId || !classId || !title || !fileUrl) {
+            return res.status(400).json({ error: 'សូមបំពេញចំណងជើង និងឯកសារ ឬ Link ឱ្យបានគ្រប់គ្រាន់' });
+        }
+
+        // ប្រសិនបើ Upload ជា Base64 File (PDF/Image) រក្សាទុកចូល public/uploads
+        if (fileUrl.startsWith('data:')) {
+            const match = fileUrl.match(/^data:([^;]+);base64,(.+)$/);
+            if (match) {
+                const mime = match[1];
+                const b64Data = match[2];
+                const ext = mime.includes('pdf') ? 'pdf' : (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '');
+                const uploadDir = path.join(__dirname, 'public', 'uploads');
+                if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+                const fileName = `res_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+                fs.writeFileSync(path.join(uploadDir, fileName), Buffer.from(b64Data, 'base64'));
+                fileUrl = `/uploads/${fileName}`;
+            }
+        }
+
+        if (typeof supabase !== 'undefined') {
+            const { data, error } = await supabase
+                .from('teaching_resources')
+                .insert({
+                    school_id: schoolId,
+                    class_id: classId,
+                    category,
+                    subject_name: subjectName,
+                    title,
+                    resource_type: resourceType,
+                    file_url: fileUrl
+                })
+                .select()
+                .single();
+            if (error) throw error;
+            return res.json({ ok: true, record: data });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO public.teaching_resources (school_id, class_id, category, subject_name, title, resource_type, file_url)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+            [schoolId, classId, category, subjectName, title, resourceType, fileUrl]
+        );
+        return res.json({ ok: true, record: result.rows[0] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.delete('/api/teaching-resources/:id', requireAuth, async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!id) return res.status(400).json({ error: 'Invalid ID' });
+
+        if (typeof supabase !== 'undefined') {
+            const { error } = await supabase.from('teaching_resources').delete().eq('id', id);
+            if (error) throw error;
+            return res.json({ ok: true });
+        }
+
+        await pool.query('DELETE FROM public.teaching_resources WHERE id = $1', [id]);
+        return res.json({ ok: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 1. ទាញបញ្ជីកិច្ចការផ្ទះតាម class_id
+app.get('/api/homeworks', async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id);
+        if (!classId) return res.json({ homeworks: [] });
+
+        const { data, error } = await supabase
+            .from('homeworks')
+            .select('*')
+            .eq('class_id', classId)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        res.json({ homeworks: data || [] });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 2. រក្សាទុកកិច្ចការផ្ទះថ្មី (ទាំង Upload និង បញ្ចូលផ្ទាល់)
+app.post('/api/homeworks', async (req, res) => {
+    try {
+        const payload = {
+            school_id: req.body.school_id || req.user?.school_id || null,
+            class_id: Number(req.body.class_id),
+            teacher_id: req.user?.id || null,
+            mode: req.body.mode || 'direct',
+            subject: req.body.subject,
+            title: req.body.title,
+            due_date: req.body.due_date || null,
+            instruction: req.body.instruction || null,
+            questions: req.body.questions || [],
+            note: req.body.note || null,
+            file_name: req.body.file_name || null,
+            file_type: req.body.file_type || null,
+            file_data_url: req.body.file_data_url || null,
+            external_link: req.body.external_link || null
+        };
+
+        const { data, error } = await supabase
+            .from('homeworks')
+            .insert([payload])
+            .select()
+            .single();
+
+        if (error) throw error;
+        res.json({ success: true, homework: data });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// 3. លុបកិច្ចការផ្ទះ
+app.delete('/api/homeworks/:id', async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const { error } = await supabase
+            .from('homeworks')
+            .delete()
+            .eq('id', id);
+
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on port ${PORT}`);
+});;

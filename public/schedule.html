@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>កាលវិភាគប្រចាំសប្តាហ៍</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        /* ─── ក្រដាសកាលវិភាគ (A4 Landscape) ─── */
+        .schedule-sheet {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 18px 28px 20px 28px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+        }
+
+        .sched-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .sched-org-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sched-logo {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+        .sched-org-texts {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #1e3a8a;
+        }
+        .sched-motto {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #000;
+        }
+        .sched-motto-divider {
+            font-family: 'Battambang', sans-serif;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #1e3a8a;
+            margin-top: -2px;
+        }
+
+        .sched-title-block {
+            text-align: center;
+            margin-top: -4px;
+            margin-bottom: 6px;
+        }
+        .sched-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15.5px;
+            font-weight: normal;
+            color: #000;
+            line-height: 1.35;
+        }
+        .sched-sub-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0f172a;
+            margin-top: 1px;
+        }
+        .sched-sub-title span {
+            color: #1e3a8a;
+        }
+
+        /* ─── តារាងកាលវិភាគ ─── */
+        .sched-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+        }
+        .sched-table th,
+        .sched-table td {
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+            height: 29px;
+            padding: 1px 4px;
+        }
+        .sched-table thead th {
+            background: #fcd5b4;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0018d8;
+            height: 32px;
+        }
+        .sched-time-cell {
+            background: #d9d9d9;
+            font-weight: bold;
+            font-size: 12.5px;
+            color: #1e293b;
+        }
+        .sched-break-cell {
+            background: #d9d9d9;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            font-weight: normal;
+            color: #000;
+            letter-spacing: 0.5px;
+        }
+
+        /* ប្រអប់ជ្រើសរើសមុខវិជ្ជាក្នុងតារាង */
+        .cell-subject-select {
+            width: 100%;
+            height: 25px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 4px;
+            background: transparent;
+            text-align: center;
+            text-align-last: center;
+            font-family: 'Battambang', sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            color: #0f172a;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+        .cell-subject-select:hover {
+            background: #f8fafc;
+            border-color: #0284c7;
+        }
+        .cell-subject-select:focus {
+            outline: none;
+            border-color: #0284c7;
+            background: #e0f2fe;
+        }
+        .cell-print-label {
+            display: none;
+            font-weight: bold;
+            font-size: 12px;
+            color: #0f172a;
+            line-height: 1.15;
+        }
+
+        /* ─── កំណត់សម្គាល់ខាងក្រោមតារាង ─── */
+        .sched-notes-box {
+            margin-top: 6px;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: #000;
+        }
+        .notes-summary-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px 12px;
+            align-items: baseline;
+        }
+        .notes-heading-bold {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11px;
+            font-weight: normal;
+        }
+        .subj-hour-item strong {
+            color: #1e3a8a;
+        }
+        .subj-hour-total strong {
+            color: #dc2626;
+        }
+        .notes-bullets {
+            margin-top: 2px;
+            padding-left: 4px;
+        }
+
+        /* ─── ផ្នែកហត្ថលេខាខាងក្រោម ─── */
+        .sched-footer-sigs {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 6px;
+            padding: 0 24px;
+            font-size: 11.5px;
+            line-height: 1.35;
+        }
+        .sig-col {
+            width: 38%;
+            text-align: center;
+        }
+        .sig-role-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11px;
+            font-weight: normal;
+        }
+        .sig-space {
+            height: 26px;
+        }
+        .sig-name-bold {
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        .notice {
+            padding: 18px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 5mm 7mm;
+            }
+            html, body {
+                width: 100% !important;
+                height: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: hidden !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .schedule-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                max-height: 196mm !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                zoom: 0.90;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            .sched-table th,
+            .sched-table td {
+                height: 25px !important;
+                padding: 1px 3px !important;
+            }
+            .sched-table thead th {
+                height: 28px !important;
+            }
+            .cell-subject-select {
+                display: none !important;
+            }
+            .cell-print-label {
+                display: inline-block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="schedule-app">កំពុងទាញទិន្នន័យកាលវិភាគ...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let dbSubjectsList = [];
+        let selectedClassId = null;
+        let selectedShift = 'AFTERNOON';
+        let formulaLabel = localStorage.getItem('sched_formula_label') || '២+២+១';
+        let displayMode = localStorage.getItem('sched_subj_display_mode') || 'SUB_ONLY';
+        let scheduleGridData = {};
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+        const DAYS_LIST = [
+            { key: 'mon', label: 'ចន្ទ' },
+            { key: 'tue', label: 'អង្គារ' },
+            { key: 'wed', label: 'ពុធ' },
+            { key: 'thu', label: 'ព្រហស្បតិ៍' },
+            { key: 'fri', label: 'សុក្រ' },
+            { key: 'sat', label: 'សៅរ៍' }
+        ];
+
+        const SHIFT_CONFIGS = {
+            MORNING: {
+                titleSuffix: '(ពេលព្រឹក)',
+                rows: [
+                    { type: 'study', slot: 1, time: '៧:០០ - ៧:៤០' },
+                    { type: 'study', slot: 2, time: '៧:៤០ - ៨:២០' },
+                    { type: 'break', time: '៨:២០ - ៨:៣៥', label: 'ចេញលេង' },
+                    { type: 'study', slot: 3, time: '៨:៣៥ - ៩:១៥' },
+                    { type: 'study', slot: 4, time: '៩:១៥ - ៩:៥៥' },
+                    { type: 'break', time: '៩:៥៥ - ១០:១០', label: 'ចេញលេង' },
+                    { type: 'study', slot: 5, time: '១០:១០ - ១០:៤០' },
+                    { type: 'break', time: '១០:៤០ - ១១:០៥', label: 'គោរពទង់ជាតិ (ព្រឹកថ្ងៃចន្ទ)' }
+                ]
+            },
+            AFTERNOON: {
+                titleSuffix: '(ពេលរសៀល)',
+                rows: [
+                    { type: 'study', slot: 1, time: '១:០០ - ១:៤០' },
+                    { type: 'study', slot: 2, time: '១:៤០ - ២:២០' },
+                    { type: 'break', time: '២:២០ - ២:៣៥', label: 'ចេញលេង' },
+                    { type: 'study', slot: 3, time: '២:៣៥ - ៣:១៥' },
+                    { type: 'study', slot: 4, time: '៣:១៥ - ៣:៥៥' },
+                    { type: 'break', time: '៣:៥៥ - ៤:១០', label: 'ចេញលេង' },
+                    { type: 'study', slot: 5, time: '៤:១០ - ៤:៤០' },
+                    { type: 'break', time: '៤:៤០ - ៥:០៥', label: 'គោរពទង់ជាតិ (ល្ងាចថ្ងៃសៅរ៍)' }
+                ]
+            }
+        };
+
+        const DEFAULT_SUBJECT_CHOICES = [
+            'ភាសាខ្មែរ',
+            'គណិតវិទ្យា',
+            'វិទ្យាសាស្ត្រ',
+            'សិក្សាសង្គម',
+            'បំណិនជីវិត',
+            'អប់រំសុខភាព',
+            'អប់រំកាយ-កីឡា',
+            'ប្រជុំថ្នាក់/ពលកម្ម'
+        ];
+
+        const SUMMARY_SUBJECT_GROUPS = [
+            {
+                label: 'ភាសាខ្មែរ',
+                keywords: ['ភាសាខ្មែរ', 'ការស្តាប់', 'ការនិយាយ', 'ការអាន', 'ការសរសេរ', 'អក្សរផ្ចង់', 'តែងសេចក្តី', 'វេយ្យាករណ៍', 'សរសេរតាមអាន', 'រឿងនិទាន']
+            },
+            {
+                label: 'គណិតវិទ្យា',
+                keywords: ['គណិត', 'នព្វន្ត', 'ធរណីមាត្រ', 'រង្វាស់រង្វាល់', 'ស្ថិតិ', 'ពិជគណិត']
+            },
+            {
+                label: 'វិទ្យាសាស្ត្រ',
+                keywords: ['វិទ្យាសាស្ត្រ', 'រូបវិទ្យា', 'ជីវវិទ្យា', 'ផែនដី']
+            },
+            {
+                label: 'សិក្សាសង្គម',
+                keywords: ['សិក្សាសង្គម', 'សីលធម៌', 'ពលរដ្ឋ', 'ភូមិវិទ្យា', 'ប្រវត្តិវិទ្យា', 'គំនូរ', 'ហត្ថកម្ម', 'ចម្រៀង']
+            },
+            {
+                label: 'បំណិនជីវិត',
+                keywords: ['បំណិន']
+            },
+            {
+                label: 'អប់រំសុខភាព',
+                keywords: ['សុខភាព', 'អនាម័យ']
+            },
+            {
+                label: 'អប់រំកាយ-កីឡា',
+                keywords: ['អប់រំកាយ', 'កីឡា']
+            }
+        ];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getStorageKey() {
+            const schoolId = currentSchool?.id || 'default';
+            const clsId = selectedClassId || 'default';
+            return `weekly_schedule_${schoolId}_${clsId}_${selectedShift}`;
+        }
+
+        function loadGridFromStorage() {
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                scheduleGridData = raw ? JSON.parse(raw) : {};
+            } catch (_) {
+                scheduleGridData = {};
+            }
+        }
+
+        function saveGridToStorage() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(scheduleGridData));
+            } catch (_) {}
+        }
+
+        function printScheduleClean() {
+            // ប្រសិនបើកំពុងស្ថិតក្នុង iframe របស់ Dashboard បើកផ្ទាំង Print ស្អាតដាច់ដោយឡែកកុំឱ្យដាច់តារាង
+            if (window.self !== window.top) {
+                const sheetEl = document.querySelector('.schedule-sheet');
+                if (!sheetEl) return;
+                const stylesHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+                    .map(el => el.outerHTML)
+                    .join('\n');
+                const printWin = window.open('', '_blank');
+                if (printWin) {
+                    printWin.document.write(`
+                        <!DOCTYPE html>
+                        <html lang="km">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>បោះពុម្ពកាលវិភាគ</title>
+                            ${stylesHtml}
+                        </head>
+                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
+                            ${sheetEl.outerHTML}
+                        </body>
+                        </html>
+                    `);
+                    printWin.document.close();
+                    return;
+                }
+            }
+            window.print();
+        }
+
+        function getStructuredSubjectGroups() {
+            const groups = [];
+            const seenValues = new Set();
+
+            (dbSubjectsList || []).forEach(sub => {
+                const parentName = String(sub.subject_name || sub.name || '').trim();
+                if (!parentName) return;
+
+                let subsArr = [];
+                if (Array.isArray(sub.sub_components)) {
+                    subsArr = sub.sub_components;
+                } else if (typeof sub.sub_components === 'string') {
+                    try {
+                        const parsed = JSON.parse(sub.sub_components);
+                        if (Array.isArray(parsed)) subsArr = parsed;
+                    } catch (_) {}
+                }
+
+                const sortedSubs = [...subsArr].sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+
+                const items = [];
+                if (!seenValues.has(parentName)) {
+                    items.push({ value: parentName, label: parentName, parent: parentName });
+                    seenValues.add(parentName);
+                }
+
+                sortedSubs.forEach(sc => {
+                    const subName = String(sc?.name || '').trim();
+                    if (!subName) return;
+                    const val = displayMode === 'PARENT_AND_SUB'
+                        ? `${parentName} (${subName})`
+                        : subName;
+                    if (!seenValues.has(val)) {
+                        items.push({
+                            value: val,
+                            label: `${subName}-[${parentName}]`,
+                            parent: parentName
+                        });
+                        seenValues.add(val);
+                    }
+                });
+
+                if (items.length > 0) {
+                    groups.push({ groupTitle: parentName, items });
+                }
+            });
+
+            const extraItems = [];
+            DEFAULT_SUBJECT_CHOICES.forEach(name => {
+                if (!seenValues.has(name)) {
+                    extraItems.push({ value: name, label: name, parent: name });
+                    seenValues.add(name);
+                }
+            });
+            if (extraItems.length > 0) {
+                groups.push({ groupTitle: 'មុខវិជ្ជាផ្សេងៗ', items: extraItems });
+            }
+
+            return groups;
+        }
+
+        function getCurrentKhmerSolarDateText(school) {
+            const now = new Date();
+            const day = toKhmerNum(now.getDate());
+            const year = toKhmerNum(now.getFullYear());
+            const monthNames = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            const monthName = monthNames[now.getMonth()];
+            let place = String(school?.issued_at || '').trim();
+            if (!place) {
+                place = String(school?.school_name || '')
+                    .replace(/^សាលាបឋមសិក្សា\s*/i, '')
+                    .replace(/^បឋម\.\s*/i, '')
+                    .trim();
+            }
+            return `${place ? 'ធ្វើនៅ ' + place : 'ធ្វើនៅ...................'} ថ្ងៃទី ${day} ខែ ${monthName} ឆ្នាំ ${year}`;
+        }
+
+        function onCellSubjectChange(dayKey, slotNum, value) {
+            const cellKey = `${dayKey}_${slotNum}`;
+            if (value) {
+                scheduleGridData[cellKey] = value;
+            } else {
+                delete scheduleGridData[cellKey];
+            }
+            saveGridToStorage();
+            renderScheduleSheet();
+        }
+
+        function fillSampleSchedule() {
+            const groups = getStructuredSubjectGroups();
+            const allValues = groups.flatMap(g => g.items.map(i => i.value));
+
+            const pickByHint = (hints, fallback) => {
+                const found = allValues.find(v => hints.some(h => v.includes(h)));
+                return found || fallback;
+            };
+
+            const kh1 = pickByHint(['ការស្តាប់', 'ភាសាខ្មែរ'], 'ភាសាខ្មែរ');
+            const kh2 = pickByHint(['ការអាន', 'ភាសាខ្មែរ'], 'ភាសាខ្មែរ');
+            const kh3 = pickByHint(['ការសរសេរ', 'ភាសាខ្មែរ'], 'ភាសាខ្មែរ');
+            const ma1 = pickByHint(['នព្វន្ត', 'គណិតវិទ្យា'], 'គណិតវិទ្យា');
+            const ma2 = pickByHint(['ធរណីមាត្រ', 'គណិតវិទ្យា'], 'គណិតវិទ្យា');
+            const sci = pickByHint(['វិទ្យាសាស្ត្រ'], 'វិទ្យាសាស្ត្រ');
+            const soc = pickByHint(['សិក្សាសង្គម'], 'សិក្សាសង្គម');
+            const lif = pickByHint(['បំណិនជីវិត'], 'បំណិនជីវិត');
+            const hea = pickByHint(['អប់រំសុខភាព'], 'អប់រំសុខភាព');
+            const pe = pickByHint(['អប់រំកាយ'], 'អប់រំកាយ-កីឡា');
+
+            scheduleGridData = {
+                mon_1: kh1, mon_2: kh2, mon_3: ma1, mon_4: sci, mon_5: pe,
+                tue_1: ma1, tue_2: ma2, tue_3: kh2, tue_4: soc, tue_5: lif,
+                wed_1: kh2, wed_2: kh3, wed_3: ma1, wed_4: sci, wed_5: hea,
+                thu_1: ma1, thu_2: ma2, thu_3: kh3, thu_4: soc, thu_5: lif,
+                fri_1: kh1, fri_2: kh2, fri_3: ma1, fri_4: sci, fri_5: pe,
+                sat_1: kh3, sat_2: ma2, sat_3: soc, sat_4: hea, sat_5: 'ប្រជុំថ្នាក់/ពលកម្ម'
+            };
+            saveGridToStorage();
+            renderScheduleSheet();
+        }
+
+        function clearCurrentSchedule() {
+            if (!confirm('តើអ្នកពិតជាចង់សម្អាតកាលវិភាគសម្រាប់ថ្នាក់ និងវេននេះមែនទេ?')) return;
+            scheduleGridData = {};
+            saveGridToStorage();
+            renderScheduleSheet();
+        }
+
+        function findParentSubjectNameForValue(val) {
+            for (const sub of (dbSubjectsList || [])) {
+                const parentName = String(sub.subject_name || sub.name || '').trim();
+                if (!parentName) continue;
+                if (val === parentName || val.startsWith(parentName + ' (')) {
+                    return parentName;
+                }
+                let subsArr = [];
+                if (Array.isArray(sub.sub_components)) subsArr = sub.sub_components;
+                else if (typeof sub.sub_components === 'string') {
+                    try { subsArr = JSON.parse(sub.sub_components) || []; } catch (_) {}
+                }
+                if (subsArr.some(sc => String(sc?.name || '').trim() === val)) {
+                    return parentName;
+                }
+            }
+            return val;
+        }
+
+        function computeSubjectHoursSummary() {
+            const counts = {};
+            SUMMARY_SUBJECT_GROUPS.forEach(g => { counts[g.label] = 0; });
+            let otherCount = 0;
+            let totalSlots = 0;
+
+            DAYS_LIST.forEach(d => {
+                for (let s = 1; s <= 5; s++) {
+                    const rawVal = String(scheduleGridData[`${d.key}_${s}`] || '').trim();
+                    if (!rawVal) continue;
+                    totalSlots += 1;
+
+                    const parentName = findParentSubjectNameForValue(rawVal);
+                    const matchedGroup = SUMMARY_SUBJECT_GROUPS.find(g =>
+                        g.keywords.some(kw => parentName.includes(kw) || rawVal.includes(kw))
+                    );
+
+                    if (matchedGroup) {
+                        counts[matchedGroup.label] += 1;
+                    } else {
+                        otherCount += 1;
+                    }
+                }
+            });
+
+            return { counts, otherCount, totalSlots };
+        }
+
+        function renderScheduleSheet() {
+            const container = document.getElementById('schedule-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const classNameText = clsObj?.class_name ? String(clsObj.class_name).trim() : '.........';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const schoolNameText = String(currentSchool?.school_name || 'សាលាបឋមសិក្សា').trim();
+            const schoolLogoUrl = String(currentSchool?.logo_url || '').trim();
+            const principalRole = String(currentSchool?.management_role || 'នាយក').trim();
+            const principalName = String(currentSchool?.principal_name || '').trim();
+            const homeroomTeacher = String(clsObj?.homeroom_teacher_name || '').trim();
+            const solarDateText = getCurrentKhmerSolarDateText(currentSchool);
+
+            const shiftCfg = SHIFT_CONFIGS[selectedShift] || SHIFT_CONFIGS.AFTERNOON;
+            const structuredGroups = getStructuredSubjectGroups();
+            const allKnownValues = new Set(structuredGroups.flatMap(g => g.items.map(i => i.value)));
+
+            const tableRowsHtml = shiftCfg.rows.map(row => {
+                if (row.type === 'break') {
+                    return `
+                        <tr>
+                            <td class="sched-time-cell">${escapeHtml(row.time)}</td>
+                            <td colspan="6" class="sched-break-cell">${escapeHtml(row.label)}</td>
+                        </tr>
+                    `;
+                }
+
+                const dayCellsHtml = DAYS_LIST.map(day => {
+                    const cellKey = `${day.key}_${row.slot}`;
+                    const currentVal = scheduleGridData[cellKey] || '';
+
+                    const groupsHtml = structuredGroups.map(grp => `
+                        <optgroup label="${escapeHtml(grp.groupTitle)}">
+                            ${grp.items.map(it => `<option value="${escapeHtml(it.value)}" ${it.value === currentVal ? 'selected' : ''}>${escapeHtml(it.label)}</option>`).join('')}
+                        </optgroup>
+                    `).join('');
+
+                    const extraCustomOpt = (currentVal && !allKnownValues.has(currentVal))
+                        ? `<option value="${escapeHtml(currentVal)}" selected>${escapeHtml(currentVal)}</option>`
+                        : '';
+
+                    return `
+                        <td>
+                            <select class="cell-subject-select" onchange="onCellSubjectChange('${day.key}', ${row.slot}, this.value)">
+                                <option value=""></option>
+                                ${groupsHtml}
+                                ${extraCustomOpt}
+                            </select>
+                            <span class="cell-print-label">${escapeHtml(currentVal)}</span>
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="sched-time-cell">${escapeHtml(row.time)}</td>
+                        ${dayCellsHtml}
+                    </tr>
+                `;
+            }).join('');
+
+            const { counts, otherCount, totalSlots } = computeSubjectHoursSummary();
+            const summaryItemsHtml = SUMMARY_SUBJECT_GROUPS.map(g =>
+                `<span class="subj-hour-item">${escapeHtml(g.label)}: <strong>${toKhmerNum(counts[g.label])}</strong> ម៉ោង</span>`
+            ).join('');
+
+            container.innerHTML = `
+                <div class="schedule-sheet">
+                    <div class="sched-top-row">
+                        <div class="sched-org-box">
+                            ${schoolLogoUrl ? `<img src="${escapeHtml(schoolLogoUrl)}" alt="Logo" class="sched-logo" onerror="this.style.display='none';">` : ''}
+                            <div class="sched-org-texts">
+                                <div>មន្ទីរអប់រំ យុវជន និងកីឡា</div>
+                                <div>${escapeHtml(schoolNameText)}</div>
+                            </div>
+                        </div>
+
+                        <div class="sched-motto">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="sched-motto-divider">════❖════</div>
+                        </div>
+                    </div>
+
+                    <div class="sched-title-block">
+                        <div class="sched-main-title">
+                            កាលវិភាគប្រចាំសប្តាហ៍ រូបមន្ត ${escapeHtml(toKhmerNum(formulaLabel))} ${escapeHtml(shiftCfg.titleSuffix)}
+                        </div>
+                        <div class="sched-sub-title">
+                            ថ្នាក់៖ <span>${escapeHtml(classNameText)}</span> &nbsp;&nbsp;&nbsp; ឆ្នាំសិក្សា៖ <span>${escapeHtml(toKhmerNum(academicYearText))}</span>
+                        </div>
+                    </div>
+
+                    <table class="sched-table">
+                        <thead>
+                            <tr>
+                                <th style="width:14%;">ម៉ោងសិក្សា</th>
+                                ${DAYS_LIST.map(d => `<th style="width:14.33%;">${escapeHtml(d.label)}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="sched-notes-box">
+                        <div class="notes-summary-line">
+                            <span class="notes-heading-bold">កំណត់សម្គាល់៖</span>
+                            ${summaryItemsHtml}
+                            ${otherCount > 0 ? `<span class="subj-hour-item">ផ្សេងៗ: <strong>${toKhmerNum(otherCount)}</strong> ម៉ោង</span>` : ''}
+                            <span class="subj-hour-total">សរុបមួយសប្តាហ៍: <strong>${toKhmerNum(totalSlots)}</strong> ម៉ោង ។</span>
+                        </div>
+                        <div class="notes-bullets">
+                            <div>- ករណីរៀនពីរម៉ោងសិក្សាជាប់គ្នាត្រូវបញ្ចូលចម្រៀង ឬ ល្បែងសិក្សា ៥ នាទីនៅចន្លោះម៉ោងទាំងពីរ ។</div>
+                            <div>- ថ្ងៃព្រហស្បតិ៍សប្តាហ៍ទី៤ គ្រូទាំងអស់ប្រជុំបច្ចេកទេស សិស្សទាំងអស់ចូលរួមធ្វើពលកម្ម (លើកលែងតែថ្នាក់ទី១ និង ទី២)</div>
+                        </div>
+                    </div>
+
+                    <div class="sched-footer-sigs">
+                        <div class="sig-col">
+                            <div>បានឃើញ និងឯកភាព</div>
+                            <div class="sig-role-moul">${escapeHtml(principalRole)}</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(principalName)}</div>
+                        </div>
+
+                        <div class="sig-col">
+                            <div>ថ្ងៃ........... ខែ.......... ឆ្នាំ.......... ព.ស.២៥...</div>
+                            <div>${escapeHtml(solarDateText)}</div>
+                            <div class="sig-role-moul">គ្រូបន្ទុកថ្នាក់</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(homeroomTeacher)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function onScheduleControlChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const shiftEl = document.getElementById('filter_shift');
+            const formEl = document.getElementById('input_formula');
+            const modeEl = document.getElementById('filter_display_mode');
+
+            const prevClassId = selectedClassId;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (shiftEl) selectedShift = shiftEl.value || 'AFTERNOON';
+            if (formEl) {
+                formulaLabel = formEl.value || '២+២+១';
+                localStorage.setItem('sched_formula_label', formulaLabel);
+            }
+            if (modeEl) {
+                displayMode = modeEl.value || 'SUB_ONLY';
+                localStorage.setItem('sched_subj_display_mode', displayMode);
+            }
+
+            if (selectedClassId !== prevClassId) {
+                await loadSchedulePage();
+            } else {
+                loadGridFromStorage();
+                renderScheduleSheet();
+            }
+        }
+
+        async function loadSchedulePage() {
+            const app = document.getElementById('schedule-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                dbSubjectsList = data.subjects || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                loadGridFromStorage();
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">📅 កាលវិភាគប្រចាំសប្តាហ៍</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-emerald" onclick="fillSampleSchedule()">⚡ បំពេញកាលវិភាគគំរូស្វ័យប្រវត្តិ</button>
+                            <button type="button" class="btn btn-rose" onclick="clearCurrentSchedule()">🗑️ សម្អាតតារាង</button>
+                            <button type="button" class="btn btn-amber" onclick="printScheduleClean()">🖨️ បោះពុម្ពកាលវិភាគ (A4 ផ្ដេក)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onScheduleControlChanged()">${classOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>វេនសិក្សា (ព្រឹក / រសៀល)</label>
+                                <select id="filter_shift" onchange="onScheduleControlChanged()">
+                                    <option value="MORNING" ${selectedShift === 'MORNING' ? 'selected' : ''}>☀️ វេនព្រឹក (៧:០០ - ១១:០៥)</option>
+                                    <option value="AFTERNOON" ${selectedShift === 'AFTERNOON' ? 'selected' : ''}>🌤️ វេនរសៀល (១:០០ - ៥:០៥)</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ទម្រង់បង្ហាញមុខវិជ្ជារង</label>
+                                <select id="filter_display_mode" onchange="onScheduleControlChanged()">
+                                    <option value="SUB_ONLY" ${displayMode === 'SUB_ONLY' ? 'selected' : ''}>បង្ហាញឈ្មោះមុខវិជ្ជារង (ឧ. ការស្តាប់, នព្វន្ត)</option>
+                                    <option value="PARENT_AND_SUB" ${displayMode === 'PARENT_AND_SUB' ? 'selected' : ''}>មុខវិជ្ជាគោល + រង (ឧ. ភាសាខ្មែរ (ការស្តាប់))</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>រូបមន្តសិក្សា</label>
+                                <input type="text" id="input_formula" value="${escapeHtml(formulaLabel)}" oninput="onScheduleControlChanged()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="schedule-container"></div>
+                `;
+
+                renderScheduleSheet();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យកាលវិភាគ៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadSchedulePage();
+    </script>
+</body>
+</html>

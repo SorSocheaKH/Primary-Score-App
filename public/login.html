@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ចូលគណនី / ចុះឈ្មោះ - ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមានបឋមសិក្សា</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #1e293b;
+        }
+        .auth-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 16px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+            padding: 32px 28px;
+        }
+        .brand-header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+        .brand-header h1 {
+            font-size: 21px;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .brand-header p {
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+        }
+        .tab-btn {
+            border: none;
+            background: transparent;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            color: #475569;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            color: #0284c7;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .form-section { display: none; }
+        .form-section.active { display: block; }
+
+        .input-group {
+            margin-bottom: 14px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 13.5px;
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-group input:focus {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: #0284c7;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 4px;
+        }
+        .btn-primary:hover { background: #0369a1; }
+
+        .btn-register {
+            background: #0f766e;
+        }
+        .btn-register:hover { background: #115e59; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 18px 0;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .divider span { padding: 0 10px; }
+
+        .btn-google {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1e293b;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn-google:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+        .note-box {
+            margin-top: 16px;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border-left: 3px solid #0284c7;
+            border-radius: 6px;
+            font-size: 12.5px;
+            color: #475569;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="brand-header">
+            <h1>🏫 សាលាបឋមសិក្សា</h1>
+            <p>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន (ច្រើនសាលា / ច្រើនថ្នាក់)</p>
+        </div>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="tab-login" onclick="switchTab('login')">ចូលគណនី (Login)</button>
+            <button type="button" class="tab-btn" id="tab-register" onclick="switchTab('register')">ចុះឈ្មោះថ្មី (Register)</button>
+        </div>
+
+        <!-- ទម្រង់ចូលគណនី -->
+        <div id="section-login" class="form-section active">
+            <form action="/login" method="POST">
+                <div class="input-group">
+                    <label for="login-username">ឈ្មោះគណនី (Username) ឬ Email</label>
+                    <input type="text" id="login-username" name="username" required placeholder="បញ្ចូល Username ឬ Email">
+                </div>
+                <div class="input-group">
+                    <label for="login-password">ពាក្យសម្ងាត់ (Password)</label>
+                    <input type="password" id="login-password" name="password" required placeholder="បញ្ចូល Password">
+                </div>
+                <button type="submit" class="btn-primary">ចូលប្រព័ន្ធ (Login)</button>
+            </form>
+
+            <div class="divider"><span>ឬ</span></div>
+
+            <a href="/auth/google" class="btn-google">
+                <span>🔵</span>
+                <span>ចូលជាមួយ Google Account</span>
+            </a>
+        </div>
+
+        <!-- ទម្រង់ចុះឈ្មោះគណនីថ្មី -->
+        <div id="section-register" class="form-section">
+            <form action="/register" method="POST">
+                <div class="input-group">
+                    <label for="reg-fullname">ឈ្មោះពេញ (Full Name)</label>
+                    <input type="text" id="reg-fullname" name="full_name" required placeholder="ឧ. សុខ ចាន់ថា">
+                </div>
+                <div class="input-group">
+                    <label for="reg-username">ឈ្មោះគណនី (Username)</label>
+                    <input type="text" id="reg-username" name="username" required placeholder="បង្កើត Username (គ្មានដកឃ្លា)">
+                </div>
+                <div class="input-group">
+                    <label for="reg-email">អ៊ីមែល (Email)</label>
+                    <input type="email" id="reg-email" name="email" required placeholder="example@gmail.com">
+                </div>
+                <div class="input-group">
+                    <label for="reg-password">ពាក្យសម្ងាត់ (Password)</label>
+                    <input type="password" id="reg-password" name="password" required minlength="6" placeholder="យ៉ាងហោចណាស់ ៦ តួអក្សរ">
+                </div>
+                <button type="submit" class="btn-primary btn-register">ចុះឈ្មោះបង្កើតគណនី</button>
+            </form>
+        </div>
+
+        <div class="note-box">
+            បន្ទាប់ពីចុះឈ្មោះ ឬចូលគណនីរួច អ្នកប្រើប្រាស់ទូទៅនឹងរង់ចាំ Admin កំណត់សាលា ថ្នាក់ និងតួនាទីប្រើប្រាស់ដោយឡែកពីគ្នា។
+        </div>
+    </div>
+
+    <script>
+        function switchTab(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('tab-login').classList.toggle('active', isLogin);
+            document.getElementById('tab-register').classList.toggle('active', !isLogin);
+            document.getElementById('section-login').classList.toggle('active', isLogin);
+            document.getElementById('section-register').classList.toggle('active', !isLogin);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>បំណែចែកប្រធានថ្នាក់</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0 18px 36px 18px;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+
+        .box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        h3 {
+            font-size: 15px;
+            color: #0284c7;
+            margin-bottom: 12px;
+        }
+
+        .leaders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .leader-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .leader-card.monitor {
+            border-color: #bae6fd;
+            background: #f0f9ff;
+        }
+        .leader-card.vice {
+            border-color: #99f6e4;
+            background: #f0fdfa;
+        }
+        .avatar-sm {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .role-tag {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: bold;
+        }
+        .tag-monitor { background: #dbeafe; color: #1d4ed8; }
+        .tag-vice { background: #ccfbf1; color: #0f766e; }
+        .tag-student { background: #f1f5f9; color: #475569; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #334155;
+        }
+        select, input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-slate { background: #475569; }
+        .btn-slate:hover { background: #334155; }
+
+        .btn-mini {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-family: inherit;
+            font-weight: bold;
+        }
+        .mini-blue { background: #0284c7; }
+        .mini-teal { background: #0f766e; }
+        .mini-gray { background: #64748b; }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            min-width: 820px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 12.5px;
+            vertical-align: middle;
+        }
+        th {
+            background: #f1f5f9;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="roles-app">កំពុងទាញទិន្នន័យតួនាទីសិស្ស...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = '';
+
+        const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="60" rx="10" fill="#e2e8f0"/><circle cx="30" cy="23" r="10" fill="#94a3b8"/><path d="M12 52c0-9.9 8.1-18 18-18s18 8.1 18 18" fill="#94a3b8"/></svg>'
+        );
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function appendStudentAvatar(containerEl, student) {
+            if (!containerEl) return;
+            const img = document.createElement('img');
+            img.className = 'avatar-sm';
+            img.alt = student?.full_name ? String(student.full_name) : '';
+
+            const rawUrl = String(student?.photo_url || student?.avatar_url || '').trim();
+            img.src = rawUrl || DEFAULT_AVATAR;
+
+            img.onerror = function () {
+                if (this.dataset.fallbackDone === '1') return;
+                this.dataset.fallbackDone = '1';
+                this.src = DEFAULT_AVATAR;
+            };
+
+            containerEl.appendChild(img);
+        }
+
+        function fillSummaryCard(cardEl, student, iconLabel, roleTitle, titleColor) {
+            if (!cardEl) return;
+            cardEl.innerHTML = '';
+            appendStudentAvatar(cardEl, student);
+
+            const infoDiv = document.createElement('div');
+            const labelDiv = document.createElement('div');
+            labelDiv.style.cssText = `font-size:12px; color:${titleColor}; font-weight:bold;`;
+            labelDiv.textContent = `${iconLabel} ${roleTitle}`;
+
+            const nameDiv = document.createElement('div');
+            nameDiv.style.cssText = 'font-size:13.5px; font-weight:bold; color:#0f172a;';
+            nameDiv.textContent = student
+                ? `${student.full_name} (${student.student_code || '-'})`
+                : 'មិនទាន់កំណត់';
+
+            infoDiv.appendChild(labelDiv);
+            infoDiv.appendChild(nameDiv);
+            cardEl.appendChild(infoDiv);
+        }
+
+        function getClassStudents() {
+            if (!selectedClassId) return [];
+            return studentsList.filter(s => String(s.class_id) === String(selectedClassId));
+        }
+
+        function renderRoleSummaryAndSelectors() {
+            const classStudents = getClassStudents();
+            const monitor = classStudents.find(s => s.student_role === 'monitor') || null;
+            const vices = classStudents.filter(s => s.student_role === 'vice_monitor');
+            const vice1 = vices[0] || null;
+            const vice2 = vices[1] || null;
+
+            fillSummaryCard(document.getElementById('monitor-summary-card'), monitor, '👑', 'ប្រធានថ្នាក់', '#0369a1');
+            fillSummaryCard(document.getElementById('vice1-summary-card'), vice1, '🤝', 'អនុប្រធានថ្នាក់ ទី១', '#0f766e');
+            fillSummaryCard(document.getElementById('vice2-summary-card'), vice2, '🤝', 'អនុប្រធានថ្នាក់ ទី២', '#0f766e');
+
+            const monSel = document.getElementById('select_monitor_id');
+            const vice1Sel = document.getElementById('select_vice1_id');
+            const vice2Sel = document.getElementById('select_vice2_id');
+            const opts = `<option value="">-- មិនទាន់កំណត់ --</option>` +
+                classStudents.map(s => `<option value="${s.id}">${escapeHtml(s.full_name)}${s.student_code ? ` (${escapeHtml(s.student_code)})` : ''}</option>`).join('');
+
+            if (monSel) {
+                monSel.innerHTML = opts;
+                monSel.value = monitor ? String(monitor.id) : '';
+            }
+            if (vice1Sel) {
+                vice1Sel.innerHTML = opts;
+                vice1Sel.value = vice1 ? String(vice1.id) : '';
+            }
+            if (vice2Sel) {
+                vice2Sel.innerHTML = opts;
+                vice2Sel.value = vice2 ? String(vice2.id) : '';
+            }
+        }
+
+        function renderRolesTable() {
+            const tbody = document.getElementById('roles-tbody');
+            if (!tbody) return;
+
+            const classStudents = getClassStudents();
+            const vices = classStudents.filter(s => s.student_role === 'vice_monitor');
+            const vice1Id = vices[0]?.id || null;
+            const vice2Id = vices[1]?.id || null;
+
+            const search = (document.getElementById('role_search')?.value || '').trim().toLowerCase();
+            const rows = classStudents.filter(s => {
+                if (!search) return true;
+                return String(s.full_name || '').toLowerCase().includes(search) ||
+                    String(s.student_code || '').toLowerCase().includes(search);
+            });
+
+            if (!selectedClassId) {
+                tbody.innerHTML = '<tr><td colspan="7">សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន</td></tr>';
+                return;
+            }
+
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">មិនទាន់មានសិស្សក្នុងថ្នាក់នេះ</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            rows.forEach((s, idx) => {
+                const tr = document.createElement('tr');
+
+                const tdIdx = document.createElement('td');
+                tdIdx.textContent = String(idx + 1);
+
+                const tdPhoto = document.createElement('td');
+                appendStudentAvatar(tdPhoto, s);
+
+                const tdCode = document.createElement('td');
+                tdCode.innerHTML = `<strong>${escapeHtml(s.student_code || '-')}</strong>`;
+
+                const tdName = document.createElement('td');
+                tdName.innerHTML = `<strong>${escapeHtml(s.full_name)}</strong>`;
+
+                const tdGender = document.createElement('td');
+                tdGender.textContent = s.gender || '-';
+
+                const r = s.student_role || 'student';
+                let badgeHtml = '<span class="role-tag tag-student">សិស្សទូទៅ</span>';
+                if (r === 'monitor') {
+                    badgeHtml = '<span class="role-tag tag-monitor">👑 ប្រធានថ្នាក់</span>';
+                } else if (r === 'vice_monitor') {
+                    const viceOrder = Number(s.id) === Number(vice2Id) ? 'ទី២' : (Number(s.id) === Number(vice1Id) ? 'ទី១' : '');
+                    badgeHtml = `<span class="role-tag tag-vice">🤝 អនុប្រធានថ្នាក់ ${viceOrder}</span>`;
+                }
+                const tdRole = document.createElement('td');
+                tdRole.innerHTML = badgeHtml;
+
+                const tdActions = document.createElement('td');
+                tdActions.style.whiteSpace = 'nowrap';
+                tdActions.innerHTML = `
+                    <button type="button" class="btn-mini mini-blue" onclick="assignSingleRole(${s.id}, 'monitor')">ប្រធានថ្នាក់</button>
+                    <button type="button" class="btn-mini mini-teal" onclick="assignSingleRole(${s.id}, 'vice_monitor')">អនុប្រធាន</button>
+                    <button type="button" class="btn-mini mini-gray" onclick="assignSingleRole(${s.id}, 'student')">សិស្សធម្មតា</button>
+                `;
+
+                tr.appendChild(tdIdx);
+                tr.appendChild(tdPhoto);
+                tr.appendChild(tdCode);
+                tr.appendChild(tdName);
+                tr.appendChild(tdGender);
+                tr.appendChild(tdRole);
+                tr.appendChild(tdActions);
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function onClassChanged() {
+            selectedClassId = document.getElementById('role_class_id')?.value || '';
+            renderRoleSummaryAndSelectors();
+            renderRolesTable();
+        }
+
+        async function assignSingleRole(studentId, newRole) {
+            if (newRole === 'vice_monitor') {
+                const classStudents = getClassStudents();
+                const currentVices = classStudents.filter(s => s.student_role === 'vice_monitor' && Number(s.id) !== Number(studentId));
+                if (currentVices.length >= 2) {
+                    const oldestVice = currentVices[0];
+                    await fetch('/api/student-roles/assign', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_id: oldestVice.id, student_role: 'student' })
+                    });
+                }
+            }
+
+            const res = await fetch('/api/student-roles/assign', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: studentId, student_role: newRole })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('កំណត់តួនាទីបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            await reloadRolesData(false);
+        }
+
+        async function saveClassLeaders() {
+            if (!selectedClassId) {
+                alert('សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន');
+                return;
+            }
+            const monitorId = document.getElementById('select_monitor_id')?.value || null;
+            const vice1Id = document.getElementById('select_vice1_id')?.value || null;
+            const vice2Id = document.getElementById('select_vice2_id')?.value || null;
+
+            if (vice1Id && vice2Id && vice1Id === vice2Id) {
+                alert('អនុប្រធានថ្នាក់ ទី១ និង ទី២ គួរជាសិស្សពីរនាក់ផ្សេងគ្នា');
+                return;
+            }
+
+            const res = await fetch('/api/student-roles/set-class-leaders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    class_id: Number(selectedClassId),
+                    monitor_id: monitorId ? Number(monitorId) : null,
+                    vice_monitor_1_id: vice1Id ? Number(vice1Id) : null,
+                    vice_monitor_2_id: vice2Id ? Number(vice2Id) : null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('រក្សាទុកបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            alert('បានរក្សាទុកប្រធានថ្នាក់ និងអនុប្រធានថ្នាក់ (២ នាក់) ជោគជ័យ!');
+            await reloadRolesData(false);
+        }
+
+        async function clearClassLeaders() {
+            if (!selectedClassId) return;
+            if (!confirm('តើអ្នកចង់ដកតួនាទីប្រធានថ្នាក់ និងអនុប្រធានថ្នាក់ទាំងអស់ក្នុងថ្នាក់នេះចេញមែនទេ?')) return;
+
+            const res = await fetch('/api/student-roles/set-class-leaders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    class_id: Number(selectedClassId),
+                    monitor_id: null,
+                    vice_monitor_1_id: null,
+                    vice_monitor_2_id: null
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert('ដកតួនាទីបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            await reloadRolesData(false);
+        }
+
+        async function reloadRolesData(initialRender = true) {
+            const app = document.getElementById('roles-app');
+            try {
+                const res = await fetch('/api/student-roles');
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+                const data = await res.json();
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">🔀 បំណែចែកប្រធានថ្នាក់</span>
+                            </div>
+                        </div>
+                        <div class="notice">
+                            គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។ សូមរង់ចាំ Admin កំណត់សាលាឱ្យអ្នក។
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (!selectedClassId && classesList.length > 0) {
+                    selectedClassId = String(classesList[0].id);
+                }
+
+                if (initialRender) {
+                    const classOpts = classesList.map(c =>
+                        `<option value="${c.id}">${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '២០២៦-២០២៧')})</option>`
+                    ).join('');
+
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">🔀 បំណែចែកប្រធានថ្នាក់</span>
+                                <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                            </div>
+                        </div>
+
+                        <div class="box">
+                            <h3>👑 កំណត់ប្រធានថ្នាក់ (១ នាក់) និងអនុប្រធានថ្នាក់ (២ នាក់)</h3>
+                            <div class="form-grid" style="margin-bottom:14px;">
+                                <div class="field-group">
+                                    <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                                    <select id="role_class_id" onchange="onClassChanged()">
+                                        <option value="">-- ជ្រើសរើសថ្នាក់ --</option>
+                                        ${classOpts}
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label>ប្រធានថ្នាក់</label>
+                                    <select id="select_monitor_id"></select>
+                                </div>
+                                <div class="field-group">
+                                    <label>អនុប្រធានថ្នាក់ ទី១</label>
+                                    <select id="select_vice1_id"></select>
+                                </div>
+                                <div class="field-group">
+                                    <label>អនុប្រធានថ្នាក់ ទី២</label>
+                                    <select id="select_vice2_id"></select>
+                                </div>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn btn-teal" onclick="saveClassLeaders()">រក្សាទុកតួនាទី</button>
+                                    <button type="button" class="btn btn-slate" onclick="clearClassLeaders()">សម្អាត</button>
+                                </div>
+                            </div>
+
+                            <div class="leaders-grid">
+                                <div id="monitor-summary-card" class="leader-card monitor"></div>
+                                <div id="vice1-summary-card" class="leader-card vice"></div>
+                                <div id="vice2-summary-card" class="leader-card vice"></div>
+                            </div>
+                        </div>
+
+                        <div class="box">
+                            <h3>📋 បញ្ជីសិស្សក្នុងថ្នាក់សម្រាប់បែងចែកតួនាទី</h3>
+                            <div style="max-width:340px; margin-bottom:10px;">
+                                <input type="text" id="role_search" oninput="renderRolesTable()" placeholder="ស្វែងរកឈ្មោះសិស្ស ឬអត្តលេខ...">
+                            </div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>ល.រ</th>
+                                            <th>រូបថត</th>
+                                            <th>អត្តលេខ</th>
+                                            <th>គោត្តនាមនិងនាម</th>
+                                            <th>ភេទ</th>
+                                            <th>តួនាទីបច្ចុប្បន្ន</th>
+                                            <th>កំណត់តួនាទីរហ័ស</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="roles-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+
+                    const clsSelect = document.getElementById('role_class_id');
+                    if (clsSelect && selectedClassId) clsSelect.value = selectedClassId;
+                }
+
+                renderRoleSummaryAndSelectors();
+                renderRolesTable();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = '<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យតួនាទីសិស្ស។</div>';
+            }
+        }
+
+        reloadRolesData(true);
+    </script>
+</body>
+</html>

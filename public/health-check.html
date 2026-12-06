@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងតាមដានសុខភាពសិស្សប្រចាំឆមាស</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #000;
+            padding: 0 16px 40px 16px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .save-badge {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .save-badge.saving { background: #fef3c7; color: #b45309; }
+        .save-badge.saved { background: #dcfce7; color: #15803d; }
+        .save-badge.error { background: #fee2e2; color: #b91c1c; }
+
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-sky { background: #0284c7; } .btn-sky:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 0 auto 18px auto;
+            max-width: 900px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        /* ─── សន្លឹក A4 Portrait ─── */
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #fff;
+            padding: 10mm 12mm 14mm 12mm;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+        }
+
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+        .school-logo-top {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 4px auto;
+        }
+        .school-info-left {
+            font-size: 12px;
+            line-height: 1.7;
+            padding-top: 2px;
+            text-align: center;
+        }
+        .motto-right {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 13px;
+            line-height: 1.6;
+            padding-top: 6px;
+        }
+        .motto-tacteng {
+            font-family: 'Battambang', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .doc-center-title {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 14px;
+            font-weight: normal;
+            line-height: 1.7;
+            margin: 4px 0 10px 0;
+        }
+        .inline-edit {
+            border: none;
+            border-bottom: 1px dotted transparent;
+            background: transparent;
+            font-family: inherit;
+            font-size: inherit;
+            color: #000;
+            outline: none;
+            padding: 0 4px;
+        }
+        .inline-edit:hover, .inline-edit:focus {
+            border-bottom-color: #0284c7;
+            background: #f0f9ff;
+        }
+
+        /* ─── តារាងសុខភាពសិស្ស ─── */
+        .health-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.4px solid #000;
+        }
+        .health-table th,
+        .health-table td {
+            border: 1px solid #000;
+            padding: 3px 5px;
+            font-size: 12px;
+            vertical-align: middle;
+            height: 25px;
+        }
+        .health-table th {
+            background: #d9d9d9 !important;
+            font-weight: bold;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .cell-inp {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12px;
+            color: #000;
+            outline: none;
+            padding: 0 2px;
+        }
+        .cell-inp.center { text-align: center; }
+        .cell-inp.bold { font-weight: bold; }
+
+        .status-normal { color: #15803d; font-weight: bold; }
+        .status-add { color: #d97706; font-weight: bold; }
+        .status-reduce { color: #dc2626; font-weight: bold; }
+
+        /* ─── បន្ទាត់សរុបអក្សរក្រហមខាងក្រោមតារាង ─── */
+        .summary-red-box {
+            margin-top: 10px;
+            color: #ff0000;
+            font-size: 12px;
+            line-height: 1.85;
+            font-weight: normal;
+        }
+        .summary-red-box span.val {
+            font-weight: bold;
+        }
+
+        /* ─── ផ្នែកហត្ថលេខា ─── */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 48% 52%;
+            margin-top: 16px;
+            font-size: 12px;
+            line-height: 1.75;
+        }
+        .sig-left {
+            text-align: center;
+            padding-top: 14px;
+        }
+        .sig-right {
+            text-align: center;
+        }
+        .sig-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        .sig-name-space {
+            margin-top: 46px;
+            font-weight: bold;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm 10mm;
+            }
+            html, body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .a4-page {
+                width: 100% !important;
+                min-height: auto !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="health-check-app">កំពុងទាញទិន្នន័យតារាងតាមដានសុខភាពសិស្ស...</div>
+
+    <script>
+        let currentSchool = null;
+        let currentUser = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let selectedSemester = 'ឆមាសទី២';
+        let healthRecords = {};
+        let metaState = {};
+        let dirtyStudentIds = new Set();
+        let autoSaveTimer = null;
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function toKhmerTwoDigits(num) {
+            const n = Math.max(0, Number(num) || 0);
+            return toKhmerNum(String(n).padStart(2, '0'));
+        }
+
+        function fromKhmerNum(val) {
+            return String(val ?? '').replace(/[០-៩]/g, d => String(KHMER_DIGITS.indexOf(d)));
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatGenderShort(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            if (g === 'f' || g === 'female' || g.includes('ស្រី')) return 'ស្រី';
+            if (g === 'm' || g === 'male' || g.includes('ប្រុស')) return 'ប្រុស';
+            return raw || '';
+        }
+
+        function isFemaleGender(raw) {
+            const g = String(raw || '').trim().toLowerCase();
+            return g === 'f' || g === 'female' || g.includes('ស្រី');
+        }
+
+        function setSaveStatus(state, text) {
+            const el = document.getElementById('db-save-badge');
+            if (!el) return;
+            el.className = `save-badge ${state}`;
+            el.textContent = text;
+        }
+
+        function getMetaStorageKey() {
+            const sId = currentSchool?.id || 'default';
+            const cId = selectedClassId || 'default';
+            const semKey = selectedSemester === 'ឆមាសទី១' ? 'sem1' : 'sem2';
+            return `health_check_meta_v2_${sId}_${cId}_${semKey}`;
+        }
+
+        function initMetaState(clsObj) {
+            const defaultMeta = {
+                office_department: currentSchool?.office_department || 'មន្ទីរអប់រំយុវជននិងកីឡា',
+                school_name: currentSchool?.school_name || '',
+                class_name: clsObj?.class_name || '',
+                academic_year: clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧',
+                management_role: currentSchool?.management_role || 'នាយក',
+                principal_name: currentSchool?.principal_name || '',
+                teacher_name: clsObj?.homeroom_teacher_name || currentUser?.full_name || '',
+                lunar_date: 'ថ្ងៃ............ខែ............ឆ្នាំ............ព.ស.២៥៦...',
+                solar_date: 'ធ្វើនៅ.....................ថ្ងៃទី........ខែ.............ឆ្នាំ ២០២...'
+            };
+
+            try {
+                const raw = localStorage.getItem(getMetaStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    metaState = {
+                        ...defaultMeta,
+                        ...parsed,
+                        school_name: parsed.school_name || defaultMeta.school_name,
+                        class_name: parsed.class_name || defaultMeta.class_name,
+                        academic_year: parsed.academic_year || defaultMeta.academic_year,
+                        teacher_name: parsed.teacher_name || defaultMeta.teacher_name
+                    };
+                    return;
+                }
+            } catch (_) {}
+            metaState = defaultMeta;
+        }
+
+        function saveMetaLocal() {
+            try {
+                localStorage.setItem(getMetaStorageKey(), JSON.stringify(metaState));
+            } catch (_) {}
+        }
+
+        function computeBmiAndStatus(weightRaw, heightRaw) {
+            const wClean = parseFloat(fromKhmerNum(String(weightRaw ?? '')).replace(',', '.').trim());
+            let hClean = parseFloat(fromKhmerNum(String(heightRaw ?? '')).replace(',', '.').trim());
+
+            if (Number.isNaN(wClean) || Number.isNaN(hClean) || wClean <= 0 || hClean <= 0) {
+                return { bmiText: '', statusText: '' };
+            }
+
+            if (hClean > 3) hClean = hClean / 100;
+
+            const bmi = wClean / (hClean * hClean);
+            const bmiFixed = bmi.toFixed(1);
+
+            let statusText = 'ទម្ងន់ល្អធម្មតា';
+            if (bmi < 14.5) statusText = 'ត្រូវបន្ថែមអាហារូបត្ថម្ភ';
+            else if (bmi > 21.5) statusText = 'ត្រូវកាត់បន្ថយអាហារូបត្ថម្ភ';
+
+            return {
+                bmiText: toKhmerNum(bmiFixed),
+                statusText
+            };
+        }
+
+        function getStatusColorClass(statusStr) {
+            const s = String(statusStr || '').trim();
+            if (!s) return '';
+            if (s.includes('បន្ថែម')) return 'status-add';
+            if (s.includes('កាត់បន្ថយ')) return 'status-reduce';
+            if (s.includes('ល្អ') || s.includes('ធម្មតា')) return 'status-normal';
+            return '';
+        }
+
+        function onMetaInput(field, val) {
+            metaState[field] = val;
+            saveMetaLocal();
+        }
+
+        function scheduleAutoSave(stuId) {
+            dirtyStudentIds.add(Number(stuId));
+            setSaveStatus('saving', '⏳ កំពុងរក្សាទុកចូល Database...');
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                saveHealthRecordsToDb(false);
+            }, 800);
+        }
+
+        async function saveHealthRecordsToDb(saveAll = false) {
+            if (!selectedClassId) return;
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const effectiveSchoolId = currentSchool?.id || clsObj?.school_id || Number(localStorage.getItem('admin_selected_school_id')) || null;
+            if (!effectiveSchoolId) return;
+
+            const targetIds = saveAll
+                ? studentsList.map(s => Number(s.id))
+                : Array.from(dirtyStudentIds);
+
+            if (targetIds.length === 0) {
+                setSaveStatus('saved', '✓ បានរក្សាទុកក្នុង Database រួចរាល់');
+                return;
+            }
+
+            const items = targetIds.map(sid => {
+                const rec = healthRecords[String(sid)] || { weight: '', height: '', bmi: '', status: '', note: '', statusManual: false };
+                return {
+                    student_id: sid,
+                    weight: rec.weight || '',
+                    height: rec.height || '',
+                    bmi: rec.bmi || '',
+                    status: rec.status || '',
+                    note: rec.note || '',
+                    statusManual: Boolean(rec.statusManual)
+                };
+            });
+
+            setSaveStatus('saving', '⏳ កំពុងរក្សាទុកចូល Database...');
+            try {
+                const res = await fetch('/api/health-checks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        school_id: effectiveSchoolId,
+                        class_id: Number(selectedClassId),
+                        academic_year: metaState.academic_year || clsObj?.academic_year || '២០២៦-២០២៧',
+                        semester: selectedSemester,
+                        items
+                    })
+                });
+                if (!res.ok) throw new Error('Save failed');
+                targetIds.forEach(id => dirtyStudentIds.delete(id));
+                setSaveStatus('saved', '✓ បានរក្សាទុកក្នុង Database');
+            } catch (err) {
+                console.error(err);
+                setSaveStatus('error', '⚠️ រក្សាទុកមិនបានសម្រេច');
+            }
+        }
+
+        function onStudentHealthInput(stuId, field, val) {
+            const sid = String(stuId);
+            if (!healthRecords[sid]) {
+                healthRecords[sid] = { weight: '', height: '', bmi: '', status: '', note: '', statusManual: false };
+            }
+            const rec = healthRecords[sid];
+            rec[field] = val;
+
+            if (field === 'status') {
+                rec.statusManual = String(val || '').trim().length > 0;
+            }
+
+            if (field === 'weight' || field === 'height') {
+                const { bmiText, statusText } = computeBmiAndStatus(rec.weight, rec.height);
+                rec.bmi = bmiText;
+                if (!rec.statusManual) {
+                    rec.status = statusText;
+                }
+
+                const bmiInp = document.getElementById(`bmi_${sid}`);
+                const stInp = document.getElementById(`status_${sid}`);
+                if (bmiInp) bmiInp.value = rec.bmi;
+                if (stInp) {
+                    stInp.value = rec.status;
+                    stInp.className = `cell-inp center ${getStatusColorClass(rec.status)}`;
+                }
+            }
+
+            if (field === 'status') {
+                const stInp = document.getElementById(`status_${sid}`);
+                if (stInp) {
+                    stInp.className = `cell-inp center ${getStatusColorClass(rec.status)}`;
+                }
+            }
+
+            updateSummaryCountsDOM();
+            scheduleAutoSave(stuId);
+        }
+
+        function updateSummaryCountsDOM() {
+            let totalStu = studentsList.length;
+            let totalFemale = 0;
+
+            let normalT = 0, normalF = 0;
+            let reduceT = 0, reduceF = 0;
+            let addT = 0, addF = 0;
+
+            studentsList.forEach(stu => {
+                const isF = isFemaleGender(stu.gender);
+                if (isF) totalFemale++;
+
+                const rec = healthRecords[String(stu.id)] || {};
+                const st = String(rec.status || '').trim();
+
+                if (st.includes('ល្អ') || st.includes('ធម្មតា')) {
+                    normalT++;
+                    if (isF) normalF++;
+                } else if (st.includes('កាត់បន្ថយ')) {
+                    reduceT++;
+                    if (isF) reduceF++;
+                } else if (st.includes('បន្ថែម')) {
+                    addT++;
+                    if (isF) addF++;
+                }
+            });
+
+            const setVal = (id, v) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = toKhmerTwoDigits(v);
+            };
+
+            setVal('cnt_total_t', totalStu);
+            setVal('cnt_total_f', totalFemale);
+            setVal('cnt_normal_t', normalT);
+            setVal('cnt_normal_f', normalF);
+            setVal('cnt_reduce_t', reduceT);
+            setVal('cnt_reduce_f', reduceF);
+            setVal('cnt_add_t', addT);
+            setVal('cnt_add_f', addF);
+        }
+
+        async function clearCurrentSemesterData() {
+            if (!confirm(`តើអ្នកពិតជាចង់សម្អាតទិន្នន័យសុខភាពសម្រាប់ ${selectedSemester} មែនទេ?`)) return;
+            studentsList.forEach(stu => {
+                healthRecords[String(stu.id)] = { weight: '', height: '', bmi: '', status: '', note: '', statusManual: false };
+            });
+            renderPage();
+            await saveHealthRecordsToDb(true);
+        }
+
+        function renderPage() {
+            const app = document.getElementById('health-check-app');
+            const rowsToRender = [...studentsList];
+            const minRows = Math.max(rowsToRender.length, 15);
+
+            const logoUrl = currentSchool?.logo_url || '';
+            const logoHtml = logoUrl
+                ? `<img src="${escapeHtml(logoUrl)}" alt="School Logo" class="school-logo-top">`
+                : '';
+
+            let tableBodyHtml = '';
+            for (let i = 0; i < minRows; i++) {
+                const stu = rowsToRender[i] || null;
+                if (stu) {
+                    const sid = String(stu.id);
+                    const rec = healthRecords[sid] || { weight: '', height: '', bmi: '', status: '', note: '' };
+                    const stClass = getStatusColorClass(rec.status);
+                    tableBodyHtml += `
+                        <tr>
+                            <td style="text-align:center;">${toKhmerNum(i + 1)}</td>
+                            <td style="padding-left:6px; font-weight:bold;">${escapeHtml(stu.full_name || '')}</td>
+                            <td style="text-align:center;">${escapeHtml(formatGenderShort(stu.gender))}</td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.weight)}" oninput="onStudentHealthInput(${stu.id}, 'weight', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.height)}" oninput="onStudentHealthInput(${stu.id}, 'height', this.value)"></td>
+                            <td><input type="text" id="bmi_${sid}" class="cell-inp center bold" value="${escapeHtml(rec.bmi)}" oninput="onStudentHealthInput(${stu.id}, 'bmi', this.value)"></td>
+                            <td><input type="text" id="status_${sid}" class="cell-inp center ${stClass}" value="${escapeHtml(rec.status)}" oninput="onStudentHealthInput(${stu.id}, 'status', this.value)"></td>
+                            <td><input type="text" class="cell-inp center" value="${escapeHtml(rec.note)}" oninput="onStudentHealthInput(${stu.id}, 'note', this.value)"></td>
+                        </tr>
+                    `;
+                } else {
+                    tableBodyHtml += `
+                        <tr>
+                            <td style="text-align:center;">${toKhmerNum(i + 1)}</td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        </tr>
+                    `;
+                }
+            }
+
+            app.innerHTML = `
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <span style="font-weight:bold; font-size:15px;">🩺 តារាងតាមដានសុខភាពសិស្សប្រចាំឆមាស</span>
+                        <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || metaState.school_name || '-')}</span>
+                        <span id="db-save-badge" class="save-badge saved">✓ ភ្ជាប់ Database រួចរាល់</span>
+                    </div>
+                    <div class="toolbar">
+                        <button type="button" class="btn btn-sky" onclick="saveHealthRecordsToDb(true)">💾 រក្សាទុកទិន្នន័យ</button>
+                        <button type="button" class="btn btn-rose" onclick="clearCurrentSemesterData()">🗑️ សម្អាតឆមាសនេះ</button>
+                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពតារាង (A4)</button>
+                    </div>
+                </div>
+
+                <div class="control-panel">
+                    <div class="filter-grid">
+                        <div class="field-group">
+                            <label>ជ្រើសរើសថ្នាក់រៀន</label>
+                            <select id="filter_class_id" onchange="onFilterChanged()">
+                                ${classesList.length > 0
+                                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>'
+                                }
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ជ្រើសរើសឆមាស</label>
+                            <select id="filter_semester" onchange="onFilterChanged()">
+                                <option value="ឆមាសទី១" ${selectedSemester === 'ឆមាសទី១' ? 'selected' : ''}>ប្រចាំឆមាសទី១</option>
+                                <option value="ឆមាសទី២" ${selectedSemester === 'ឆមាសទី២' ? 'selected' : ''}>ប្រចាំឆមាសទី២</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label>ការរក្សាទុកទិន្នន័យ</label>
+                            <div style="padding:7px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; color:#334155;">
+                                រក្សាទុកក្នុង Database ដោយស្វ័យប្រវត្តិ (Auto-Save)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="a4-page">
+                    <div class="header-top-row">
+                        <div class="school-info-left">
+                            ${logoHtml}
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center;" value="${escapeHtml(metaState.office_department)}" oninput="onMetaInput('office_department', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:240px; text-align:center; font-weight:bold;" value="${escapeHtml(metaState.school_name)}" oninput="onMetaInput('school_name', this.value)"></div>
+                        </div>
+                        <div class="motto-right">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="motto-tacteng">═══════❖═══════</div>
+                        </div>
+                    </div>
+
+                    <div class="doc-center-title">
+                        តារាងតាមដានសុខភាពសិស្ស<br>
+                        ប្រចាំ${escapeHtml(selectedSemester)}<br>
+                        "<input type="text" class="inline-edit" style="width:110px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.class_name)}" oninput="onMetaInput('class_name', this.value)">"
+                        ឆ្នាំសិក្សាៈ <input type="text" class="inline-edit" style="width:155px; text-align:center; font-family:inherit;" value="${escapeHtml(metaState.academic_year)}" oninput="onMetaInput('academic_year', this.value)">
+                    </div>
+
+                    <table class="health-table">
+                        <colgroup>
+                            <col style="width:6.5%;">
+                            <col style="width:23.5%;">
+                            <col style="width:8%;">
+                            <col style="width:11%;">
+                            <col style="width:11.5%;">
+                            <col style="width:10.5%;">
+                            <col style="width:21%;">
+                            <col style="width:8%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>ល.រ</th>
+                                <th>គោត្តនាម និង នាម</th>
+                                <th>ភេទ</th>
+                                <th>ទម្ងន់(គ.ក)</th>
+                                <th>កម្ពស់(ម៉ែត្រ)</th>
+                                <th>ផលធៀប</th>
+                                <th>ស្ថានភាពសិស្ស</th>
+                                <th>ផ្សេងៗ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableBodyHtml}
+                        </tbody>
+                    </table>
+
+                    <div class="summary-red-box">
+                        <div>
+                            សិស្សសរុប: <span id="cnt_total_t" class="val">០០</span> នាក់ 
+                            ស្រី: <span id="cnt_total_f" class="val">០០</span> នាក់ &nbsp;
+                            ទម្ងន់ល្អធម្មតា: <span id="cnt_normal_t" class="val">០០</span> នាក់ 
+                            ស្រី: <span id="cnt_normal_f" class="val">០០</span> នាក់ &nbsp;
+                            ត្រូវកាត់បន្ថយអាហារូបត្ថម្ភ: <span id="cnt_reduce_t" class="val">០០</span> នាក់ 
+                            ស្រី: <span id="cnt_reduce_f" class="val">០០</span> នាក់
+                        </div>
+                        <div>
+                            ត្រូវបន្ថែមអាហារូបត្ថម្ភ: <span id="cnt_add_t" class="val">០០</span> នាក់ 
+                            ស្រី: <span id="cnt_add_f" class="val">០០</span> នាក់
+                        </div>
+                    </div>
+
+                    <div class="signatures-grid">
+                        <div class="sig-left">
+                            <div>បានឃើញ និង ឯកភាព</div>
+                            <div class="sig-moul" style="margin-top:2px;">${escapeHtml(metaState.management_role)}</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.principal_name)}</div>
+                        </div>
+                        <div class="sig-right">
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.lunar_date)}" oninput="onMetaInput('lunar_date', this.value)"></div>
+                            <div><input type="text" class="inline-edit" style="width:100%; text-align:center;" value="${escapeHtml(metaState.solar_date)}" oninput="onMetaInput('solar_date', this.value)"></div>
+                            <div class="sig-moul" style="margin-top:2px;">គ្រូទទួលបន្ទុកថ្នាក់</div>
+                            <div class="sig-name-space">${escapeHtml(metaState.teacher_name)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            updateSummaryCountsDOM();
+        }
+
+        function getParentContextFallback() {
+            try {
+                if (window.parent && window.parent !== window) {
+                    const pWin = window.parent;
+                    return {
+                        school: pWin.currentSchool || pWin.activeSchool || null,
+                        user: pWin.currentUser || pWin.user || null,
+                        classes: Array.isArray(pWin.classesList) ? pWin.classesList : (Array.isArray(pWin.allClasses) ? pWin.allClasses : []),
+                        students: Array.isArray(pWin.studentsList) ? pWin.studentsList : (Array.isArray(pWin.allStudents) ? pWin.allStudents : []),
+                        selectedClassId: pWin.selectedClassId || null
+                    };
+                }
+            } catch (_) {}
+            return { school: null, user: null, classes: [], students: [], selectedClassId: null };
+        }
+
+        async function safeFetchJson(url) {
+            try {
+                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                if (!res.ok) return { status: res.status, data: null };
+                const data = await res.json().catch(() => null);
+                return { status: res.status, data };
+            } catch (_) {
+                return { status: 0, data: null };
+            }
+        }
+
+        async function fetchDbHealthRecords(clsObj) {
+            healthRecords = {};
+            dirtyStudentIds.clear();
+            if (!selectedClassId) return;
+
+            const hp = new URLSearchParams();
+            hp.set('class_id', String(selectedClassId));
+            hp.set('semester', selectedSemester);
+            const yr = metaState.academic_year || clsObj?.academic_year || '';
+            if (yr) hp.set('academic_year', yr);
+
+            const res = await safeFetchJson('/api/health-checks?' + hp.toString());
+            const rows = Array.isArray(res.data?.records) ? res.data.records : [];
+            rows.forEach(r => {
+                healthRecords[String(r.student_id)] = {
+                    weight: r.weight || '',
+                    height: r.height || '',
+                    bmi: r.bmi || '',
+                    status: r.health_status || '',
+                    note: r.note || '',
+                    statusManual: Boolean(r.status_manual)
+                };
+            });
+        }
+
+        async function onFilterChanged() {
+            if (dirtyStudentIds.size > 0) {
+                await saveHealthRecordsToDb(false);
+            }
+            const clsEl = document.getElementById('filter_class_id');
+            const semEl = document.getElementById('filter_semester');
+            const prevCls = selectedClassId;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (semEl) selectedSemester = semEl.value || 'ឆមាសទី២';
+
+            if (selectedClassId !== prevCls) {
+                await loadHealthCheckData();
+            } else {
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+                initMetaState(clsObj);
+                await fetchDbHealthRecords(clsObj);
+                renderPage();
+            }
+        }
+
+        async function loadHealthCheckData() {
+            const app = document.getElementById('health-check-app');
+            try {
+                const parentCtx = getParentContextFallback();
+                if (parentCtx.school && !currentSchool) currentSchool = parentCtx.school;
+                if (parentCtx.user && !currentUser) currentUser = parentCtx.user;
+
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id') || currentSchool?.id || '';
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                if (selectedClassId) p.set('class_id', String(selectedClassId));
+
+                const [priRes, scoresRes, meRes] = await Promise.all([
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    safeFetchJson('/api/scores?' + p.toString()),
+                    safeFetchJson('/api/me')
+                ]);
+
+                if (priRes.status === 401 && scoresRes.status === 401 && meRes.status === 401) {
+                    app.innerHTML = '<div style="padding:20px; text-align:center; color:#b45309;">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const priData = priRes.data || {};
+                const scData = scoresRes.data || {};
+                const meData = meRes.data || {};
+
+                currentUser = meData?.user || (meData?.id ? meData : currentUser);
+                currentSchool = priData?.school || scData?.school || meData?.school || currentSchool;
+
+                const candidateClasses = [
+                    ...parentCtx.classes,
+                    ...(Array.isArray(scData?.classes) ? scData.classes : []),
+                    ...(Array.isArray(priData?.classes) ? priData.classes : [])
+                ];
+
+                const clsMap = new Map();
+                candidateClasses.forEach(c => {
+                    if (c && c.id !== undefined) {
+                        const existing = clsMap.get(Number(c.id)) || {};
+                        clsMap.set(Number(c.id), { ...existing, ...c });
+                    }
+                });
+                classesList = Array.from(clsMap.values());
+
+                selectedClassId = priData?.selectedClassId
+                    || scData?.selectedClassId
+                    || selectedClassId
+                    || parentCtx.selectedClassId
+                    || (classesList[0]?.id ?? null);
+
+                const candidateStudents = [
+                    ...parentCtx.students,
+                    ...(Array.isArray(scData?.students) ? scData.students : []),
+                    ...(Array.isArray(priData?.students) ? priData.students : [])
+                ];
+
+                const stuMap = new Map();
+                candidateStudents.forEach(s => {
+                    if (s && s.id !== undefined) {
+                        if (!selectedClassId || !s.class_id || Number(s.class_id) === Number(selectedClassId)) {
+                            const existing = stuMap.get(Number(s.id)) || {};
+                            stuMap.set(Number(s.id), { ...existing, ...s });
+                        }
+                    }
+                });
+                studentsList = Array.from(stuMap.values());
+
+                const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+                initMetaState(clsObj);
+                await fetchDbHealthRecords(clsObj);
+                renderPage();
+            } catch (err) {
+                app.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626;">មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadHealthCheckData();
+    </script>
+</body>
+</html>

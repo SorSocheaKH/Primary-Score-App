@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងវេនសម្អាតប្រចាំសប្តាហ៍</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 0 18px 40px 18px;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-blue { background: #0284c7; } .btn-blue:hover { background: #0369a1; }
+        .btn-emerald { background: #059669; } .btn-emerald:hover { background: #047857; }
+        .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+        .btn-rose { background: #e11d48; } .btn-rose:hover { background: #be123c; }
+
+        .control-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: #334155; }
+        select, input[type="number"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        /* ─── ក្រដាសតារាងវេនសម្អាត (A4 Portrait) ─── */
+        .duty-sheet {
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 26px 24px 26px;
+            box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+            color: #000;
+        }
+
+        .duty-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        /* Logo នៅពីលើ មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត... នៅខាងក្រោម */
+        .duty-org-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 4px;
+        }
+        .duty-logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+        .duty-org-texts {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 10.5px;
+            line-height: 1.5;
+            color: #1e3a8a;
+        }
+        .duty-motto {
+            text-align: center;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #000;
+            padding-top: 4px;
+        }
+        .duty-motto-divider {
+            font-family: 'Battambang', sans-serif;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #1e3a8a;
+            margin-top: -2px;
+        }
+
+        .duty-title-block {
+            text-align: center;
+            margin-top: 2px;
+            margin-bottom: 10px;
+        }
+        .duty-main-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15.5px;
+            font-weight: normal;
+            color: #000;
+            line-height: 1.45;
+        }
+        .duty-sub-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0f172a;
+            margin-top: 1px;
+        }
+        .duty-sub-title span {
+            color: #1e3a8a;
+        }
+
+        /* ─── តារាងប្រធានថ្នាក់ និងអនុប្រធាន (៣ ជួរឈរ) ─── */
+        .leaders-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+            margin-bottom: 12px;
+        }
+        .leaders-table th,
+        .leaders-table td {
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .leaders-table thead th {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #fff;
+            height: 32px;
+        }
+        .th-monitor { background: #0000ff; }
+        .th-vice1 { background: #ff0000; }
+        .th-vice2 { background: #002060; }
+
+        .leaders-table tbody td {
+            height: 32px;
+            font-size: 13px;
+        }
+        .leader-num-cell {
+            font-weight: bold;
+            background: #f8fafc;
+        }
+
+        /* ─── តារាងវេនសម្អាតប្រចាំថ្ងៃ (ចន្ទ-ពុធ និង ព្រហស្បតិ៍-សៅរ៍) ─── */
+        .duty-days-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1.5px solid #000;
+            margin-bottom: 12px;
+        }
+        .duty-days-table th,
+        .duty-days-table td {
+            border: 1px solid #000;
+            text-align: center;
+            vertical-align: middle;
+            height: 29px;
+            padding: 1px 3px;
+        }
+        .duty-days-table thead th {
+            background: #f4b084;
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 12.5px;
+            font-weight: normal;
+            color: #0018d8;
+            height: 32px;
+        }
+        .duty-row-num {
+            font-size: 12px;
+            color: #334155;
+            background: #fafafa;
+        }
+
+        /* បន្ទាត់ខាងក្នុងប្រអប់សិស្សប្រចាំថ្ងៃ (ឈ្មោះ + ស្លាកប្រធានក្រុម/អនុប្រធាន) */
+        .day-cell-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            width: 100%;
+        }
+        .role-badge {
+            font-size: 10px;
+            font-weight: bold;
+            padding: 1px 5px;
+            border-radius: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .badge-group-leader {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+        }
+        .badge-group-vice {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+
+        /* ប្រអប់ជ្រើសរើសឈ្មោះសិស្សក្នុងតារាង */
+        .duty-stu-select {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            height: 24px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 4px;
+            background: transparent;
+            text-align: left;
+            font-family: 'Battambang', sans-serif;
+            font-size: 11.5px;
+            font-weight: bold;
+            color: #0f172a;
+            cursor: pointer;
+            padding: 0 3px;
+        }
+        .leader-stu-select {
+            text-align: center;
+            text-align-last: center;
+            font-size: 12.5px;
+        }
+        .duty-stu-select:hover {
+            background: #f8fafc;
+            border-color: #0284c7;
+        }
+        .duty-stu-select:focus {
+            outline: none;
+            border-color: #0284c7;
+            background: #e0f2fe;
+        }
+        .duty-print-name {
+            display: none;
+            font-weight: bold;
+            font-size: 11.5px;
+            color: #0f172a;
+            text-align: left;
+            padding-left: 4px;
+            flex: 1;
+        }
+        .leader-print-name {
+            text-align: center;
+            padding-left: 0;
+            font-size: 12.5px;
+        }
+
+        /* ─── ផ្នែកហត្ថលេខាខាងក្រោម ─── */
+        .duty-footer-sigs {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 8px;
+            padding: 0 18px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .sig-col {
+            width: 42%;
+            text-align: center;
+        }
+        .sig-role-moul {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 11.5px;
+            font-weight: normal;
+        }
+        .sig-space {
+            height: 34px;
+        }
+        .sig-name-bold {
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+
+        .notice {
+            padding: 18px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 6mm 8mm;
+            }
+            html, body {
+                width: 100% !important;
+                height: 100% !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: hidden !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .duty-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                max-height: 282mm !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                zoom: 0.90;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .duty-days-table th,
+            .duty-days-table td {
+                height: 23px !important;
+                padding: 1px 2px !important;
+            }
+            .duty-days-table thead th {
+                height: 26px !important;
+            }
+            .duty-stu-select {
+                display: none !important;
+            }
+            .duty-print-name {
+                display: block !important;
+            }
+            .role-badge {
+                font-size: 9px !important;
+                padding: 0 4px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="duty-app">កំពុងទាញទិន្នន័យវេនសម្អាត...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let selectedClassId = null;
+        let rowsPerDay = Number(localStorage.getItem('duty_rows_per_day')) || 10;
+        let dutyState = {
+            leaders: { monitor: '', vice1: '', vice2: '' },
+            days: {}
+        };
+
+        const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+        const DAY_GROUPS = [
+            [
+                { key: 'mon', label: 'ចន្ទ' },
+                { key: 'tue', label: 'អង្គារ' },
+                { key: 'wed', label: 'ពុធ' }
+            ],
+            [
+                { key: 'thu', label: 'ព្រហស្បតិ៍' },
+                { key: 'fri', label: 'សុក្រ' },
+                { key: 'sat', label: 'សៅរ៍' }
+            ]
+        ];
+        const ALL_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+        function toKhmerNum(val) {
+            return String(val ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)]);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getStorageKey() {
+            const schoolId = currentSchool?.id || 'default';
+            const clsId = selectedClassId || 'default';
+            return `cleaning_duty_${schoolId}_${clsId}`;
+        }
+
+        function detectDefaultLeadersFromStudents() {
+            const monitorStu = studentsList.find(s => String(s.student_role || '').trim() === 'monitor');
+            const viceList = studentsList.filter(s => {
+                const r = String(s.student_role || '').trim();
+                return r === 'vice_monitor' || r === 'vice_monitor_1' || r === 'vice_monitor_2';
+            });
+
+            return {
+                monitor: monitorStu ? String(monitorStu.id) : '',
+                vice1: viceList[0] ? String(viceList[0].id) : '',
+                vice2: viceList[1] ? String(viceList[1].id) : ''
+            };
+        }
+
+        function loadDutyState() {
+            const defaults = detectDefaultLeadersFromStudents();
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    dutyState = {
+                        leaders: {
+                            monitor: parsed.leaders?.monitor || defaults.monitor,
+                            vice1: parsed.leaders?.vice1 || defaults.vice1,
+                            vice2: parsed.leaders?.vice2 || defaults.vice2
+                        },
+                        days: parsed.days || {}
+                    };
+                    return;
+                }
+            } catch (_) {}
+
+            dutyState = {
+                leaders: defaults,
+                days: {}
+            };
+        }
+
+        function saveDutyState() {
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(dutyState));
+            } catch (_) {}
+        }
+
+        function printDutyClean() {
+            if (window.self !== window.top) {
+                const sheetEl = document.querySelector('.duty-sheet');
+                if (!sheetEl) return;
+                const stylesHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+                    .map(el => el.outerHTML)
+                    .join('\n');
+                const printWin = window.open('', '_blank');
+                if (printWin) {
+                    printWin.document.write(`
+                        <!DOCTYPE html>
+                        <html lang="km">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>បោះពុម្ពតារាងវេនសម្អាត</title>
+                            ${stylesHtml}
+                        </head>
+                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
+                            ${sheetEl.outerHTML}
+                        </body>
+                        </html>
+                    `);
+                    printWin.document.close();
+                    return;
+                }
+            }
+            window.print();
+        }
+
+        function formatProvinceEducationHeader(school) {
+            const rawProv = String(school?.province || '').trim();
+            if (!rawProv) return 'មន្ទីរអប់រំ យុវជន និងកីឡា';
+            if (rawProv.startsWith('ខេត្ត') || rawProv.startsWith('រាជធានី')) {
+                return `មន្ទីរអប់រំ យុវជន និងកីឡា${rawProv}`;
+            }
+            return `មន្ទីរអប់រំ យុវជន និងកីឡាខេត្ត${rawProv}`;
+        }
+
+        function getCurrentKhmerSolarDateText(school) {
+            const now = new Date();
+            const day = toKhmerNum(now.getDate());
+            const year = toKhmerNum(now.getFullYear());
+            const monthNames = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            const monthName = monthNames[now.getMonth()];
+            let place = String(school?.issued_at || '').trim();
+            if (!place) {
+                place = String(school?.school_name || '')
+                    .replace(/^សាលាបឋមសិក្សា\s*/i, '')
+                    .replace(/^បឋម\.\s*/i, '')
+                    .trim();
+            }
+            return `${place ? 'ធ្វើនៅ ' + place : 'ធ្វើនៅ...................'} ថ្ងៃទី ${day} ខែ ${monthName} ឆ្នាំ ${year}`;
+        }
+
+        function getStudentNameById(stuId) {
+            if (!stuId) return '';
+            const found = studentsList.find(s => String(s.id) === String(stuId));
+            return found ? String(found.full_name || '').trim() : '';
+        }
+
+        function onLeaderChange(roleKey, studentId) {
+            dutyState.leaders[roleKey] = studentId || '';
+            if (studentId) {
+                Object.keys(dutyState.days).forEach(k => {
+                    if (String(dutyState.days[k]) === String(studentId)) {
+                        delete dutyState.days[k];
+                    }
+                });
+            }
+            saveDutyState();
+            renderDutySheet();
+        }
+
+        function onDayCellChange(dayKey, rowIdx, studentId) {
+            const cellKey = `${dayKey}_${rowIdx}`;
+            if (studentId) {
+                dutyState.days[cellKey] = studentId;
+            } else {
+                delete dutyState.days[cellKey];
+            }
+            saveDutyState();
+            renderDutySheet();
+        }
+
+        function autoAssignStudentsToDays() {
+            if (!studentsList || studentsList.length === 0) {
+                alert('មិនទាន់មានបញ្ជីឈ្មោះសិស្សក្នុងថ្នាក់នេះទេ។');
+                return;
+            }
+
+            dutyState.leaders = detectDefaultLeadersFromStudents();
+            const leaderIdsSet = new Set(
+                [dutyState.leaders.monitor, dutyState.leaders.vice1, dutyState.leaders.vice2]
+                    .filter(Boolean)
+                    .map(String)
+            );
+
+            const regularStudents = studentsList.filter(stu => !leaderIdsSet.has(String(stu.id)));
+
+            const newDays = {};
+            const dayCursors = { mon: 1, tue: 1, wed: 1, thu: 1, fri: 1, sat: 1 };
+
+            regularStudents.forEach((stu, idx) => {
+                const dayKey = ALL_DAYS[idx % ALL_DAYS.length];
+                const rowNum = dayCursors[dayKey];
+                newDays[`${dayKey}_${rowNum}`] = String(stu.id);
+                dayCursors[dayKey] += 1;
+            });
+
+            const maxAssigned = Math.max(...Object.values(dayCursors)) - 1;
+            if (maxAssigned > rowsPerDay) {
+                rowsPerDay = maxAssigned;
+                localStorage.setItem('duty_rows_per_day', String(rowsPerDay));
+                const rEl = document.getElementById('input_rows_count');
+                if (rEl) rEl.value = String(rowsPerDay);
+            }
+
+            dutyState.days = newDays;
+            saveDutyState();
+            renderDutySheet();
+        }
+
+        function clearDutyTable() {
+            if (!confirm('តើអ្នកពិតជាចង់សម្អាតតារាងវេនសម្អាតសម្រាប់ថ្នាក់នេះមែនទេ?')) return;
+            dutyState.days = {};
+            saveDutyState();
+            renderDutySheet();
+        }
+
+        function buildLeaderSelectOptions(currentSelectedId, allUsedIdsSet) {
+            return `
+                <option value=""></option>
+                ${studentsList.map((s, idx) => {
+                    const idStr = String(s.id);
+                    const isCurrent = idStr === String(currentSelectedId);
+                    if (!isCurrent && allUsedIdsSet.has(idStr)) return '';
+                    return `
+                        <option value="${idStr}" ${isCurrent ? 'selected' : ''}>
+                            ${idx + 1}. ${escapeHtml(s.full_name)}
+                        </option>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        function buildDayStudentSelectOptions(currentSelectedId, allUsedIdsSet) {
+            return `
+                <option value=""></option>
+                ${studentsList.map((s, idx) => {
+                    const idStr = String(s.id);
+                    const isCurrent = idStr === String(currentSelectedId);
+                    if (!isCurrent && allUsedIdsSet.has(idStr)) return '';
+                    return `
+                        <option value="${idStr}" ${isCurrent ? 'selected' : ''}>
+                            ${idx + 1}. ${escapeHtml(s.full_name)}
+                        </option>
+                    `;
+                }).join('')}
+            `;
+        }
+
+        function renderDutySheet() {
+            const container = document.getElementById('duty-container');
+            if (!container) return;
+
+            const clsObj = classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+            const classNameText = clsObj?.class_name ? String(clsObj.class_name).trim() : '.........';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const provinceHeaderText = formatProvinceEducationHeader(currentSchool);
+            const schoolNameText = String(currentSchool?.school_name || 'សាលាបឋមសិក្សា').trim();
+            const schoolLogoUrl = String(currentSchool?.logo_url || '').trim();
+            const principalRole = String(currentSchool?.management_role || 'នាយក').trim();
+            const principalName = String(currentSchool?.principal_name || '').trim();
+            const homeroomTeacher = String(clsObj?.homeroom_teacher_name || '').trim();
+            const solarDateText = getCurrentKhmerSolarDateText(currentSchool);
+
+            const monitorName = getStudentNameById(dutyState.leaders.monitor);
+            const vice1Name = getStudentNameById(dutyState.leaders.vice1);
+            const vice2Name = getStudentNameById(dutyState.leaders.vice2);
+
+            const allUsedStudentIdsSet = new Set([
+                dutyState.leaders.monitor,
+                dutyState.leaders.vice1,
+                dutyState.leaders.vice2,
+                ...Object.values(dutyState.days)
+            ].filter(Boolean).map(String));
+
+            const dayTablesHtml = DAY_GROUPS.map(group => {
+                const headerCellsHtml = group.map(d => `
+                    <th style="width:5.5%;">ល.រ</th>
+                    <th style="width:27.83%;">${escapeHtml(d.label)}</th>
+                `).join('');
+
+                let bodyRowsHtml = '';
+                for (let r = 1; r <= rowsPerDay; r++) {
+                    const rowCells = group.map(d => {
+                        const cellKey = `${d.key}_${r}`;
+                        const selStuId = dutyState.days[cellKey] || '';
+                        const stuName = getStudentNameById(selStuId);
+
+                        let roleBadgeHtml = '';
+                        if (r === 1) {
+                            roleBadgeHtml = `<span class="role-badge badge-group-leader">ប្រធានក្រុម</span>`;
+                        } else if (r === 2) {
+                            roleBadgeHtml = `<span class="role-badge badge-group-vice">អនុប្រធាន</span>`;
+                        }
+
+                        return `
+                            <td class="duty-row-num">${(stuName || r <= 2) ? toKhmerNum(r) : ''}</td>
+                            <td>
+                                <div class="day-cell-inner">
+                                    <select class="duty-stu-select" onchange="onDayCellChange('${d.key}', ${r}, this.value)">
+                                        ${buildDayStudentSelectOptions(selStuId, allUsedStudentIdsSet)}
+                                    </select>
+                                    <span class="duty-print-name">${escapeHtml(stuName)}</span>
+                                    ${roleBadgeHtml}
+                                </div>
+                            </td>
+                        `;
+                    }).join('');
+
+                    bodyRowsHtml += `<tr>${rowCells}</tr>`;
+                }
+
+                return `
+                    <table class="duty-days-table">
+                        <thead>
+                            <tr>${headerCellsHtml}</tr>
+                        </thead>
+                        <tbody>
+                            ${bodyRowsHtml}
+                        </tbody>
+                    </table>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="duty-sheet">
+                    <div class="duty-top-row">
+                        <div class="duty-org-box">
+                            ${schoolLogoUrl ? `<img src="${escapeHtml(schoolLogoUrl)}" alt="Logo" class="duty-logo" onerror="this.style.display='none';">` : ''}
+                            <div class="duty-org-texts">
+                                <div>${escapeHtml(provinceHeaderText)}</div>
+                                <div>${escapeHtml(schoolNameText)}</div>
+                            </div>
+                        </div>
+
+                        <div class="duty-motto">
+                            <div>ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div class="duty-motto-divider">════❖════</div>
+                        </div>
+                    </div>
+
+                    <div class="duty-title-block">
+                        <div class="duty-main-title">តារាងវេនសម្អាតប្រចាំសប្តាហ៍</div>
+                        <div class="duty-sub-title">
+                            ថ្នាក់៖ <span>${escapeHtml(classNameText)}</span> &nbsp;&nbsp;&nbsp; ឆ្នាំសិក្សា៖ <span>${escapeHtml(toKhmerNum(academicYearText))}</span>
+                        </div>
+                    </div>
+
+                    <table class="leaders-table">
+                        <thead>
+                            <tr>
+                                <th colspan="2" class="th-monitor">ប្រធានថ្នាក់</th>
+                                <th colspan="2" class="th-vice1">អនុប្រធានទី១</th>
+                                <th colspan="2" class="th-vice2">អនុប្រធានទី២</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="leader-num-cell" style="width:5.5%;">១</td>
+                                <td style="width:27.83%;">
+                                    <select class="duty-stu-select leader-stu-select" onchange="onLeaderChange('monitor', this.value)">
+                                        ${buildLeaderSelectOptions(dutyState.leaders.monitor, allUsedStudentIdsSet)}
+                                    </select>
+                                    <span class="duty-print-name leader-print-name">${escapeHtml(monitorName)}</span>
+                                </td>
+
+                                <td class="leader-num-cell" style="width:5.5%;">២</td>
+                                <td style="width:27.83%;">
+                                    <select class="duty-stu-select leader-stu-select" onchange="onLeaderChange('vice1', this.value)">
+                                        ${buildLeaderSelectOptions(dutyState.leaders.vice1, allUsedStudentIdsSet)}
+                                    </select>
+                                    <span class="duty-print-name leader-print-name">${escapeHtml(vice1Name)}</span>
+                                </td>
+
+                                <td class="leader-num-cell" style="width:5.5%;">៣</td>
+                                <td style="width:27.83%;">
+                                    <select class="duty-stu-select leader-stu-select" onchange="onLeaderChange('vice2', this.value)">
+                                        ${buildLeaderSelectOptions(dutyState.leaders.vice2, allUsedStudentIdsSet)}
+                                    </select>
+                                    <span class="duty-print-name leader-print-name">${escapeHtml(vice2Name)}</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    ${dayTablesHtml}
+
+                    <div class="duty-footer-sigs">
+                        <div class="sig-col">
+                            <div>បានឃើញ និងឯកភាព</div>
+                            <div class="sig-role-moul">${escapeHtml(principalRole)}</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(principalName)}</div>
+                        </div>
+
+                        <div class="sig-col">
+                            <div>ថ្ងៃ........... ខែ.......... ឆ្នាំ.......... ព.ស.២៥...</div>
+                            <div>${escapeHtml(solarDateText)}</div>
+                            <div class="sig-role-moul">គ្រូបន្ទុកថ្នាក់</div>
+                            <div class="sig-space"></div>
+                            <div class="sig-name-bold">${escapeHtml(homeroomTeacher)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function onDutyControlChanged() {
+            const clsEl = document.getElementById('filter_class_id');
+            const rowsEl = document.getElementById('input_rows_count');
+
+            const prevClassId = selectedClassId;
+
+            if (clsEl) selectedClassId = Number(clsEl.value) || null;
+            if (rowsEl) {
+                rowsPerDay = Math.min(20, Math.max(4, Number(rowsEl.value) || 10));
+                localStorage.setItem('duty_rows_per_day', String(rowsPerDay));
+            }
+
+            if (selectedClassId !== prevClassId) {
+                await loadDutyPage();
+            } else {
+                renderDutySheet();
+            }
+        }
+
+        async function loadDutyPage() {
+            const app = document.getElementById('duty-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+
+                const res = await fetch('/api/scores?' + params.toString(), { cache: 'no-store', credentials: 'include' });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                selectedClassId = data.selectedClassId || (classesList[0]?.id ?? null);
+
+                loadDutyState();
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${escapeHtml(c.class_name)} (${escapeHtml(c.academic_year || '')})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">🧹 តារាងវេនសម្អាតប្រចាំសប្តាហ៍</span>
+                            <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-emerald" onclick="autoAssignStudentsToDays()">⚡ បែងចែកសិស្សតាមក្រុមស្វ័យប្រវត្តិ (${studentsList.length} នាក់)</button>
+                            <button type="button" class="btn btn-rose" onclick="clearDutyTable()">🗑️ សម្អាតតារាង</button>
+                            <button type="button" class="btn btn-amber" onclick="printDutyClean()">🖨️ បោះពុម្ពតារាងវេនសម្អាត (A4)</button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onDutyControlChanged()">${classOptionsHtml}</select>
+                            </div>
+                            <div class="field-group">
+                                <label>ចំនួនជួរសិស្សក្នុង ១ ថ្ងៃ</label>
+                                <input type="number" id="input_rows_count" min="4" max="20" value="${rowsPerDay}" onchange="onDutyControlChanged()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="duty-container"></div>
+                `;
+
+                renderDutySheet();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = `<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យវេនសម្អាត៖<br>${escapeHtml(err.message || err)}</div>`;
+            }
+        }
+
+        loadDutyPage();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 0 18px 36px 18px;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(248, 250, 252, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 6px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .school-pill {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .file-pill {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: bold;
+        }
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        h3 {
+            font-size: 15px;
+            color: #0284c7;
+            margin-bottom: 10px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field-group label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #334155;
+        }
+        input, select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            background: #fff;
+        }
+
+        .tabs-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 9px 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            color: #334155;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .tab-btn:hover { background: #f1f5f9; }
+        .tab-btn.active {
+            background: #0284c7;
+            color: #fff;
+            border-color: #0284c7;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .entry-actions-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .score-input {
+            width: 64px;
+            padding: 5px 6px;
+            text-align: center;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        .sub-score-input {
+            width: 54px;
+            padding: 4px 4px;
+            text-align: center;
+            border-radius: 6px;
+            font-size: 11.5px;
+            background: #f8fafc;
+        }
+
+        .btn {
+            padding: 8px 13px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
+        .btn-blue { background: #0284c7; }
+        .btn-blue:hover { background: #0369a1; }
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; }
+        .btn-indigo { background: #4f46e5; }
+        .btn-indigo:hover { background: #4338ca; }
+        .btn-slate { background: #475569; }
+        .btn-slate:hover { background: #334155; }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            min-width: 880px;
+        }
+        th, td {
+            border: 1px solid #334155;
+            padding: 8px 9px;
+            text-align: center;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+        td.left, th.left { text-align: left; }
+        th {
+            background: #f1f5f9;
+            font-weight: bold;
+            white-space: nowrap;
+            color: #0f172a;
+        }
+        .sub-header {
+            font-size: 10.5px;
+            color: #475569;
+            font-weight: normal;
+        }
+        .rank-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: bold;
+            font-size: 12px;
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .rank-1 { background: #fef08a; color: #854d0e; }
+        .rank-2 { background: #e2e8f0; color: #1e293b; }
+        .rank-3 { background: #ffedd5; color: #9a3412; }
+
+        .grade-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: bold;
+            font-size: 12px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+        }
+        .grade-excellent { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .grade-very-good { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .grade-good { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .grade-fairly-good { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
+        .grade-fair { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+        .grade-weak { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+        .grade-default { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+        .state-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1.5px solid #1e293b;
+        }
+        .state-left {
+            text-align: left;
+            font-size: 13.5px;
+            line-height: 1.75;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .state-logo-box {
+            margin-bottom: 6px;
+        }
+        .state-logo-img {
+            width: 66px;
+            height: 66px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            padding: 3px;
+            display: block;
+        }
+        .state-logo-placeholder {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            border: 2px dashed #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            text-align: center;
+            color: #64748b;
+            font-weight: bold;
+            background: #f8fafc;
+        }
+        .state-right {
+            text-align: center;
+            font-size: 13.5px;
+            line-height: 1.75;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .kingdom-title {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 15px;
+            font-weight: normal;
+        }
+        .doc-title-block {
+            text-align: center;
+            margin: 14px 0 16px 0;
+        }
+        .doc-title-block h2 {
+            font-family: 'Moul', 'Battambang', serif;
+            font-size: 17px;
+            font-weight: normal;
+            color: #0f172a;
+            margin-bottom: 5px;
+        }
+        .doc-meta {
+            font-size: 13.5px;
+            color: #334155;
+            font-weight: bold;
+        }
+
+        .summary-sheet-box {
+            margin-top: 18px;
+            padding: 14px 12px 6px 12px;
+            background: #fff;
+            color: #0f172a;
+            font-size: 13.5px;
+            line-height: 2;
+        }
+        .summary-row-quad {
+            display: grid;
+            grid-template-columns: 1.45fr 0.85fr 0.85fr 0.65fr;
+            gap: 8px 16px;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .summary-row-quad > div {
+            white-space: nowrap;
+        }
+        .summary-row-triple {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px 24px;
+            margin-top: 2px;
+        }
+        .stat-red {
+            color: #dc2626;
+            font-weight: bold;
+            margin: 0 4px;
+        }
+
+        .signatures-sheet-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-top: 26px;
+            text-align: center;
+            font-size: 13.5px;
+            line-height: 1.85;
+            color: #0f172a;
+        }
+        .sig-bold {
+            font-weight: bold;
+        }
+        .sig-space {
+            height: 76px;
+        }
+
+        .notice {
+            padding: 16px;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+
+        @media print {
+            .sticky-header, .filter-box, .tabs-bar, .entry-actions-bar { display: none !important; }
+            body { background: #fff; padding: 0; }
+            .box { border: none; box-shadow: none; padding: 0; }
+            table { min-width: 100%; }
+            th, td { border: 1px solid #000; color: #000; }
+        }
+    </style>
+</head>
+<body>
+    <div id="scores-ranking-app">កំពុងទាញទិន្នន័យតារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់...</div>
+
+    <script>
+        let currentSchool = null;
+        let classesList = [];
+        let studentsList = [];
+        let subjectsList = [];
+        let gradeRulesList = [];
+        let gradeDisplayMode = localStorage.getItem('grade_display_mode') || 'km';
+        let selectedClassId = null;
+        let selectedPeriod = 'ខែវិច្ឆិកា';
+        let userPickedPeriod = false;
+        let activeTab = 'entry';
+        let scoreMapByStudent = {};
+        let workingExcelFileName = null;
+        let workingExcelFileHandle = null;
+
+        const DEFAULT_EN_BY_INDEX = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+        const PRACTICAL_SUBJECT_GROUPS = [
+            {
+                groupName: 'ភាសាខ្មែរ',
+                items: ['សមត្ថភាពស្តាប់', 'សមត្ថភាពសរសេរ', 'សមត្ថភាពអាន', 'សមត្ថភាពនិយាយ']
+            },
+            {
+                groupName: 'គណិតវិទ្យា',
+                items: ['ចំនួន', 'រង្វាស់រង្វាល់', 'ធរណីមាត្រ', 'ពីជគណិត', 'ស្ថិតិ']
+            },
+            {
+                groupName: 'វិទ្យាសាស្ត្រ',
+                items: ['រូបវិទ្យា', 'គីមីវិទ្យា', 'ជីវវិទ្យា', 'ផែនដី-បរិស្ថានវិទ្យា']
+            },
+            {
+                groupName: 'សិក្សាសង្គម',
+                items: ['សីលធម៌-ពលរដ្ឋវិជ្ជា', 'ភូមិវិទ្យា', 'ប្រវត្តិវិទ្យា', 'គេហៈ-អប់រំសិល្បៈ']
+            },
+            {
+                groupName: 'កីឡា-សុខភាព',
+                items: ['អប់រំកាយ-កីឡា', 'សុខភាព-អនាម័យ']
+            }
+        ];
+
+        function applyExternalGradeMode(newMode) {
+            const normalized = newMode === 'en' ? 'en' : 'km';
+            gradeDisplayMode = normalized;
+            localStorage.setItem('grade_display_mode', normalized);
+
+            const modeInput = document.getElementById('grade_display_mode_input');
+            if (modeInput) {
+                modeInput.value = normalized === 'en' ? 'អក្សរ EN (A, B, C...)' : 'ភាសាខ្មែរ';
+            }
+
+            recalculateAllRows();
+        }
+
+        function syncGradeModeFromStorage() {
+            const stored = localStorage.getItem('grade_display_mode');
+            if (stored === 'en' || stored === 'km') {
+                applyExternalGradeMode(stored);
+            } else {
+                recalculateAllRows();
+            }
+        }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'grade_display_mode' && (event.newValue === 'en' || event.newValue === 'km')) {
+                applyExternalGradeMode(event.newValue);
+            } else if (event.key === 'grade_colors_by_label' || event.key === 'grade_colors_map_v1') {
+                recalculateAllRows();
+            }
+        });
+
+        window.addEventListener('message', (event) => {
+            const msg = event?.data;
+            if (msg && msg.type === 'GRADE_DISPLAY_MODE_CHANGED') {
+                if (msg.mode === 'en' || msg.mode === 'km') {
+                    applyExternalGradeMode(msg.mode);
+                } else {
+                    recalculateAllRows();
+                }
+            }
+        });
+
+        window.addEventListener('focus', () => {
+            syncGradeModeFromStorage();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                syncGradeModeFromStorage();
+            }
+        });
+
+        function switchScoreTab(tabName) {
+            syncGradeModeFromStorage();
+            activeTab = tabName === 'ranking' ? 'ranking' : 'entry';
+            document.getElementById('tab-btn-entry')?.classList.toggle('active', activeTab === 'entry');
+            document.getElementById('tab-btn-ranking')?.classList.toggle('active', activeTab === 'ranking');
+            document.getElementById('tab-panel-entry')?.classList.toggle('active', activeTab === 'entry');
+            document.getElementById('tab-panel-ranking')?.classList.toggle('active', activeTab === 'ranking');
+
+            if (activeTab === 'ranking') {
+                recalculateAllRows();
+            }
+        }
+
+        function getGradeColorClass(gradeLabel, avgScore = 0) {
+            const lbl = String(gradeLabel || '').trim().toUpperCase();
+            const score = Number(avgScore) || 0;
+
+            if (lbl.includes('ល្អប្រសើរ') || lbl === 'A') return 'grade-excellent';
+            if (lbl.includes('ល្អណាស់') || lbl === 'B') return 'grade-very-good';
+            if (lbl.includes('បង្គួរ') || lbl === 'D') return 'grade-fairly-good';
+            if (lbl.includes('ល្អ') || lbl === 'C') return 'grade-good';
+            if (lbl.includes('មធ្យម') || lbl === 'E') return 'grade-fair';
+            if (lbl.includes('ខ្សោយ') || lbl === 'F') return 'grade-weak';
+
+            if (score >= 8.5) return 'grade-excellent';
+            if (score >= 8.0) return 'grade-very-good';
+            if (score >= 7.0) return 'grade-good';
+            if (score >= 6.5) return 'grade-fairly-good';
+            if (score >= 5.0) return 'grade-fair';
+            return 'grade-weak';
+        }
+
+        function getGradeCustomInlineStyle(gradeLabel, avgScore = 0, rulesList = []) {
+            const clean = String(gradeLabel || '').trim();
+            let customHex = '';
+
+            try {
+                const byLbl = JSON.parse(localStorage.getItem('grade_colors_by_label') || '{}');
+                customHex = byLbl[clean] || byLbl[clean.toUpperCase()] || '';
+            } catch (_) {}
+
+            if (!customHex) {
+                try {
+                    const v1 = JSON.parse(localStorage.getItem('grade_colors_map_v1') || '{}');
+                    customHex = v1['km_' + clean] || v1['en_' + clean.toUpperCase()] || '';
+                } catch (_) {}
+            }
+
+            if (!customHex && Array.isArray(rulesList)) {
+                const matched = rulesList.find(r =>
+                    String(r.grade_label || '').trim() === clean ||
+                    String(r.grade_code_en || '').trim().toUpperCase() === clean.toUpperCase()
+                );
+                if (matched && matched.color_hex) customHex = matched.color_hex;
+            }
+
+            if (/^#[0-9a-fA-F]{6}$/.test(String(customHex).trim())) {
+                const hex = String(customHex).trim().toLowerCase();
+                return `background-color:${hex}22;color:${hex};border-color:${hex}77;`;
+            }
+
+            const cls = getGradeColorClass(gradeLabel, avgScore);
+            const fallbackMap = {
+                'grade-excellent': '#15803d',
+                'grade-very-good': '#0284c7',
+                'grade-good': '#4f46e5',
+                'grade-fairly-good': '#b45309',
+                'grade-fair': '#d97706',
+                'grade-weak': '#dc2626'
+            };
+            const hex = fallbackMap[cls] || '#0284c7';
+            return `background-color:${hex}22;color:${hex};border-color:${hex}77;`;
+        }
+
+        function formatGradeLabel(rule, index) {
+            if (!rule) return gradeDisplayMode === 'en' ? 'F' : 'ខ្សោយ';
+            if (gradeDisplayMode === 'en') {
+                return (rule.grade_code_en && String(rule.grade_code_en).trim())
+                    || DEFAULT_EN_BY_INDEX[index]
+                    || rule.grade_label;
+            }
+            return rule.grade_label;
+        }
+
+        function computeGradeByAvg(avgScore) {
+            const score = Number(avgScore) || 0;
+            const rules = Array.isArray(gradeRulesList) ? gradeRulesList : [];
+            if (rules.length === 0) {
+                if (score >= 8.5) return gradeDisplayMode === 'en' ? 'A' : 'ល្អប្រសើរ';
+                if (score >= 8.0) return gradeDisplayMode === 'en' ? 'B' : 'ល្អណាស់';
+                if (score >= 7.0) return gradeDisplayMode === 'en' ? 'C' : 'ល្អ';
+                if (score >= 6.5) return gradeDisplayMode === 'en' ? 'D' : 'បង្គួរ';
+                if (score >= 5.0) return gradeDisplayMode === 'en' ? 'E' : 'មធ្យម';
+                return gradeDisplayMode === 'en' ? 'F' : 'ខ្សោយ';
+            }
+
+            const sorted = [...rules].sort((a, b) => Number(b.min_score) - Number(a.min_score));
+            for (let i = 0; i < sorted.length; i++) {
+                const r = sorted[i];
+                const minVal = Number(r.min_score);
+                const maxVal = Number(r.max_score);
+                const valToCompare = r.scale_type === '100' ? score * 10 : score;
+
+                const isInRange = i === 0
+                    ? valToCompare >= minVal
+                    : (valToCompare >= minVal && valToCompare <= maxVal);
+
+                if (isInRange) {
+                    const origIndex = rules.findIndex(item => Number(item.id) === Number(r.id));
+                    return formatGradeLabel(r, origIndex >= 0 ? origIndex : i);
+                }
+            }
+            return gradeDisplayMode === 'en' ? 'F' : 'ខ្សោយ';
+        }
+
+        function getSubComponents(sub) {
+            return Array.isArray(sub?.sub_components) ? sub.sub_components : [];
+        }
+
+        function getEffectiveMaxScore(sub) {
+            const parts = getSubComponents(sub);
+            if (parts.length > 0) {
+                const sumPartsMax = parts.reduce((acc, p) => acc + (Number(p.max_score) > 0 ? Number(p.max_score) : 10), 0);
+                if (sumPartsMax > 0) return sumPartsMax;
+            }
+            return Number(sub.max_score) > 0 ? Number(sub.max_score) : 10;
+        }
+
+        function onSubPartChange(studentId, subjectId) {
+            const sub = subjectsList.find(s => Number(s.id) === Number(subjectId));
+            if (!sub) return;
+            const parts = getSubComponents(sub);
+
+            if (!scoreMapByStudent[studentId]) scoreMapByStudent[studentId] = {};
+            if (!scoreMapByStudent[studentId][subjectId]) {
+                scoreMapByStudent[studentId][subjectId] = { total: 0, parts: {} };
+            }
+
+            let sumParts = 0;
+            parts.forEach(p => {
+                const inputEl = document.getElementById(`part_${studentId}_${subjectId}_${encodeURIComponent(p.name)}`);
+                const rawVal = inputEl ? Number(inputEl.value) : 0;
+                const val = Number.isNaN(rawVal) ? 0 : Math.max(0, rawVal);
+                scoreMapByStudent[studentId][subjectId].parts[p.name] = val;
+                sumParts += val;
+            });
+
+            const roundedTotal = Number(sumParts.toFixed(2));
+            scoreMapByStudent[studentId][subjectId].total = roundedTotal;
+
+            const totalEl = document.getElementById(`sub_total_${studentId}_${subjectId}`);
+            if (totalEl) totalEl.value = roundedTotal;
+
+            recalculateAllRows();
+        }
+
+        function onSubjectTotalChange(studentId, subjectId) {
+            const sub = subjectsList.find(s => Number(s.id) === Number(subjectId));
+            if (!sub) return;
+            const parts = getSubComponents(sub);
+
+            if (!scoreMapByStudent[studentId]) scoreMapByStudent[studentId] = {};
+            if (!scoreMapByStudent[studentId][subjectId]) {
+                scoreMapByStudent[studentId][subjectId] = { total: 0, parts: {} };
+            }
+
+            if (parts.length > 0) {
+                onSubPartChange(studentId, subjectId);
+                return;
+            }
+
+            const totalEl = document.getElementById(`sub_total_${studentId}_${subjectId}`);
+            const rawVal = totalEl ? Number(totalEl.value) : 0;
+            const val = Number.isNaN(rawVal) ? 0 : Math.max(0, rawVal);
+            scoreMapByStudent[studentId][subjectId].total = Number(val.toFixed(2));
+
+            recalculateAllRows();
+        }
+
+        function computeStudentSummary(studentId) {
+            const stScores = scoreMapByStudent[studentId] || {};
+            let weightedSum = 0;
+            let totalCoeff = 0;
+            let rawSum = 0;
+
+            (subjectsList || []).forEach(sub => {
+                const entry = stScores[sub.id] || { total: 0, parts: {} };
+                const rawScore = Number(entry.total) || 0;
+                const maxScore = getEffectiveMaxScore(sub);
+                const coeff = Number(sub.coefficient) > 0 ? Number(sub.coefficient) : 1;
+
+                const normalizedTo10 = (rawScore / maxScore) * 10;
+                rawSum += rawScore;
+                weightedSum += normalizedTo10 * coeff;
+                totalCoeff += coeff;
+            });
+
+            const avgScore = totalCoeff > 0 ? Number((weightedSum / totalCoeff).toFixed(2)) : 0;
+            const totalScore = Number(rawSum.toFixed(2));
+            const gradeLabel = computeGradeByAvg(avgScore);
+
+            return { totalScore, avgScore, gradeLabel };
+        }
+
+        function recalculateAllRows() {
+            const summaries = studentsList.map(stu => {
+                const sum = computeStudentSummary(stu.id);
+                return { studentId: stu.id, ...sum };
+            });
+
+            const ranked = [...summaries].sort((a, b) => b.avgScore - a.avgScore);
+            const rankMap = {};
+            let currentRank = 1;
+            ranked.forEach((item, idx) => {
+                if (idx > 0 && item.avgScore < ranked[idx - 1].avgScore) {
+                    currentRank = idx + 1;
+                }
+                rankMap[item.studentId] = currentRank;
+            });
+
+            studentsList.forEach(stu => {
+                const sum = computeStudentSummary(stu.id);
+                const rk = rankMap[stu.id] || '-';
+
+                const totCell = document.getElementById(`row_total_${stu.id}`);
+                const avgCell = document.getElementById(`row_avg_${stu.id}`);
+                const rnkCell = document.getElementById(`row_rank_${stu.id}`);
+                const grdCell = document.getElementById(`row_grade_${stu.id}`);
+
+                if (totCell) totCell.textContent = sum.totalScore;
+                if (avgCell) avgCell.textContent = sum.avgScore.toFixed(2);
+                if (rnkCell) {
+                    const cls = rk === 1 ? 'rank-badge rank-1' : (rk === 2 ? 'rank-badge rank-2' : (rk === 3 ? 'rank-badge rank-3' : 'rank-badge'));
+                    rnkCell.innerHTML = `<span class="${cls}">${rk}</span>`;
+                }
+                if (grdCell) {
+                    const gCls = getGradeColorClass(sum.gradeLabel, sum.avgScore);
+                    const gStyle = getGradeCustomInlineStyle(sum.gradeLabel, sum.avgScore, gradeRulesList);
+                    grdCell.innerHTML = `<span class="grade-badge ${gCls}" style="${gStyle}">${sum.gradeLabel}</span>`;
+                }
+            });
+
+            renderRankingTabTable(ranked, rankMap);
+        }
+
+        function getSelectedClassObj() {
+            return classesList.find(c => Number(c.id) === Number(selectedClassId)) || null;
+        }
+
+        function isFemaleGender(genderText) {
+            const g = String(genderText || '').trim();
+            return g === 'ស្រី' || g.toLowerCase() === 'f' || g.toLowerCase() === 'female';
+        }
+
+        function formatBirthDate(dob) {
+            if (!dob) return '-';
+            const str = String(dob).slice(0, 10);
+            const parts = str.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return str;
+        }
+
+        function getSolarDateText() {
+            const now = new Date();
+            const khmerMonths = [
+                'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+                'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'
+            ];
+            return `ធ្វើនៅ ថ្ងៃទី ${now.getDate()} ខែ ${khmerMonths[now.getMonth()] || ''} ឆ្នាំ ${now.getFullYear()}`;
+        }
+
+        function renderRankingTabTable(ranked, rankMap) {
+            const headerContainer = document.getElementById('ranking-state-header');
+            const thead = document.getElementById('ranking-tab-thead');
+            const tbody = document.getElementById('ranking-tab-tbody');
+            const footerContainer = document.getElementById('ranking-footer-summary');
+            if (!thead || !tbody) return;
+
+            const clsObj = getSelectedClassObj();
+            const provinceText = currentSchool?.province ? String(currentSchool.province).trim() : 'រាជធានី / ខេត្ត';
+            const schoolNameText = currentSchool?.school_name ? String(currentSchool.school_name).trim() : 'សាលាបឋមសិក្សា';
+            const principalNameText = currentSchool?.principal_name ? String(currentSchool.principal_name).trim() : '';
+            const mgmtRoleText = currentSchool?.management_role ? String(currentSchool.management_role).trim() : 'នាយក';
+            const issuedAtText = currentSchool?.issued_at
+                ? String(currentSchool.issued_at).trim()
+                : (provinceText || 'រាជធានី / ខេត្ត');
+            const issuedLocationLine = issuedAtText.startsWith('ធ្វើនៅ')
+                ? issuedAtText
+                : `ធ្វើនៅ ${issuedAtText} ${getSolarDateText().replace(/^ធ្វើនៅ\s*/, '')}`;
+            const homeroomTeacherText = clsObj?.homeroom_teacher_name ? String(clsObj.homeroom_teacher_name).trim() : '';
+            const classNameText = clsObj?.class_name || '-';
+            const academicYearText = clsObj?.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧';
+            const logoUrl = currentSchool?.logo_url ? String(currentSchool.logo_url).trim() : '';
+
+            if (headerContainer) {
+                const logoHtml = logoUrl
+                    ? `<img src="${logoUrl.replace(/"/g, '&quot;')}" alt="Logo" class="state-logo-img">`
+                    : `<div class="state-logo-placeholder">LOGO<br>សាលា</div>`;
+
+                headerContainer.innerHTML = `
+                    <div class="state-header">
+                        <div class="state-left">
+                            <div class="state-logo-box">${logoHtml}</div>
+                            <div>មន្ទីរអប់រំ យុវជន និងកីឡា ${provinceText}</div>
+                            <div>${schoolNameText}</div>
+                        </div>
+                        <div class="state-right">
+                            <div class="kingdom-title">ព្រះរាជាណាចក្រកម្ពុជា</div>
+                            <div>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+                            <div style="font-size:12px; color:#475569; font-weight:normal;">*******</div>
+                        </div>
+                    </div>
+                    <div class="doc-title-block">
+                        <h2>តារាងចំណាត់ថ្នាក់ប្រចាំ${selectedPeriod}</h2>
+                        <div class="doc-meta">
+                            ថ្នាក់៖ ${classNameText} &nbsp;|&nbsp; ឆ្នាំសិក្សា៖ ${academicYearText}
+                        </div>
+                    </div>
+                `;
+            }
+
+            thead.innerHTML = `
+                <tr>
+                    <th>ល.រ</th>
+                    <th>អត្តលេខ</th>
+                    <th class="left">គោត្តនាម និងនាម</th>
+                    <th>ភេទ</th>
+                    <th>ថ្ងៃខែកំណើត</th>
+                    <th>ពិន្ទុសរុប</th>
+                    <th>ម.ភាគ</th>
+                    <th>ចំ.ថ្នាក់</th>
+                    <th>និទ្ទេស</th>
+                    <th>ផ្សេងៗ</th>
+                </tr>
+            `;
+
+            if (studentsList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10">មិនទាន់មានទិន្នន័យសិស្សក្នុងថ្នាក់នេះទេ</td></tr>`;
+            } else {
+                const studentById = {};
+                studentsList.forEach(s => { studentById[s.id] = s; });
+
+                tbody.innerHTML = ranked.map((item, idx) => {
+                    const stu = studentById[item.studentId];
+                    if (!stu) return '';
+                    const rk = rankMap[stu.id] || (idx + 1);
+                    const rankCls = rk === 1 ? 'rank-badge rank-1' : (rk === 2 ? 'rank-badge rank-2' : (rk === 3 ? 'rank-badge rank-3' : 'rank-badge'));
+                    const gradeCls = getGradeColorClass(item.gradeLabel, item.avgScore);
+                    const gradeStyle = getGradeCustomInlineStyle(item.gradeLabel, item.avgScore, gradeRulesList);
+
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${stu.student_code || stu.id}</td>
+                            <td class="left"><strong>${stu.full_name}</strong></td>
+                            <td>${stu.gender || '-'}</td>
+                            <td>${formatBirthDate(stu.date_of_birth)}</td>
+                            <td><strong>${item.totalScore}</strong></td>
+                            <td><strong>${item.avgScore.toFixed(2)}</strong></td>
+                            <td><span class="${rankCls}">${rk}</span></td>
+                            <td><span class="grade-badge ${gradeCls}" style="${gradeStyle}">${item.gradeLabel}</span></td>
+                            <td></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const totalStudents = studentsList.length;
+            const totalFemale = studentsList.filter(s => isFemaleGender(s.gender)).length;
+
+            let passedCount = 0;
+            let passedFemaleCount = 0;
+
+            const STANDARD_KM_GRADES = [
+                { grade_label: 'ល្អប្រសើរ', grade_code_en: 'A', min_score: 8.5, max_score: 10, sort_order: 1 },
+                { grade_label: 'ល្អណាស់', grade_code_en: 'B', min_score: 8.0, max_score: 8.49, sort_order: 2 },
+                { grade_label: 'ល្អ', grade_code_en: 'C', min_score: 7.0, max_score: 7.99, sort_order: 3 },
+                { grade_label: 'បង្គួរ', grade_code_en: 'D', min_score: 6.5, max_score: 6.99, sort_order: 4 },
+                { grade_label: 'មធ្យម', grade_code_en: 'E', min_score: 5.0, max_score: 6.49, sort_order: 5 },
+                { grade_label: 'ខ្សោយ', grade_code_en: 'F', min_score: 0, max_score: 4.99, sort_order: 6 }
+            ];
+
+            const dbRulesSorted = [...(gradeRulesList || [])].sort(
+                (a, b) => Number(a.sort_order ?? 999) - Number(b.sort_order ?? 999)
+            );
+
+            const mergedRules = [...dbRulesSorted];
+            STANDARD_KM_GRADES.forEach(std => {
+                const existsInDb = mergedRules.some(r => {
+                    const dbLbl = String(r.grade_label || '').trim();
+                    const dbEn = String(r.grade_code_en || '').trim().toUpperCase();
+                    return dbLbl === std.grade_label || (dbEn && dbEn === std.grade_code_en);
+                });
+                if (!existsInDb) {
+                    mergedRules.push(std);
+                }
+            });
+
+            const ruleCountsMap = {};
+            mergedRules.forEach((rule, idx) => {
+                const label = formatGradeLabel(rule, idx);
+                ruleCountsMap[label] = 0;
+            });
+
+            studentsList.forEach(stu => {
+                const sum = computeStudentSummary(stu.id);
+                if (sum.avgScore >= 5) {
+                    passedCount++;
+                    if (isFemaleGender(stu.gender)) passedFemaleCount++;
+                }
+                const gLbl = sum.gradeLabel || '-';
+                ruleCountsMap[gLbl] = (ruleCountsMap[gLbl] || 0) + 1;
+            });
+
+            const gradeSummaryItems = mergedRules.map((rule, idx) => {
+                const label = formatGradeLabel(rule, idx);
+                const cnt = ruleCountsMap[label] || 0;
+                return `<div>និទ្ទេស ${label} ៖ <span class="stat-red">${cnt}</span> នាក់</div>`;
+            });
+
+            const gradeSummaryRowsHtml = [];
+            for (let i = 0; i < gradeSummaryItems.length; i += 3) {
+                const chunk = gradeSummaryItems.slice(i, i + 3).join('');
+                gradeSummaryRowsHtml.push(`<div class="summary-row-triple">${chunk}</div>`);
+            }
+
+            if (footerContainer) {
+                footerContainer.innerHTML = `
+                    <div class="summary-sheet-box">
+                        <div class="summary-row-quad">
+                            <div>បញ្ឈប់បញ្ជីត្រឹមចំនួនសិស្សសរុប៖ <span class="stat-red">${totalStudents}</span> នាក់</div>
+                            <div>ស្រី៖ <span class="stat-red">${totalFemale}</span> នាក់</div>
+                            <div>សិស្សជាប់មធ្យមភាគ៖ <span class="stat-red">${passedCount}</span> នាក់</div>
+                            <div>ស្រី៖ <span class="stat-red">${passedFemaleCount}</span> នាក់</div>
+                        </div>
+
+                        ${gradeSummaryRowsHtml.join('')}
+
+                        <div class="signatures-sheet-grid">
+                            <div>
+                                <div class="sig-bold">បានឃើញ និងឯកភាព</div>
+                                <div class="sig-bold">${escapeHtmlCell(mgmtRoleText)}</div>
+                                <div class="sig-space"></div>
+                                ${principalNameText ? `<div class="sig-bold">${escapeHtmlCell(principalNameText)}</div>` : ''}
+                            </div>
+                            <div>
+                                <div>ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥...</div>
+                                <div>${escapeHtmlCell(issuedLocationLine)}</div>
+                                <div class="sig-bold">គ្រូបន្ទុកថ្នាក់</div>
+                                <div class="sig-space"></div>
+                                ${homeroomTeacherText ? `<div class="sig-bold">${escapeHtmlCell(homeroomTeacherText)}</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderScoreEntryTable() {
+            const thead = document.getElementById('score-entry-thead');
+            const tbody = document.getElementById('score-entry-tbody');
+            if (!thead || !tbody) return;
+
+            const subHeadersHtml = subjectsList.map(sub => {
+                const parts = getSubComponents(sub);
+                if (parts.length > 0) {
+                    const partLabels = parts.map(p => `${p.name} (${p.max_score})`).join(' + ');
+                    return `<th>
+                        <div>${sub.subject_name}</div>
+                        <div class="sub-header">${partLabels} | x${sub.coefficient || 1}</div>
+                    </th>`;
+                }
+                return `<th>
+                    <div>${sub.subject_name}</div>
+                    <div class="sub-header">ពេញ ${sub.max_score || 10} | x${sub.coefficient || 1}</div>
+                </th>`;
+            }).join('');
+
+            thead.innerHTML = `
+                <tr>
+                    <th>អត្តលេខ</th>
+                    <th class="left">ឈ្មោះ</th>
+                    <th>ភេទ</th>
+                    ${subHeadersHtml}
+                    <th>ពិន្ទុសរុប</th>
+                    <th>ម.ភាគ</th>
+                    <th>ចំ.ថ្នាក់</th>
+                    <th>និទ្ទេស</th>
+                </tr>
+            `;
+
+            if (studentsList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${7 + subjectsList.length}">មិនទាន់មានសិស្សក្នុងថ្នាក់នេះទេ</td></tr>`;
+                return;
+            }
+
+            if (subjectsList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7">មិនទាន់មានមុខវិជ្ជាដែលបានកំណត់សម្រាប់ "${selectedPeriod}" ទេ (សូមពិនិត្យក្នុង បញ្ជីមុខវិជ្ជា)</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = studentsList.map(stu => {
+                const stScores = scoreMapByStudent[stu.id] || {};
+                const subCellsHtml = subjectsList.map(sub => {
+                    const parts = getSubComponents(sub);
+                    const entry = stScores[sub.id] || { total: 0, parts: {} };
+
+                    if (parts.length > 0) {
+                        const partInputs = parts.map(p => {
+                            const val = entry.parts?.[p.name] ?? 0;
+                            return `
+                                <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                    <span style="font-size:10px; color:#64748b;">${p.name}</span>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        max="${p.max_score || 10}"
+                                        id="part_${stu.id}_${sub.id}_${encodeURIComponent(p.name)}"
+                                        class="sub-score-input"
+                                        value="${val}"
+                                        onchange="onSubPartChange(${stu.id}, ${sub.id})"
+                                    >
+                                </div>
+                            `;
+                        }).join('');
+
+                        return `
+                            <td>
+                                <div style="display:flex; gap:4px; justify-content:center; align-items:flex-end; flex-wrap:wrap;">
+                                    ${partInputs}
+                                    <div style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                        <span style="font-size:10px; font-weight:bold; color:#0284c7;">សរុប</span>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            id="sub_total_${stu.id}_${sub.id}"
+                                            class="score-input"
+                                            value="${entry.total ?? 0}"
+                                            readonly
+                                            style="background:#e0f2fe; font-weight:bold;"
+                                        >
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                    }
+
+                    const val = entry.total ?? 0;
+                    return `
+                        <td>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="${sub.max_score || 10}"
+                                id="sub_total_${stu.id}_${sub.id}"
+                                class="score-input"
+                                value="${val}"
+                                onchange="onSubjectTotalChange(${stu.id}, ${sub.id})"
+                            >
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td>${stu.student_code || stu.id}</td>
+                        <td class="left"><strong>${stu.full_name}</strong></td>
+                        <td>${stu.gender || '-'}</td>
+                        ${subCellsHtml}
+                        <td><strong id="row_total_${stu.id}">0</strong></td>
+                        <td><strong id="row_avg_${stu.id}">0.00</strong></td>
+                        <td id="row_rank_${stu.id}"><span class="rank-badge">-</span></td>
+                        <td id="row_grade_${stu.id}"><span class="grade-badge grade-default">-</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            recalculateAllRows();
+        }
+
+        function escapeHtmlCell(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function normalizeKeyText(str) {
+            return String(str ?? '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function isSameCodeValue(a, b) {
+            const sa = normalizeKeyText(a);
+            const sb = normalizeKeyText(b);
+            if (!sa || !sb) return false;
+            if (sa === sb) return true;
+            const stripZeroA = sa.replace(/^0+/, '') || '0';
+            const stripZeroB = sb.replace(/^0+/, '') || '0';
+            if (stripZeroA === stripZeroB) return true;
+            const numA = Number(sa);
+            const numB = Number(sb);
+            if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA === numB) return true;
+            return false;
+        }
+
+        function findSubjectFuzzy(titleText) {
+            const clean = normalizeKeyText(titleText);
+            if (!clean) return null;
+            return (subjectsList || []).find(s => normalizeKeyText(s.subject_name) === clean)
+                || (subjectsList || []).find(s => normalizeKeyText(s.subject_name).includes(clean) || clean.includes(normalizeKeyText(s.subject_name)))
+                || null;
+        }
+
+        function downloadBlobFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function updateWorkingFileBadge() {
+            const el = document.getElementById('working-excel-badge');
+            if (!el) return;
+            if (workingExcelFileName) {
+                el.style.display = 'inline-block';
+                el.textContent = `📎 ហ្វាល់គោលដៅ៖ ${workingExcelFileName}`;
+            } else {
+                el.style.display = 'none';
+                el.textContent = '';
+            }
+        }
+
+        function buildRowsForDynamicXls(includeComputedResults = false) {
+            const summaries = studentsList.map(stu => ({
+                student_id: stu.id,
+                ...computeStudentSummary(stu.id)
+            }));
+            const sorted = [...summaries].sort((a, b) => b.avgScore - a.avgScore);
+            const rankMap = {};
+            let currentRank = 1;
+            sorted.forEach((item, idx) => {
+                if (idx > 0 && item.avgScore < sorted[idx - 1].avgScore) {
+                    currentRank = idx + 1;
+                }
+                rankMap[item.student_id] = currentRank;
+            });
+
+            return studentsList.map((stu, idx) => {
+                const stScores = scoreMapByStudent[stu.id] || {};
+                const row = [
+                    idx + 1,
+                    stu.student_code || stu.id,
+                    stu.full_name || '',
+                    stu.gender || '',
+                    formatBirthDate(stu.date_of_birth)
+                ];
+
+                (subjectsList || []).forEach(sub => {
+                    const entry = stScores[sub.id];
+                    const parts = getSubComponents(sub);
+                    if (parts.length > 0) {
+                        parts.forEach(p => {
+                            const val = entry?.parts?.[p.name];
+                            row.push(includeComputedResults ? (val ?? 0) : '');
+                        });
+                    } else {
+                        const val = entry?.total;
+                        row.push(includeComputedResults ? (val ?? 0) : '');
+                    }
+                });
+
+                if (includeComputedResults) {
+                    const sum = computeStudentSummary(stu.id);
+                    row.push(sum.totalScore, Number(sum.avgScore.toFixed(2)), rankMap[stu.id] || '', sum.gradeLabel);
+                } else {
+                    row.push('', '', '', '');
+                }
+
+                return row;
+            });
+        }
+
+        function buildRealXlsxWorkbook(includeComputedResults = false) {
+            const clsObj = getSelectedClassObj();
+            const academicYear = clsObj?.academic_year || currentSchool?.academic_year || 'ឆ្នាំសិក្សា';
+            const titleText = `បញ្ជីសម្រង់ពិន្ទុប្រចាំ${selectedPeriod} ${academicYear}`;
+
+            const topHeader = ['ល.រ', 'អត្តលេខ', 'គោត្តនាម និងនាម', 'ភេទ', 'ថ្ងៃខែឆ្នាំកំណើត'];
+            const subHeader = ['', '', '', '', ''];
+            const merges = [
+                { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } },
+                { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
+                { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
+                { s: { r: 1, c: 3 }, e: { r: 2, c: 3 } },
+                { s: { r: 1, c: 4 }, e: { r: 2, c: 4 } }
+            ];
+
+            let colIdx = 5;
+            (subjectsList || []).forEach(sub => {
+                const parts = getSubComponents(sub);
+                if (parts.length > 0) {
+                    const startC = colIdx;
+                    parts.forEach((p, idx) => {
+                        topHeader.push(idx === 0 ? sub.subject_name : '');
+                        subHeader.push(p.name);
+                        colIdx++;
+                    });
+                    if (parts.length > 1) {
+                        merges.push({ s: { r: 1, c: startC }, e: { r: 1, c: colIdx - 1 } });
+                    }
+                } else {
+                    topHeader.push(sub.subject_name);
+                    subHeader.push('');
+                    merges.push({ s: { r: 1, c: colIdx }, e: { r: 2, c: colIdx } });
+                    colIdx++;
+                }
+            });
+
+            const resStartC = colIdx;
+            topHeader.push('លទ្ធផល', '', '', 'និទ្ទេស');
+            subHeader.push('ពិន្ទុសរុប', 'មធ្យមភាគ', 'ចំណាត់ថ្នាក់', '');
+            merges.push({ s: { r: 1, c: resStartC }, e: { r: 1, c: resStartC + 2 } });
+            merges.push({ s: { r: 1, c: resStartC + 3 }, e: { r: 2, c: resStartC + 3 } });
+
+            const totalCols = topHeader.length;
+            const titleRow = [titleText, ...Array(Math.max(0, totalCols - 1)).fill('')];
+            merges.unshift({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
+
+            const dataRows = buildRowsForDynamicXls(includeComputedResults);
+            const aoa = [titleRow, topHeader, subHeader, ...dataRows];
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = merges;
+            ws['!cols'] = [
+                { wch: 6 }, { wch: 12 }, { wch: 24 }, { wch: 8 }, { wch: 15 },
+                ...Array(Math.max(0, totalCols - 5)).fill({ wch: 13 })
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const safeSheetName = (`សម្រង់ពិន្ទុ_${selectedPeriod}`).slice(0, 31);
+            XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+            return wb;
+        }
+
+        // ១. បង្កើត Newfile Excel (បើកផ្ទាំង Save As ដូចនាំចូល)
+        async function createNewScoreExcel() {
+            if (!subjectsList || subjectsList.length === 0) {
+                alert(`មិនទាន់មានមុខវិជ្ជាសម្រាប់ "${selectedPeriod}" ទេ សូមកំណត់មុខវិជ្ជាជាមុនសិន។`);
+                return;
+            }
+
+            const clsObj = getSelectedClassObj();
+            const className = (clsObj?.class_name || 'ថ្នាក់').replace(/[\\/:*?"<>|]/g, '_');
+            const safePeriod = (selectedPeriod || 'ខែ').replace(/[\\/:*?"<>|]/g, '_');
+            const defaultFileName = `បញ្ជីសម្រង់ពិន្ទុ_${className}_${safePeriod}.xlsx`;
+
+            const wb = buildRealXlsxWorkbook(false);
+            const xlsxArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+            if (window.showSaveFilePicker) {
+                try {
+                    const fileHandle = await window.showSaveFilePicker({
+                        suggestedName: defaultFileName,
+                        types: [{
+                            description: 'Excel Workbook (*.xlsx)',
+                            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                        }]
+                    });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(xlsxArrayBuffer);
+                    await writable.close();
+
+                    workingExcelFileHandle = fileHandle;
+                    workingExcelFileName = fileHandle.name;
+                    updateWorkingFileBadge();
+                    alert(`បានបង្កើតហ្វាល់ "${fileHandle.name}" រួចរាល់! ពេលចុច "នាំពិន្ទុចេញតាមខែ" វានឹងបញ្ចូលពិន្ទុទៅក្នុងហ្វាល់នេះដោយផ្ទាល់។`);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('showSaveFilePicker fallback:', err);
+                }
+            }
+
+            const blob = new Blob([xlsxArrayBuffer], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+            workingExcelFileName = defaultFileName;
+            updateWorkingFileBadge();
+            downloadBlobFile(blob, defaultFileName);
+            alert(`បានបង្កើតហ្វាល់ "${defaultFileName}" រួចរាល់!`);
+        }
+
+        function injectScoresIntoExistingWorkbook(existingWb) {
+            const targetSheetName = existingWb.SheetNames.find(name => name !== '_META') || existingWb.SheetNames[0];
+            const sheet = existingWb.Sheets[targetSheetName];
+            const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+            if (!aoa || aoa.length === 0) {
+                return buildRealXlsxWorkbook(true);
+            }
+
+            let headerRowIdx = -1;
+            for (let r = 0; r < aoa.length; r++) {
+                const rowStr = (aoa[r] || []).map(c => normalizeKeyText(c));
+                if (rowStr.some(c => c.includes('គោត្តនាម') || c === 'ឈ្មោះ' || c === 'អត្តលេខ' || c === 'ឈ្មោះសិស្ស')) {
+                    headerRowIdx = r;
+                    break;
+                }
+            }
+            if (headerRowIdx < 0) {
+                return buildRealXlsxWorkbook(true);
+            }
+
+            const hdrCells = (aoa[headerRowIdx] || []).map(c => normalizeKeyText(c));
+            const foundCode = hdrCells.findIndex(c => c === 'អត្តលេខ' || c.toLowerCase() === 'code');
+            const foundName = hdrCells.findIndex(c => c.includes('គោត្តនាម') || c === 'ឈ្មោះ' || c === 'ឈ្មោះសិស្ស' || c.toLowerCase() === 'name');
+            const codeColIdx = foundCode >= 0 ? foundCode : 1;
+            const nameColIdx = foundName >= 0 ? foundName : 2;
+
+            const groupRow = aoa[headerRowIdx] || [];
+            const subHeaderRow = (headerRowIdx + 1 < aoa.length) ? (aoa[headerRowIdx + 1] || []) : [];
+
+            const expandedGroupNames = [];
+            let lastGroup = '';
+            const maxCols = Math.max(groupRow.length, subHeaderRow.length);
+            for (let c = 0; c < maxCols; c++) {
+                const gCell = normalizeKeyText(groupRow[c]);
+                if (gCell) lastGroup = gCell;
+                expandedGroupNames[c] = gCell || lastGroup || '';
+            }
+
+            const hasSubHeaderRow = subHeaderRow.some(c => {
+                const t = normalizeKeyText(c);
+                return t && !['ពិន្ទុសរុប', 'មធ្យមភាគ', 'និទ្ទេស', 'ចំណាត់ថ្នាក់', 'ផ្សេងៗ'].includes(t);
+            });
+            const startDataRow = hasSubHeaderRow ? headerRowIdx + 2 : headerRowIdx + 1;
+
+            const summaries = studentsList.map(stu => ({
+                student_id: stu.id,
+                ...computeStudentSummary(stu.id)
+            }));
+            const sorted = [...summaries].sort((a, b) => b.avgScore - a.avgScore);
+            const rankMap = {};
+            let currentRank = 1;
+            sorted.forEach((item, idx) => {
+                if (idx > 0 && item.avgScore < sorted[idx - 1].avgScore) currentRank = idx + 1;
+                rankMap[item.student_id] = currentRank;
+            });
+
+            for (let rIdx = startDataRow; rIdx < aoa.length; rIdx++) {
+                const row = aoa[rIdx];
+                if (!row || row.length === 0) continue;
+
+                const codeVal = normalizeKeyText(row[codeColIdx]);
+                const nameVal = normalizeKeyText(row[nameColIdx]);
+                if (!codeVal && !nameVal) continue;
+
+                const matchedStudent = studentsList.find(stu =>
+                    (nameVal && normalizeKeyText(stu.full_name) === nameVal) ||
+                    (codeVal && (isSameCodeValue(stu.student_code, codeVal) || isSameCodeValue(stu.id, codeVal)))
+                );
+                if (!matchedStudent) continue;
+
+                const stScores = scoreMapByStudent[matchedStudent.id] || {};
+                const sum = computeStudentSummary(matchedStudent.id);
+
+                for (let c = 0; c < maxCols; c++) {
+                    if (c === codeColIdx || c === nameColIdx) continue;
+                    const subColTitle = normalizeKeyText(subHeaderRow[c] || '');
+                    const grpColTitle = normalizeKeyText(expandedGroupNames[c] || '');
+                    const colTitle = subColTitle || grpColTitle;
+
+                    let valToWrite = undefined;
+                    if (colTitle === 'ពិន្ទុសរុប') {
+                        valToWrite = sum.totalScore;
+                    } else if (colTitle === 'មធ្យមភាគ') {
+                        valToWrite = Number(sum.avgScore.toFixed(2));
+                    } else if (colTitle === 'ចំណាត់ថ្នាក់') {
+                        valToWrite = rankMap[matchedStudent.id] || '';
+                    } else if (colTitle === 'និទ្ទេស') {
+                        valToWrite = sum.gradeLabel;
+                    } else if (!['ល.រ', 'ភេទ', 'ថ្ងៃខែឆ្នាំកំណើត', 'ផ្សេងៗ'].includes(colTitle)) {
+                        const targetSub = (grpColTitle ? findSubjectFuzzy(grpColTitle) : null) || findSubjectFuzzy(subColTitle);
+                        if (targetSub) {
+                            const entry = stScores[targetSub.id] || { total: 0, parts: {} };
+                            const parts = getSubComponents(targetSub);
+                            if (parts.length > 0 && subColTitle && normalizeKeyText(subColTitle) !== normalizeKeyText(targetSub.subject_name)) {
+                                const matchedPart = parts.find(p => normalizeKeyText(p.name) === subColTitle);
+                                const partKey = matchedPart ? matchedPart.name : subColTitle;
+                                valToWrite = entry.parts?.[partKey] ?? 0;
+                            } else {
+                                valToWrite = entry.total ?? 0;
+                            }
+                        }
+                    }
+
+                    if (valToWrite !== undefined) {
+                        const cellAddr = XLSX.utils.encode_cell({ r: rIdx, c });
+                        const isNumber = typeof valToWrite === 'number';
+                        sheet[cellAddr] = {
+                            t: isNumber ? 'n' : 's',
+                            v: valToWrite
+                        };
+                    }
+                }
+            }
+
+            return existingWb;
+        }
+
+        // ២. នាំពិន្ទុចេញដាក់ក្នុង Newfile Excel ដែលបានបង្កើត (ធ្វើដូចនាំចូល)
+        async function exportScoresByMonth() {
+            if (!subjectsList || subjectsList.length === 0) {
+                alert(`មិនទាន់មានមុខវិជ្ជាសម្រាប់ "${selectedPeriod}" ទេ។`);
+                return;
+            }
+            recalculateAllRows();
+
+            if (window.showOpenFilePicker) {
+                try {
+                    let targetHandle = workingExcelFileHandle;
+                    if (!targetHandle) {
+                        const [pickedHandle] = await window.showOpenFilePicker({
+                            multiple: false,
+                            types: [{
+                                description: 'Excel Workbook (*.xlsx, *.xls)',
+                                accept: {
+                                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+                                    'application/vnd.ms-excel': ['.xls']
+                                }
+                            }]
+                        });
+                        targetHandle = pickedHandle;
+                    }
+
+                    const fileObj = await targetHandle.getFile();
+                    const buf = await fileObj.arrayBuffer();
+                    const existingWb = XLSX.read(new Uint8Array(buf), { type: 'array', cellStyles: true });
+                    const updatedWb = injectScoresIntoExistingWorkbook(existingWb);
+                    const outBuffer = XLSX.write(updatedWb, { bookType: 'xlsx', type: 'array' });
+
+                    const writable = await targetHandle.createWritable();
+                    await writable.write(outBuffer);
+                    await writable.close();
+
+                    workingExcelFileHandle = targetHandle;
+                    workingExcelFileName = targetHandle.name;
+                    updateWorkingFileBadge();
+                    alert(`បាននាំពិន្ទុចេញដាក់ក្នុងហ្វាល់ "${targetHandle.name}" រួចរាល់!`);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('Direct write to Excel handle failed, falling back to download:', err);
+                }
+            }
+
+            const clsObj = getSelectedClassObj();
+            const className = (clsObj?.class_name || 'ថ្នាក់').replace(/[\\/:*?"<>|]/g, '_');
+            const safePeriod = (selectedPeriod || 'ខែ').replace(/[\\/:*?"<>|]/g, '_');
+            const targetFileName = workingExcelFileName || `បញ្ជីសម្រង់ពិន្ទុ_${className}_${safePeriod}.xlsx`;
+
+            const wb = buildRealXlsxWorkbook(true);
+            const outBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([outBuffer], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+            workingExcelFileName = targetFileName;
+            updateWorkingFileBadge();
+            downloadBlobFile(blob, targetFileName);
+        }
+
+        // ៣. នាំចូលយកតែពិន្ទុប្រឡង
+        function triggerOpenScoreFile() {
+            const input = document.getElementById('score-import-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleScoreFileImported(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                try {
+                    workingExcelFileName = file.name;
+                    updateWorkingFileBadge();
+
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const targetSheetName = workbook.SheetNames.find(name => name !== '_META') || workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[targetSheetName];
+                    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+                    if (!aoa || aoa.length === 0) {
+                        alert('ហ្វាល់ទទេ មិនមានទិន្នន័យទេ។');
+                        return;
+                    }
+
+                    let headerRowIdx = -1;
+                    for (let r = 0; r < aoa.length; r++) {
+                        const rowStr = (aoa[r] || []).map(c => normalizeKeyText(c));
+                        if (rowStr.some(c => c.includes('គោត្តនាម') || c === 'ឈ្មោះ' || c === 'អត្តលេខ' || c === 'ឈ្មោះសិស្ស')) {
+                            headerRowIdx = r;
+                            break;
+                        }
+                    }
+
+                    let codeColIdx = 1;
+                    let nameColIdx = 2;
+                    if (headerRowIdx >= 0) {
+                        const hdrCells = (aoa[headerRowIdx] || []).map(c => normalizeKeyText(c));
+                        const foundCode = hdrCells.findIndex(c => c === 'អត្តលេខ' || c.toLowerCase() === 'code');
+                        const foundName = hdrCells.findIndex(c => c.includes('គោត្តនាម') || c === 'ឈ្មោះ' || c === 'ឈ្មោះសិស្ស' || c.toLowerCase() === 'name');
+                        if (foundCode >= 0) codeColIdx = foundCode;
+                        if (foundName >= 0) nameColIdx = foundName;
+                    }
+
+                    const groupRow = headerRowIdx >= 0 ? (aoa[headerRowIdx] || []) : [];
+                    const subHeaderRow = (headerRowIdx >= 0 && headerRowIdx + 1 < aoa.length) ? (aoa[headerRowIdx + 1] || []) : [];
+
+                    const expandedGroupNames = [];
+                    let lastGroup = '';
+                    const maxCols = Math.max(groupRow.length, subHeaderRow.length, ...(aoa.map(r => (r || []).length)));
+                    for (let c = 0; c < maxCols; c++) {
+                        const gCell = normalizeKeyText(groupRow[c]);
+                        if (gCell) lastGroup = gCell;
+                        expandedGroupNames[c] = gCell || lastGroup || '';
+                    }
+
+                    let startDataRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 0;
+                    const hasSubHeaderRow = subHeaderRow.some(c => {
+                        const t = normalizeKeyText(c);
+                        return t && !['ពិន្ទុសរុប', 'មធ្យមភាគ', 'និទ្ទេស', 'ចំណាត់ថ្នាក់', 'ផ្សេងៗ'].includes(t);
+                    });
+                    if (headerRowIdx >= 0 && hasSubHeaderRow) {
+                        startDataRow = headerRowIdx + 2;
+                    }
+
+                    const NON_EXAM_COLS = new Set([
+                        'ល.រ', 'អត្តលេខ', 'គោត្តនាម និងនាម', 'ឈ្មោះ', 'ភេទ', 'ថ្ងៃខែឆ្នាំកំណើត',
+                        'ពិន្ទុសរុប', 'មធ្យមភាគ', 'ម.ភាគ', 'និទ្ទេស', 'ចំណាត់ថ្នាក់', 'ចំ.ថ្នាក់', 'ផ្សេងៗ'
+                    ]);
+
+                    let hasAnyFilledScoreInFile = false;
+                    let matchedStudentsCount = 0;
+                    let appliedStudentsCount = 0;
+                    const touchedPairs = new Set();
+
+                    for (let rIdx = startDataRow; rIdx < aoa.length; rIdx++) {
+                        const row = aoa[rIdx];
+                        if (!row || row.length === 0) continue;
+
+                        const codeVal = normalizeKeyText(row[codeColIdx]);
+                        const nameVal = normalizeKeyText(row[nameColIdx]);
+                        if (!codeVal && !nameVal) continue;
+
+                        const matchedStudent = studentsList.find(stu =>
+                            (nameVal && normalizeKeyText(stu.full_name) === nameVal) ||
+                            (codeVal && (isSameCodeValue(stu.student_code, codeVal) || isSameCodeValue(stu.id, codeVal)))
+                        );
+                        if (!matchedStudent) continue;
+                        matchedStudentsCount++;
+
+                        if (!scoreMapByStudent[matchedStudent.id]) {
+                            scoreMapByStudent[matchedStudent.id] = {};
+                        }
+
+                        let studentGotScore = false;
+
+                        for (let c = 0; c < row.length; c++) {
+                            if (c === codeColIdx || c === nameColIdx) continue;
+                            const rawCell = row[c];
+                            if (rawCell === '' || rawCell === null || rawCell === undefined) continue;
+                            const numVal = Number(rawCell);
+                            if (Number.isNaN(numVal)) continue;
+
+                            const subColTitle = normalizeKeyText(subHeaderRow[c] || '');
+                            const grpColTitle = normalizeKeyText(expandedGroupNames[c] || '');
+                            if (NON_EXAM_COLS.has(subColTitle) || NON_EXAM_COLS.has(grpColTitle)) {
+                                continue;
+                            }
+
+                            const targetSub = (grpColTitle ? findSubjectFuzzy(grpColTitle) : null) || findSubjectFuzzy(subColTitle);
+                            if (!targetSub) continue;
+
+                            hasAnyFilledScoreInFile = true;
+                            const cleanVal = Number(Math.max(0, numVal).toFixed(2));
+
+                            if (!scoreMapByStudent[matchedStudent.id][targetSub.id]) {
+                                scoreMapByStudent[matchedStudent.id][targetSub.id] = { total: 0, parts: {} };
+                            }
+
+                            const parts = getSubComponents(targetSub);
+                            if (parts.length > 0 && subColTitle && normalizeKeyText(subColTitle) !== normalizeKeyText(targetSub.subject_name)) {
+                                const matchedPart = parts.find(p => normalizeKeyText(p.name) === subColTitle);
+                                const partKey = matchedPart ? matchedPart.name : subColTitle;
+                                scoreMapByStudent[matchedStudent.id][targetSub.id].parts[partKey] = cleanVal;
+
+                                const sumP = parts.reduce((acc, prt) => {
+                                    return acc + (Number(scoreMapByStudent[matchedStudent.id][targetSub.id].parts?.[prt.name]) || 0);
+                                }, 0);
+                                scoreMapByStudent[matchedStudent.id][targetSub.id].total = Number(sumP.toFixed(2));
+                                touchedPairs.add(`${matchedStudent.id}_${targetSub.id}`);
+                            } else {
+                                scoreMapByStudent[matchedStudent.id][targetSub.id].total = cleanVal;
+                                touchedPairs.add(`${matchedStudent.id}_${targetSub.id}`);
+                            }
+
+                            studentGotScore = true;
+                        }
+
+                        if (studentGotScore) appliedStudentsCount++;
+                    }
+
+                    renderScoreEntryTable();
+
+                    touchedPairs.forEach(pairKey => {
+                        const [stuIdStr, subIdStr] = pairKey.split('_');
+                        const stuId = Number(stuIdStr);
+                        const subId = Number(subIdStr);
+                        const sub = subjectsList.find(s => Number(s.id) === subId);
+                        const entry = scoreMapByStudent[stuId]?.[subId];
+                        if (!sub || !entry) return;
+
+                        const parts = getSubComponents(sub);
+                        if (parts.length > 0) {
+                            parts.forEach(p => {
+                                const inputEl = document.getElementById(`part_${stuId}_${subId}_${encodeURIComponent(p.name)}`);
+                                if (inputEl && entry.parts && Object.prototype.hasOwnProperty.call(entry.parts, p.name)) {
+                                    inputEl.value = entry.parts[p.name];
+                                }
+                            });
+                            onSubPartChange(stuId, subId);
+                        } else {
+                            const totalEl = document.getElementById(`sub_total_${stuId}_${subId}`);
+                            if (totalEl) totalEl.value = entry.total ?? 0;
+                            onSubjectTotalChange(stuId, subId);
+                        }
+                    });
+
+                    recalculateAllRows();
+
+                    if (!hasAnyFilledScoreInFile) {
+                        alert(`ហ្វាល់ "${file.name}" មិនមានពិន្ទុប្រឡងណាមួយត្រូវបានបំពេញទេ។`);
+                    } else if (matchedStudentsCount === 0) {
+                        alert(`មិនឃើញឈ្មោះ ឬអត្តលេខសិស្សក្នុងហ្វាល់ "${file.name}" ត្រូវនឹងសិស្សក្នុងថ្នាក់នេះទេ។`);
+                    } else if (appliedStudentsCount === 0) {
+                        alert(`ឈ្មោះមុខវិជ្ជាក្នុងហ្វាល់មិនត្រូវនឹងមុខវិជ្ជាក្នុង "${selectedPeriod}" នៃថ្នាក់នេះទេ។`);
+                    } else {
+                        alert(`បាននាំចូលតែពិន្ទុប្រឡងពីហ្វាល់ "${file.name}" សម្រាប់សិស្ស ${appliedStudentsCount} នាក់ រួចរាល់! សូមចុច "💾 រក្សាទុកពិន្ទុ"។`);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('មិនអាចអានហ្វាល់ពិន្ទុបានទេ។');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function saveAllScores() {
+            if (!selectedClassId) {
+                alert('សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន។');
+                return;
+            }
+
+            recalculateAllRows();
+
+            const summaries = studentsList.map(stu => ({
+                student_id: stu.id,
+                ...computeStudentSummary(stu.id)
+            }));
+            const sorted = [...summaries].sort((a, b) => b.avgScore - a.avgScore);
+            const rankMap = {};
+            let currentRank = 1;
+            sorted.forEach((item, idx) => {
+                if (idx > 0 && item.avgScore < sorted[idx - 1].avgScore) {
+                    currentRank = idx + 1;
+                }
+                rankMap[item.student_id] = currentRank;
+            });
+
+            const activeSubjectIds = new Set((subjectsList || []).map(s => String(s.id)));
+
+            const rowsPayload = studentsList.map(stu => {
+                const sum = computeStudentSummary(stu.id);
+                const rawScoresObj = scoreMapByStudent[stu.id] || {};
+                const filteredScoresObj = {};
+                Object.keys(rawScoresObj).forEach(subIdKey => {
+                    if (activeSubjectIds.has(String(subIdKey))) {
+                        filteredScoresObj[subIdKey] = rawScoresObj[subIdKey];
+                    }
+                });
+
+                return {
+                    student_id: stu.id,
+                    scores_by_subject: filteredScoresObj,
+                    total_score: sum.totalScore,
+                    average_score: sum.avgScore,
+                    grade_label: sum.gradeLabel,
+                    rank_order: rankMap[stu.id] || null
+                };
+            });
+
+            const res = await fetch('/api/scores/save-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    school_id: currentSchool?.id || null,
+                    class_id: selectedClassId,
+                    period_label: selectedPeriod,
+                    academic_year: currentSchool?.academic_year || '២០២៦-២០២៧',
+                    rows: rowsPayload
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                alert('រក្សាទុកពិន្ទុបរាជ័យ៖ ' + (data.error || ''));
+                return;
+            }
+            alert(`បានរក្សាទុកពិន្ទុ និងចំណាត់ថ្នាក់សិស្សចំនួន ${data.count} នាក់ ជោគជ័យ!`);
+            await loadScoresPage();
+        }
+
+        async function onFilterChange() {
+            const classEl = document.getElementById('filter_class_id');
+            const periodEl = document.getElementById('filter_period_label');
+            if (classEl) {
+                selectedClassId = Number(classEl.value) || null;
+            }
+            if (periodEl && periodEl.value) {
+                selectedPeriod = periodEl.value;
+                userPickedPeriod = true;
+            }
+            workingExcelFileName = null;
+            workingExcelFileHandle = null;
+            await loadScoresPage();
+        }
+
+        async function loadScoresPage() {
+            const app = document.getElementById('scores-ranking-app');
+            try {
+                const params = new URLSearchParams();
+                const activeSchoolId = localStorage.getItem('admin_selected_school_id');
+                if (activeSchoolId) params.set('school_id', activeSchoolId);
+                if (selectedClassId) params.set('class_id', String(selectedClassId));
+                if (selectedPeriod) params.set('period_label', selectedPeriod);
+
+                const res = await fetch('/api/scores?' + params.toString(), {
+                    cache: 'no-store',
+                    credentials: 'include'
+                });
+                if (res.status === 401) {
+                    app.innerHTML = '<div class="notice">សូម Login ចូលប្រព័ន្ធជាមុនសិន។</div>';
+                    return;
+                }
+
+                const data = await res.json();
+                const isPlatformAdmin = Boolean(data.isPlatformAdmin);
+                currentSchool = data.school || null;
+                classesList = data.classes || [];
+                studentsList = data.students || [];
+                subjectsList = data.subjects || [];
+                gradeRulesList = data.gradeRules || [];
+
+                if (data.selectedClassId) {
+                    selectedClassId = data.selectedClassId;
+                } else if (!selectedClassId && classesList.length > 0) {
+                    selectedClassId = classesList[0].id;
+                }
+
+                if (!userPickedPeriod && data.periodLabel) {
+                    selectedPeriod = data.periodLabel;
+                }
+
+                const storedMode = localStorage.getItem('grade_display_mode');
+                if (storedMode === 'en' || storedMode === 'km') {
+                    gradeDisplayMode = storedMode;
+                } else if (currentSchool?.grade_display_mode === 'en' || currentSchool?.grade_display_mode === 'km') {
+                    gradeDisplayMode = currentSchool.grade_display_mode;
+                }
+
+                if (!isPlatformAdmin && (!currentSchool || !currentSchool.id)) {
+                    app.innerHTML = `
+                        <div class="sticky-header">
+                            <div class="header-left">
+                                <span style="font-weight:bold; font-size:15px;">📊 តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់</span>
+                            </div>
+                        </div>
+                        <div class="notice">
+                            គណនីរបស់អ្នកមិនទាន់ត្រូវបានភ្ជាប់ជាមួយសាលាណាមួយនៅឡើយទេ។ សូមរង់ចាំ Admin កំណត់សាលាឱ្យអ្នក។
+                        </div>
+                    `;
+                    return;
+                }
+
+                scoreMapByStudent = {};
+                (data.scores || []).forEach(sc => {
+                    scoreMapByStudent[sc.student_id] = sc.scores_by_subject || {};
+                });
+
+                const classOptionsHtml = classesList.length > 0
+                    ? classesList.map(c => `<option value="${c.id}" ${Number(c.id) === Number(selectedClassId) ? 'selected' : ''}>${c.class_name} (${c.academic_year || ''})</option>`).join('')
+                    : '<option value="">-- មិនទាន់មានថ្នាក់រៀន --</option>';
+
+                const periods = ['ខែកញ្ញា', 'ខែតុលា', 'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ឆមាសទី១', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ឆមាសទី២', 'ប្រចាំឆ្នាំ'];
+                const periodOptionsHtml = periods.map(p => `<option value="${p}" ${p === selectedPeriod ? 'selected' : ''}>${p}</option>`).join('');
+
+                app.innerHTML = `
+                    <div class="sticky-header">
+                        <div class="header-left">
+                            <span style="font-weight:bold; font-size:15px;">📊 តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់</span>
+                            <span class="school-pill">សាលា៖ ${currentSchool?.school_name || '-'}</span>
+                            <span id="working-excel-badge" class="file-pill" style="display:none;"></span>
+                        </div>
+                        <div class="toolbar">
+                            <button type="button" class="btn btn-teal" onclick="saveAllScores()">💾 រក្សាទុកពិន្ទុ</button>
+                            <button type="button" class="btn btn-slate" onclick="window.print()">🖨️ បោះពុម្ព</button>
+                        </div>
+                    </div>
+
+                    <div class="box filter-box">
+                        <h3>🔎 ជ្រើសរើសថ្នាក់រៀន និងរយៈពេលវាយតម្លៃ</h3>
+                        <div class="filter-grid">
+                            <div class="field-group">
+                                <label>ថ្នាក់រៀន</label>
+                                <select id="filter_class_id" onchange="onFilterChange()">
+                                    ${classOptionsHtml}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ខែ / ឆមាស / ប្រចាំឆ្នាំ</label>
+                                <select id="filter_period_label" onchange="onFilterChange()">
+                                    ${periodOptionsHtml}
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label>ទម្រង់និទ្ទេស</label>
+                                <input id="grade_display_mode_input" type="text" value="${gradeDisplayMode === 'en' ? 'អក្សរ EN (A, B, C...)' : 'ភាសាខ្មែរ'}" readonly style="background:#f8fafc;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tabs-bar">
+                        <button type="button" id="tab-btn-entry" class="tab-btn ${activeTab === 'entry' ? 'active' : ''}" onclick="switchScoreTab('entry')">
+                            📝 តារាងបញ្ចូលពិន្ទុ
+                        </button>
+                        <button type="button" id="tab-btn-ranking" class="tab-btn ${activeTab === 'ranking' ? 'active' : ''}" onclick="switchScoreTab('ranking')">
+                            🏆 តារាងចំណាត់ថ្នាក់
+                        </button>
+                    </div>
+
+                    <div id="tab-panel-entry" class="tab-panel ${activeTab === 'entry' ? 'active' : ''}">
+                        <div class="box">
+                            <h3>📝 តារាងបញ្ចូលពិន្ទុសិស្ស (${selectedPeriod} — ${subjectsList.length} មុខវិជ្ជា)</h3>
+
+                            <div class="entry-actions-bar">
+                                <button type="button" class="btn btn-blue" onclick="createNewScoreExcel()">📄 បង្កើត Newfile (.xlsx)</button>
+                                <button type="button" class="btn btn-indigo" onclick="exportScoresByMonth()">📤 នាំពិន្ទុចេញតាមខែ</button>
+                                <button type="button" class="btn btn-amber" onclick="triggerOpenScoreFile()">📥 បើកហ្វាល់ / នាំចូលយកតែពិន្ទុ</button>
+                                <input
+                                    type="file"
+                                    id="score-import-file-input"
+                                    accept=".xls,.xlsx,.csv"
+                                    style="display:none;"
+                                    onchange="handleScoreFileImported(event)"
+                                >
+                            </div>
+
+                            <div class="table-wrap">
+                                <table>
+                                    <thead id="score-entry-thead"></thead>
+                                    <tbody id="score-entry-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-panel-ranking" class="tab-panel ${activeTab === 'ranking' ? 'active' : ''}">
+                        <div class="box">
+                            <div id="ranking-state-header"></div>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead id="ranking-tab-thead"></thead>
+                                    <tbody id="ranking-tab-tbody"></tbody>
+                                </table>
+                            </div>
+                            <div id="ranking-footer-summary"></div>
+                        </div>
+                    </div>
+                `;
+
+                updateWorkingFileBadge();
+                renderScoreEntryTable();
+            } catch (err) {
+                console.error(err);
+                app.innerHTML = '<div class="notice">មានបញ្ហាក្នុងការទាញទិន្នន័យតារាងពិន្ទុ។</div>';
+            }
+        }
+
+        loadScoresPage();
+    </script>
+</body>
+</html>
