@@ -602,7 +602,7 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
 app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = Number(req.body.school_id || req.adminUser.school_id || 1);
-        const { is_open, active_period, start_date, end_date, note } = req.body;
+        const { is_open, active_period, start_date, end_date, note, payment_qr_url } = req.body;
 
         const { error } = await supabase
             .from('system_schedules')
@@ -613,12 +613,12 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 start_date: start_date || null,
                 end_date: end_date || null,
                 note: note || '',
-                payment_qr_url: req.body.payment_qr_url || '',
+                payment_qr_url: payment_qr_url || '',
                 updated_at: new Date().toISOString()
             }, { onConflict: 'school_id' });
 
         if (error) throw error;
-        res.json({ success: true, message: 'រក្សាទុកកាលប្រើប្រាស់បានជោគជ័យ!' });
+        res.json({ success: true, message: 'រក្សាទុកការកំណត់បានជោគជ័យ!' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
