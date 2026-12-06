@@ -627,7 +627,7 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
 // ─── API សម្រាប់គ្រូផ្ញើសំណើសុំបន្តសិទ្ធិប្រើប្រាស់ (មិនបាច់ Login ចូល Dashboard ទេ) ───
 app.post('/api/mobile/renewal-request', async (req, res) => {
     try {
-        const { user_id, note } = req.body;
+        const { user_id, note, receipt_image } = req.body;
         if (!user_id) return res.status(400).json({ error: 'ខ្វះលេខសម្គាល់គណនី!' });
 
         const { data: user } = await supabase
@@ -638,7 +638,9 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
 
         if (!user) return res.status(404).json({ error: 'រកមិនឃើញគណនីនេះទេ!' });
 
-        // ពិនិត្យក្រែងលោគ្រូបានផ្ញើសំណើរួចហើយ និងកំពុងរង់ចាំ Admin អនុម័ត
+        const receiptUrl = receipt_image || '';
+
+        // ពិនិត្យក្រែងលោគ្រូមានសំណើ pending រួចហើយ -> អាប់ដេតវិក្កយបត្រថ្មីជំនួស
         const { data: existing } = await supabase
             .from('renewal_requests')
             .select('id')
@@ -647,9 +649,18 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
             .maybeSingle();
 
         if (existing) {
+            await supabase
+                .from('renewal_requests')
+                .update({
+                    note: note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់',
+                    ...(receiptUrl ? { receipt_url: receiptUrl } : {}),
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', existing.id);
+
             return res.json({
                 success: true,
-                message: 'សំណើរបស់អ្នកត្រូវបានបញ្ជូនរួចហើយ និងកំពុងរង់ចាំ Admin អនុម័ត!'
+                message: 'បានធ្វើបច្ចុប្បន្នភាពសំណើ និងវិក្កយបត្រជូន Admin រួចរាល់!'
             });
         }
 
@@ -660,13 +671,14 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
             username: user.username,
             amount: user.subscription_fee ?? 0,
             note: note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់',
+            receipt_url: receiptUrl,
             status: 'pending'
         });
 
         if (error) throw error;
         return res.json({
             success: true,
-            message: 'បានផ្ញើសំណើជូនដំណឹងទៅកាន់ Admin រួចរាល់! សូមរង់ចាំការអនុម័ត។'
+            message: 'បានផ្ញើសំណើ និងវិក្កយបត្រជូន Admin រួចរាល់! សូមរង់ចាំការអនុម័ត។'
         });
     } catch (err) {
         return res.status(500).json({ error: err.message });
