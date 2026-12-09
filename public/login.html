@@ -330,6 +330,15 @@
                 <span id="modalFeeText" style="color:#0284c7; font-size:16.5px;">0</span>
             </div>
 
+            <div id="packageSelectGroup" class="input-group" style="margin-top:8px;">
+                <label for="renewalPackageSelect">ជ្រើសរើសកញ្ចប់តម្លៃប្រើប្រាស់៖</label>
+                <select id="renewalPackageSelect" onchange="onPackageChange(this.value)" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-family:inherit; font-size:14px;">
+                    <option value="20,000៛ (១ ខែ)">១ ខែ — 20,000៛ ($5)</option>
+                    <option value="50,000៛ (១ ឆមាស / ៣ ខែ)">១ ឆមាស (៣ ខែ) — 50,000៛ ($12.5)</option>
+                    <option value="100,000៛ (១ ឆ្នាំសិក្សា)" selected>១ ឆ្នាំសិក្សា — 100,000៛ ($25)</option>
+                </select>
+            </div>
+
             <div id="modalQrSection" class="qr-box" style="display:none;">
                 <p style="font-size:12.5px; color:#64748b; margin-bottom:6px;">ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
                 <img id="modalQrImg" src="" alt="Payment QR" />
@@ -424,10 +433,22 @@
             }
         }
 
+        function onPackageChange(val) {
+            document.getElementById('modalFeeText').textContent = val;
+        }
+
         function openRenewalModal() {
             if (!currentRenewalInfo) return;
             const feeVal = Number(currentRenewalInfo.subscription_fee || 0);
-            document.getElementById('modalFeeText').textContent = feeVal > 0 ? feeVal : 'តាមការកំណត់របស់ Admin';
+            const pkgGroup = document.getElementById('packageSelectGroup');
+
+            if (feeVal > 0) {
+                pkgGroup.style.display = 'none';
+                document.getElementById('modalFeeText').textContent = feeVal.toLocaleString() + ' ៛';
+            } else {
+                pkgGroup.style.display = 'block';
+                document.getElementById('modalFeeText').textContent = document.getElementById('renewalPackageSelect').value;
+            }
 
             const qrUrl = currentRenewalInfo.payment_qr_url || '';
             const qrSec = document.getElementById('modalQrSection');
@@ -500,6 +521,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         user_id: currentRenewalInfo.user_id,
+                        amount: document.getElementById('modalFeeText').textContent,
                         note: document.getElementById('renewalNoteInput').value.trim(),
                         receipt_image: receiptBase64
                     })

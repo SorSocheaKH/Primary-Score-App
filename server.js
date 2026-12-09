@@ -688,7 +688,7 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
 // ─── API សម្រាប់គ្រូផ្ញើសំណើសុំបន្តសិទ្ធិប្រើប្រាស់ (មិនបាច់ Login ចូល Dashboard ទេ) ───
 app.post('/api/mobile/renewal-request', async (req, res) => {
     try {
-        const { user_id, note, receipt_image } = req.body;
+        const { user_id, note, receipt_image, amount: reqAmount } = req.body;
         if (!user_id) return res.status(400).json({ error: 'ខ្វះលេខសម្គាល់គណនី!' });
 
         const { data: user } = await supabase
@@ -701,7 +701,17 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
 
         const receiptUrl = receipt_image || '';
 
-        // ពិនិត្យក្រែងលោគ្រូមានសំណើ pending រួចហើយ -> អាប់ដេតវិក្កយបត្រថ្មីជំនួស
+        // ដកស្រង់តម្លៃជាលេខ (ឧ. "100,000៛ (១ ឆ្នាំសិក្សា)" -> 100000) និងបញ្ចូលឈ្មោះកញ្ចប់ក្នុង note
+        const rawAmountStr = reqAmount ? String(reqAmount).trim() : '';
+        const numericParsed = Number(rawAmountStr.replace(/[^0-9.]/g, ''));
+        const finalAmount = (!Number.isNaN(numericParsed) && numericParsed > 0)
+            ? numericParsed
+            : (user.subscription_fee ?? 0);
+
+        const packagePrefix = rawAmountStr ? `[កញ្ចប់៖ ${rawAmountStr}] ` : '';
+        const finalNote = `${packagePrefix}${note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់'}`.trim();
+
+        // ពិនិត្យក្រែងលោគ្រូមានសំណើ pending រួចហើយ -> អាប់ដេតវិក្កយបត្រ និងតម្លៃថ្មីជំនួស
         const { data: existing } = await supabase
             .from('renewal_requests')
             .select('id')
@@ -710,14 +720,17 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
             .maybeSingle();
 
         if (existing) {
-            await supabase
+            const { error: updErr } = await supabase
                 .from('renewal_requests')
                 .update({
-                    note: note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់',
+                    amount: finalAmount,
+                    note: finalNote,
                     ...(receiptUrl ? { receipt_url: receiptUrl } : {}),
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', existing.id);
+
+            if (updErr) throw updErr;
 
             return res.json({
                 success: true,
@@ -730,8 +743,8 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
             school_id: user.school_id,
             full_name: user.full_name || user.username,
             username: user.username,
-            amount: user.subscription_fee ?? 0,
-            note: note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់',
+            amount: finalAmount,
+            note: finalNote,
             receipt_url: receiptUrl,
             status: 'pending'
         });
@@ -766,32 +779,24 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
                 .select('payment_qr_url, bank_account_info, note')
                 .eq('school_id', user.school_id)
                 .maybeSingle();
-            sch = data;
+            if (data && (data.payment_qr_url || data.bank_account_info)) {
+                sch = data;
+            }
         }
 
-        // ២. បើមិនទាន់មាន school_id ឬមិនទាន់មាន QR/លេខគណនី ឱ្យទាញពីការកំណត់រួម (school_id IS NULL)
-        if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
-            const { data: globalSch } = await supabase
+        // ២. Fallback៖ ទាញការកំណត់ទាំងអស់ពី system_schedules ហើយរើសយកជួរណាដែលមាន QR ឬលេខគណនី
+        if (!sch) {
+            const { data: allSchedules } = await supabase
                 .from('system_schedules')
-                .select('payment_qr_url, bank_account_info, note')
-                .is('school_id', null)
-                .or('payment_qr_url.neq.,bank_account_info.neq.')
-                .order('id', { ascending: true })
-                .limit(1)
-                .maybeSingle();
-            if (globalSch) sch = globalSch;
-        }
+                .select('id, school_id, payment_qr_url, bank_account_info, note')
+                .order('id', { ascending: true });
 
-        // ៣. Fallback ចុងក្រោយ៖ ទាញ QR ឬលេខគណនីណាមួយដែល Admin បានរក្សាទុកក្នុង system_schedules
-        if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
-            const { data: anySch } = await supabase
-                .from('system_schedules')
-                .select('payment_qr_url, bank_account_info, note')
-                .or('payment_qr_url.neq.,bank_account_info.neq.')
-                .order('id', { ascending: true })
-                .limit(1)
-                .maybeSingle();
-            if (anySch) sch = anySch;
+            if (Array.isArray(allSchedules)) {
+                sch = allSchedules.find(s =>
+                    (s.payment_qr_url && s.payment_qr_url.trim() !== '') ||
+                    (s.bank_account_info && s.bank_account_info.trim() !== '')
+                ) || null;
+            }
         }
 
         res.json({
