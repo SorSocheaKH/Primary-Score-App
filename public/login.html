@@ -108,11 +108,38 @@
             margin-top: 4px;
         }
         .btn-primary:hover { background: #0369a1; }
+        .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
 
-        .btn-register {
-            background: #0f766e;
-        }
+        .btn-register { background: #0f766e; }
         .btn-register:hover { background: #115e59; }
+
+        .btn-renewal {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1.5px solid #059669;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #059669;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+        .btn-renewal:hover { background: #d1fae5; }
+
+        .alert-error {
+            display: none;
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
 
         .divider {
             display: flex;
@@ -160,6 +187,48 @@
             color: #475569;
             line-height: 1.6;
         }
+
+        /* Modal ស្នើសុំបន្តសិទ្ធិ និងបង្ហោះវិក្កយបត្រ */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 999;
+        }
+        .modal-card {
+            background: #fff;
+            width: 100%;
+            max-width: 410px;
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .fee-banner {
+            background: #e0f2fe;
+            padding: 10px 14px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 12px 0;
+            font-weight: bold;
+        }
+        .qr-box {
+            text-align: center;
+            margin: 10px 0;
+        }
+        .qr-box img {
+            max-width: 185px;
+            max-height: 185px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+        }
     </style>
 </head>
 <body>
@@ -176,7 +245,9 @@
 
         <!-- ទម្រង់ចូលគណនី -->
         <div id="section-login" class="form-section active">
-            <form action="/login" method="POST">
+            <div id="login-error-box" class="alert-error"></div>
+
+            <form id="loginForm" onsubmit="handleWebLogin(event)">
                 <div class="input-group">
                     <label for="login-username">ឈ្មោះគណនី (Username) ឬ Email</label>
                     <input type="text" id="login-username" name="username" required placeholder="បញ្ចូល Username ឬ Email">
@@ -185,8 +256,13 @@
                     <label for="login-password">ពាក្យសម្ងាត់ (Password)</label>
                     <input type="password" id="login-password" name="password" required placeholder="បញ្ចូល Password">
                 </div>
-                <button type="submit" class="btn-primary">ចូលប្រព័ន្ធ (Login)</button>
+                <button type="submit" id="loginSubmitBtn" class="btn-primary">ចូលប្រព័ន្ធ (Login)</button>
             </form>
+
+            <!-- ប៊ូតុងស្នើសុំបន្តសិទ្ធិពេលគណនីត្រូវបានផ្អាក -->
+            <button type="button" id="openRenewalBtn" class="btn-renewal" onclick="openRenewalModal()">
+                💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត (មើល QR និងផ្ញើវិក្កយបត្រ)
+            </button>
 
             <div class="divider"><span>ឬ</span></div>
 
@@ -224,13 +300,166 @@
         </div>
     </div>
 
+    <!-- Modal ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់ -->
+    <div id="renewalModal" class="modal" onclick="if(event.target===this) closeRenewalModal()">
+        <div class="modal-card">
+            <h3 style="font-size:17px; color:#0f172a;">💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត</h3>
+            <div class="fee-banner">
+                <span>តម្លៃសេវាប្រើប្រាស់៖</span>
+                <span id="modalFeeText" style="color:#0284c7; font-size:18px;">0</span>
+            </div>
+
+            <div id="modalQrSection" class="qr-box" style="display:none;">
+                <p style="font-size:12.5px; color:#64748b; margin-bottom:6px;">ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
+                <img id="modalQrImg" src="" alt="Payment QR" />
+            </div>
+
+            <div class="input-group" style="margin-top:10px;">
+                <label for="receiptFileInput">ភ្ជាប់រូបភាពវិក្កយបត្រទូទាត់ប្រាក់ (ចាំបាច់)</label>
+                <input type="file" id="receiptFileInput" accept="image/*" onchange="previewReceiptFile(this)">
+                <img id="receiptPreview" src="" alt="Preview" style="display:none; max-height:130px; margin-top:8px; border-radius:8px; border:1px solid #cbd5e1;">
+            </div>
+
+            <div class="input-group">
+                <label for="renewalNoteInput">កំណត់សម្គាល់ (ឧ. លេខប្រតិបត្តិការ/ថ្ងៃបង់ប្រាក់)</label>
+                <input type="text" id="renewalNoteInput" placeholder="បញ្ចូលកំណត់សម្គាល់...">
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                <button type="button" onclick="closeRenewalModal()" style="padding:9px 14px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; cursor:pointer; font-family:inherit;">បិទ</button>
+                <button type="button" id="sendRenewalBtn" onclick="submitWebRenewal()" style="padding:9px 16px; border:none; background:#059669; color:#fff; border-radius:8px; font-weight:bold; cursor:pointer; font-family:inherit;">📤 ផ្ញើសំណើទៅ Admin</button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        let currentRenewalInfo = null;
+        let receiptBase64 = '';
+
         function switchTab(mode) {
             const isLogin = mode === 'login';
             document.getElementById('tab-login').classList.toggle('active', isLogin);
             document.getElementById('tab-register').classList.toggle('active', !isLogin);
             document.getElementById('section-login').classList.toggle('active', isLogin);
             document.getElementById('section-register').classList.toggle('active', !isLogin);
+        }
+
+        async function handleWebLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginSubmitBtn');
+            const errBox = document.getElementById('login-error-box');
+            const renewBtn = document.getElementById('openRenewalBtn');
+
+            errBox.style.display = 'none';
+            renewBtn.style.display = 'none';
+            currentRenewalInfo = null;
+            btn.disabled = true;
+            btn.textContent = 'កំពុងពិនិត្យ...';
+
+            const identifier = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            try {
+                // ១. ពិនិត្យតាម Mobile/Unified API ជាមុន ដើម្បីចាប់ស្ថានភាព ACCOUNT_SUSPENDED
+                const checkRes = await fetch('/api/mobile/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier, password })
+                });
+                const checkData = await checkRes.json();
+
+                if (!checkRes.ok) {
+                    errBox.textContent = checkData.error || 'ឈ្មោះគណនី ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!';
+                    errBox.style.display = 'block';
+
+                    if (checkData.code === 'ACCOUNT_SUSPENDED' && checkData.renewal_info) {
+                        currentRenewalInfo = checkData.renewal_info;
+                        renewBtn.style.display = 'block';
+                    }
+                    btn.disabled = false;
+                    btn.textContent = 'ចូលប្រព័ន្ធ (Login)';
+                    return;
+                }
+
+                // ២. បើគណនីសកម្មធម្មតា Submit Form ទៅ /login ដើម្បីបង្កើត Web Session Cookie
+                document.getElementById('loginForm').submit();
+            } catch (err) {
+                // Fallback បើ API មានបញ្ហា ឱ្យ Submit Form ធម្មតា
+                document.getElementById('loginForm').submit();
+            }
+        }
+
+        function openRenewalModal() {
+            if (!currentRenewalInfo) return;
+            document.getElementById('modalFeeText').textContent = currentRenewalInfo.subscription_fee ?? 0;
+
+            const qrUrl = currentRenewalInfo.payment_qr_url || '';
+            const qrSec = document.getElementById('modalQrSection');
+            const qrImg = document.getElementById('modalQrImg');
+            if (qrUrl) {
+                qrImg.src = qrUrl;
+                qrSec.style.display = 'block';
+            } else {
+                qrSec.style.display = 'none';
+            }
+
+            receiptBase64 = '';
+            document.getElementById('receiptFileInput').value = '';
+            document.getElementById('receiptPreview').style.display = 'none';
+            document.getElementById('renewalNoteInput').value = '';
+            document.getElementById('renewalModal').style.display = 'flex';
+        }
+
+        function closeRenewalModal() {
+            document.getElementById('renewalModal').style.display = 'none';
+        }
+
+        function previewReceiptFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) {
+                receiptBase64 = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                receiptBase64 = evt.target.result;
+                const prev = document.getElementById('receiptPreview');
+                prev.src = receiptBase64;
+                prev.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function submitWebRenewal() {
+            if (!currentRenewalInfo) return;
+            if (!receiptBase64) {
+                alert('⚠️ សូមជ្រើសរើសរូបភាពវិក្កយបត្រទូទាត់ប្រាក់ជាមុនសិន!');
+                return;
+            }
+
+            const sendBtn = document.getElementById('sendRenewalBtn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'កំពុងផ្ញើ...';
+
+            try {
+                const res = await fetch('/api/mobile/renewal-request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentRenewalInfo.user_id,
+                        note: document.getElementById('renewalNoteInput').value.trim(),
+                        receipt_image: receiptBase64
+                    })
+                });
+                const data = await res.json();
+                alert(data.message || data.error || 'រួចរាល់');
+                if (res.ok) closeRenewalModal();
+            } catch (err) {
+                alert('មានបញ្ហាក្នុងការផ្ញើសំណើ សូមព្យាយាមម្តងទៀត!');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = '📤 ផ្ញើសំណើទៅ Admin';
+            }
         }
     </script>
 </body>
