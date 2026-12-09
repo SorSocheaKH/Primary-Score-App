@@ -268,7 +268,7 @@
         <div id="section-login" class="form-section active">
             <div id="login-error-box" class="alert-error"></div>
 
-            <form id="loginForm" onsubmit="handleWebLogin(event)">
+            <form id="loginForm" action="/login" method="POST" onsubmit="handleWebLogin(event)">
                 <div class="input-group">
                     <label for="login-username">ឈ្មោះគណនី (Username) ឬ Email</label>
                     <input type="text" id="login-username" name="username" required placeholder="បញ្ចូល Username ឬ Email">
@@ -387,12 +387,20 @@
             const password = document.getElementById('login-password').value;
 
             try {
-                // ១. ពិនិត្យតាម Mobile/Unified API ជាមុន ដើម្បីចាប់ស្ថានភាព ACCOUNT_SUSPENDED
+                // ១. ពិនិត្យតាម Unified API ជាមុន ដើម្បីចាប់ស្ថានភាព ACCOUNT_SUSPENDED
                 const checkRes = await fetch('/api/mobile/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ identifier, password })
                 });
+
+                const contentType = checkRes.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                    document.getElementById('loginForm').submit();
+                    return;
+                }
+
                 const checkData = await checkRes.json();
 
                 if (!checkRes.ok) {
@@ -408,10 +416,10 @@
                     return;
                 }
 
-                // ២. បើគណនីសកម្មធម្មតា Submit Form ទៅ /login ដើម្បីបង្កើត Web Session Cookie
+                // ២. បើគណនីសកម្មធម្មតា Submit Form ទៅ POST /login ដើម្បីបង្កើត Web Session Cookie
+                btn.textContent = 'កំពុងចូលប្រព័ន្ធ...';
                 document.getElementById('loginForm').submit();
             } catch (err) {
-                // Fallback បើ API មានបញ្ហា ឱ្យ Submit Form ធម្មតា
                 document.getElementById('loginForm').submit();
             }
         }
