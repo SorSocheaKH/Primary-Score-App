@@ -293,26 +293,56 @@ app.post('/login', async (req, res) => {
             return res.redirect(`/login.html?suspended=1&user_id=${user.id}`);
         }
 
-        if (!user.avatar_url) {
-            const filters = [`homeroom_teacher_id.eq.${user.id}`];
-            if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
-            if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
+        // ទាញរូបប្រូហ្វាល់ផ្ទាល់ខ្លួនរបស់គ្រូបន្ទុកថ្នាក់ឱ្យចំគណនីរបស់គាត់ (មិនច្រឡំជាមួយគ្រូទី២)
+        if (user.role === 'homeroom_teacher') {
+            let matchedClass = null;
 
-            const { data: cls } = await supabase
+            // ១. រកតាម homeroom_teacher_id ជាមុនសិន
+            const { data: byId } = await supabase
                 .from('classes')
                 .select('id, teacher_photo_url')
-                .or(filters.join(','))
+                .eq('homeroom_teacher_id', user.id)
                 .not('teacher_photo_url', 'is', null)
                 .neq('teacher_photo_url', '')
-                .order('id', { ascending: false })
                 .limit(1)
                 .maybeSingle();
+            matchedClass = byId;
 
-            if (cls?.teacher_photo_url) {
-                user.avatar_url = cls.teacher_photo_url;
+            // ២. បើរកតាម ID មិនឃើញ រកតាម assigned_class_id
+            if (!matchedClass && user.assigned_class_id) {
+                const { data: byClassId } = await supabase
+                    .from('classes')
+                    .select('id, teacher_photo_url')
+                    .eq('id', Number(user.assigned_class_id))
+                    .not('teacher_photo_url', 'is', null)
+                    .neq('teacher_photo_url', '')
+                    .maybeSingle();
+                matchedClass = byClassId;
+            }
+
+            // ៣. បើនៅមិនឃើញទៀត រកតាម Email របស់គ្រូក្នុងសាលាតែមួយ
+            if (!matchedClass && user.email) {
+                let emailQuery = supabase
+                    .from('classes')
+                    .select('id, teacher_photo_url')
+                    .ilike('homeroom_teacher_email', user.email.trim())
+                    .not('teacher_photo_url', 'is', null)
+                    .neq('teacher_photo_url', '')
+                    .limit(1);
+
+                if (user.school_id) {
+                    emailQuery = emailQuery.eq('school_id', Number(user.school_id));
+                }
+
+                const { data: byEmail } = await emailQuery.maybeSingle();
+                matchedClass = byEmail;
+            }
+
+            if (matchedClass?.teacher_photo_url) {
+                user.avatar_url = matchedClass.teacher_photo_url;
                 await supabase
                     .from('users')
-                    .update({ avatar_url: cls.teacher_photo_url })
+                    .update({ avatar_url: matchedClass.teacher_photo_url })
                     .eq('id', user.id);
             }
         }
