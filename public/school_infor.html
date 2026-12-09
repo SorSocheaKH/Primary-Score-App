@@ -239,7 +239,7 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            max-height: 85vh; /* កែពី 92vh មក 85vh ដើម្បីឱ្យប៊ូតុងខាងក្រោមឃើញពេញលេញ */
+            max-height: 85vh;
         }
         .modal-tabs {
             display: flex;
@@ -275,7 +275,7 @@
 
     <!-- Modal បន្ថែមព័ត៌មានគ្រូបន្ទុកថ្នាក់ -->
     <div id="add-teacher-modal" class="modal-backdrop">
-        <div class="modal-card">
+        <div class="modal-card" style="padding: 20px; overflow-y: auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <h3 style="margin:0; color:#0f172a;">➕ បំពេញព័ត៌មានគ្រូបន្ទុកថ្នាក់</h3>
                 <button type="button" onclick="closeAddTeacherModal()" style="border:none; background:#f1f5f9; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:bold; font-family:inherit;">✕ បិទ</button>
@@ -346,13 +346,15 @@
                 </div>
             </div>
 
-            <button type="button" class="btn btn-teal" onclick="applyTeacherModalData()">យល់ព្រម / បញ្ចូលព័ត៌មានគ្រូ</button>
+            <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn btn-teal" style="margin-top:0;" onclick="applyTeacherModalData()">យល់ព្រម / បញ្ចូលព័ត៌មានគ្រូ</button>
+            </div>
         </div>
     </div>
 
     <!-- Modal កែសម្រួលថ្នាក់ និងគ្រូបន្ទុកថ្នាក់ -->
     <div id="edit-class-modal" class="modal-backdrop">
-        <div class="modal-card">
+        <div class="modal-card" style="padding: 20px; overflow-y: auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <h3 style="margin:0; color:#0f172a;">✏️ កែសម្រួលព័ត៌មានថ្នាក់ និងគ្រូបន្ទុកថ្នាក់</h3>
                 <button type="button" onclick="closeEditModal()" style="border:none; background:#f1f5f9; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:bold; font-family:inherit;">✕ បិទ</button>
@@ -444,7 +446,9 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-blue">រក្សាទុកការកែសម្រួល</button>
+                <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="submit" class="btn btn-blue" style="margin-top:0;">រក្សាទុកការកែសម្រួល</button>
+                </div>
             </form>
         </div>
     </div>
@@ -542,7 +546,10 @@
                 }
                 if (ph) ph.style.display = 'none';
             } else {
-                if (img) img.style.display = 'none';
+                if (img) {
+                    img.src = '';
+                    img.style.display = 'none';
+                }
                 if (ph) ph.style.display = 'flex';
             }
         }
@@ -555,6 +562,14 @@
         function getFieldValue(id) {
             const el = document.getElementById(id);
             return el ? el.value : '';
+        }
+
+        function clearModalFileInputs(modalId) {
+            const modalEl = document.getElementById(modalId);
+            if (!modalEl) return;
+            modalEl.querySelectorAll('input[type="file"]').forEach(inp => {
+                inp.value = '';
+            });
         }
 
         // បំពេញទិន្នន័យសាលាដោយស្វ័យប្រវត្តិពេល Platform Admin ប្តូរសាលាក្នុង Dropdown
@@ -575,6 +590,8 @@
         }
 
         function openAddTeacherModal() {
+            clearModalFileInputs('add-teacher-modal');
+
             const photoVal = getFieldValue('add_hidden_photo_url');
             setFieldValue('modal_add_photo_url', photoVal);
             syncImageUrl(photoVal, 'modal-add-photo-preview', 'modal-add-photo-placeholder');
@@ -666,6 +683,8 @@
         function openEditClass(classId) {
             const c = loadedClasses.find(item => Number(item.id) === Number(classId));
             if (!c) return;
+
+            clearModalFileInputs('edit-class-modal');
 
             setFieldValue('edit_class_id', c.id);
             setFieldValue('edit_class_name', c.class_name || '');
@@ -997,7 +1016,24 @@
 
                 bindCreateClassFormGuard();
 
-                // ធ្វើបច្ចុប្បន្នភាពរូបថតប្រូហ្វាល់លើ Topbar របស់ Dashboard ភ្លាមៗ
+                // ធ្វើបច្ចុប្បន្នភាពរូបថតប្រូហ្វាល់លើ Topbar របស់ Dashboard ភ្លាមៗ (ផ្ទៀងផ្ទាត់ឱ្យចំគណនីគ្រូដែលកំពុង Login)
+                if (data.currentUser && data.currentUser.role === 'homeroom_teacher') {
+                    const myClass = loadedClasses.find(c =>
+                        Number(c.homeroom_teacher_id) === Number(data.currentUser.id) ||
+                        Number(c.id) === Number(data.currentUser.assigned_class_id) ||
+                        (data.currentUser.email && String(c.homeroom_teacher_email || '').trim().toLowerCase() === String(data.currentUser.email).trim().toLowerCase()) ||
+                        (data.currentUser.full_name && String(c.homeroom_teacher_name || '').trim() === String(data.currentUser.full_name).trim())
+                    );
+                    if (myClass && myClass.teacher_photo_url && window.parent) {
+                        const parentBadge = window.parent.document.getElementById('user-badge');
+                        const imgEl = parentBadge ? parentBadge.querySelector('img') : null;
+                        if (imgEl) {
+                            imgEl.src = myClass.teacher_photo_url;
+                            imgEl.style.display = 'inline-block';
+                            if (imgEl.nextElementSibling) imgEl.nextElementSibling.style.display = 'none';
+                        }
+                    }
+                }
                 if (window.parent && typeof window.parent.initDashboard === 'function') {
                     window.parent.initDashboard();
                 }
