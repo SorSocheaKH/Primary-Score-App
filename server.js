@@ -280,12 +280,12 @@ app.post('/login', async (req, res) => {
             return res.send(`<script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
         }
 
-        // ប្រសិនបើគណនីមិនទាន់បើកសិទ្ធិ ឬត្រូវបានផ្អាក (លើកលែង platform_admin)
-        if (user.role !== 'platform_admin' && user.is_active === false) {
+        // លើកលែង platform_admin និង school_admin កុំឱ្យជាប់ផ្អាកសិទ្ធិ
+        const isAdminRole = ['platform_admin', 'school_admin'].includes(user.role);
+        if (!isAdminRole && user.is_active === false) {
             return res.redirect(`/login.html?suspended=1&user_id=${user.id}`);
         }
 
-        // ប្រសិនបើក្នុង users អត់ទាន់មាន avatar_url សូមទាញពីតារាង classes មកបំពេញដោយស្វ័យប្រវត្តិ
         if (!user.avatar_url) {
             const filters = [`homeroom_teacher_id.eq.${user.id}`];
             if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
@@ -319,7 +319,7 @@ app.post('/login', async (req, res) => {
 });
 
 // ============================================================================
-// ២. MOBILE LOGIN API (ពិនិត្យ Password, is_active និងបញ្ជូន Permissions)
+// ២. MOBILE & WEB UNIFIED LOGIN API
 // ============================================================================
 app.post('/api/mobile/login', async (req, res) => {
     try {
@@ -340,13 +340,31 @@ app.post('/api/mobile/login', async (req, res) => {
             return res.status(401).json({ error: 'Username/Email ឬ Password មិនត្រឹមត្រូវ!' });
         }
 
-        // ពិនិត្យថាតើ Admin បានបិទសិទ្ធិចូលប្រើប្រាស់ (is_active = false) ឬនៅ
-        if (user.is_active === false) {
-            const { data: sch } = await supabase
-                .from('system_schedules')
-                .select('payment_qr_url')
-                .eq('school_id', user.school_id || 1)
-                .maybeSingle();
+        const role = user.role || 'student';
+        const isAdmin = ['platform_admin', 'school_admin'].includes(role);
+
+        // ពិនិត្យថាតើ Admin បានបិទសិទ្ធិចូលប្រើប្រាស់ (is_active = false) ឬនៅ (លើកលែង Admin)
+        if (!isAdmin && user.is_active === false) {
+            let sch = null;
+            if (user.school_id) {
+                const { data } = await supabase
+                    .from('system_schedules')
+                    .select('payment_qr_url')
+                    .eq('school_id', user.school_id)
+                    .maybeSingle();
+                sch = data;
+            }
+            if (!sch || !sch.payment_qr_url) {
+                const { data: anySch } = await supabase
+                    .from('system_schedules')
+                    .select('payment_qr_url')
+                    .not('payment_qr_url', 'is', null)
+                    .neq('payment_qr_url', '')
+                    .order('id', { ascending: true })
+                    .limit(1)
+                    .maybeSingle();
+                if (anySch) sch = anySch;
+            }
 
             return res.status(403).json({
                 code: 'ACCOUNT_SUSPENDED',
@@ -362,7 +380,6 @@ app.post('/api/mobile/login', async (req, res) => {
             });
         }
 
-        // ទាញ teacher_photo_url ពីតារាង classes មកធ្វើជា avatar_url ដូច Web ដែរ
         if (!user.avatar_url) {
             const filters = [`homeroom_teacher_id.eq.${user.id}`];
             if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
@@ -386,9 +403,6 @@ app.post('/api/mobile/login', async (req, res) => {
                     .eq('id', user.id);
             }
         }
-
-        const role = user.role || 'student';
-        const isAdmin = ['platform_admin', 'school_admin'].includes(role);
 
         const permissions = {
             can_enter_scores: ['homeroom_teacher', 'subject_teacher'].includes(role),
