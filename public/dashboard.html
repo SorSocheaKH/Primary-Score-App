@@ -450,6 +450,7 @@
                 <li class="nav-item" id="adminAccessMenu" style="display: none;">
                     <a class="nav-link" onclick="openPanel('admin-subscription', this)">
                         <span>💳 កំណត់សិទ្ធិ តម្លៃ & កាលប្រើប្រាស់</span>
+                        <span id="renewalBadgeCount" style="display:none; background:#ef4444; color:#fff; font-size:11px; font-weight:bold; padding:2px 7px; border-radius:999px; box-shadow:0 0 0 2px rgba(239,68,68,0.3);">0</span>
                     </a>
                 </li>
 
@@ -1574,7 +1575,25 @@
 
         initDashboard();
 
-        // បើកបង្ហាញម៉ឺនុយកំណត់សិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់សម្រាប់ Admin (Web Session)
+        async function updateRenewalBadge() {
+            try {
+                const res = await fetch('/api/mobile/admin/renewal-requests', { credentials: 'include' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const count = (data.requests || []).length;
+                const badge = document.getElementById('renewalBadgeCount');
+                if (badge) {
+                    if (count > 0) {
+                        badge.textContent = count;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // បើកបង្ហាញម៉ឺនុយកំណត់សិទ្ធិ តម្លៃ និងពិនិត្យសំណើថ្មីសម្រាប់ Admin (Web Session)
         fetch('/api/dashboard-data', { credentials: 'include' })
             .then(r => r.ok ? r.json() : null)
             .then(d => {
@@ -1582,6 +1601,8 @@
                 if (['platform_admin', 'school_admin'].includes(role)) {
                     const accessMenu = document.getElementById('adminAccessMenu');
                     if (accessMenu) accessMenu.style.display = 'block';
+                    updateRenewalBadge();
+                    setInterval(updateRenewalBadge, 30000);
                 }
             })
             .catch(() => {});

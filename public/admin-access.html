@@ -255,10 +255,15 @@
       }
     }
 
-    function renderRequests() {
+   function renderRequests() {
       const sec = document.getElementById('requestsSection');
       const body = document.getElementById('requestsBody');
       document.getElementById('reqCount').textContent = pendingRequests.length;
+
+      // ធ្វើបច្ចុប្បន្នភាពផ្លាកលេខជូនដំណឹងនៅ Sidebar នៃ dashboard.html ភ្លាមៗ
+      if (window.parent && typeof window.parent.updateRenewalBadge === 'function') {
+        window.parent.updateRenewalBadge();
+      }
 
       if (pendingRequests.length === 0) {
         sec.style.display = 'none';
