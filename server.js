@@ -93,7 +93,8 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
                     avatar_url: avatarUrl,
                     role: 'homeroom_teacher',
                     school_id: null,
-                    assigned_class_id: null
+                    assigned_class_id: null,
+                    is_active: false // បិទសិទ្ធិបណ្តោះអាសន្នរង់ចាំទូទាត់ប្រាក់ និង Admin អនុម័ត
                 }])
                 .select('*')
                 .single();
@@ -105,6 +106,24 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         }
     }));
 }
+
+app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+
+app.get('/auth/google/callback',
+    passport.authenticate('google', { failureRedirect: '/login' }),
+    (req, res) => {
+        const user = req.user;
+        if (user && user.role !== 'platform_admin' && user.is_active === false) {
+            const uid = user.id;
+            return req.logout(() => {
+                if (req.session) req.session.user = null;
+                res.redirect(`/login.html?suspended=1&user_id=${uid}`);
+            });
+        }
+        req.session.user = user;
+        res.redirect('/dashboard');
+    }
+);
 
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
@@ -119,16 +138,27 @@ passport.deserializeUser(async (id, done) => {
 // ─── PAGE ROUTES (ហៅហ្វាល់ HTML ដាច់ដោយឡែកពី public/) ───
 app.get('/', (req, res) => {
     const user = req.user || req.session?.user;
+    if (user && user.role !== 'platform_admin' && user.is_active === false) {
+        return res.redirect(`/login.html?suspended=1&user_id=${user.id}`);
+    }
     res.redirect(user ? '/dashboard' : '/login');
 });
 
 app.get('/login', (req, res) => {
     const user = req.user || req.session?.user;
-    if (user) return res.redirect('/dashboard');
+    if (user && (user.role === 'platform_admin' || user.is_active !== false)) {
+        return res.redirect('/dashboard');
+    }
     res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
 app.get('/dashboard', requireAuth, (req, res) => {
+    const user = req.user || req.session?.user;
+    if (user && user.role !== 'platform_admin' && user.is_active === false) {
+        const uid = user.id;
+        if (req.session) req.session.user = null;
+        return req.logout ? req.logout(() => res.redirect(`/login.html?suspended=1&user_id=${uid}`)) : res.redirect(`/login.html?suspended=1&user_id=${uid}`);
+    }
     res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
 });
 
@@ -155,7 +185,7 @@ app.post('/register', async (req, res) => {
             return res.send(`<script>alert('Username នេះមានរួចហើយ!'); window.location.href='/login';</script>`);
         }
 
-        // ពិនិត្យ Email ជាន់គ្នា (ប្រសិនបើបានបញ្ចូល Email)
+        // ពិនិត្យ Email ជាន់គ្នា
         if (cleanEmail) {
             const { data: existingEmail } = await supabase
                 .from('users')
@@ -167,7 +197,7 @@ app.post('/register', async (req, res) => {
             }
         }
 
-        // ស្វែងរកក្នុងតារាង classes ក្រែងលោ Admin/សាលា បានបញ្ចូលព័ត៌មានគ្រូ (តាម Email ឬ ឈ្មោះ) រួចហើយ
+        // ស្វែងរកក្នុងតារាង classes ក្រែងលោ Admin/សាលា បានបញ្ចូលព័ត៌មានគ្រូរួចហើយ
         let matchedClass = null;
         if (cleanEmail) {
             const { data: cByEmail } = await supabase
@@ -206,7 +236,8 @@ app.post('/register', async (req, res) => {
                 role: 'homeroom_teacher',
                 school_id: matchedClass?.school_id || null,
                 assigned_class_id: matchedClass?.id || null,
-                avatar_url: initialPhoto
+                avatar_url: initialPhoto,
+                is_active: false // បិទសិទ្ធិបណ្តោះអាសន្នរង់ចាំទូទាត់ប្រាក់ និង Admin អនុម័ត
             }])
             .select('*')
             .single();
@@ -216,7 +247,6 @@ app.post('/register', async (req, res) => {
             return res.send(`<script>alert('ចុះឈ្មោះបរាជ័យ៖ ' + ${safeErr}); window.location.href='/login';</script>`);
         }
 
-        // ភ្ជាប់ User ID ថ្មីត្រឡប់ទៅតារាង classes វិញដោយស្វ័យប្រវត្តិ (និង Sync រូបថតបើគ្រូ Upload ពេល Register)
         if (matchedClass?.id && created?.id) {
             const classPatch = { homeroom_teacher_id: created.id };
             if (!matchedClass.teacher_photo_url && initialPhoto) {
@@ -228,8 +258,8 @@ app.post('/register', async (req, res) => {
                 .eq('id', matchedClass.id);
         }
 
-        req.session.user = created;
-        res.redirect('/dashboard');
+        // បញ្ជូនត្រឡប់ទៅ login.html ដើម្បីបង្ហាញផ្ទាំង QR និងបង្ហោះវិក្កយបត្រស្នើសុំបើកសិទ្ធិភ្លាមៗ
+        return res.redirect(`/login.html?registered=1&user_id=${created.id}`);
     } catch (err) {
         console.error('POST /register error:', err);
         res.status(500).send('មានបញ្ហាបច្ចេកទេស');
@@ -248,6 +278,11 @@ app.post('/login', async (req, res) => {
 
         if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
             return res.send(`<script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
+        }
+
+        // ប្រសិនបើគណនីមិនទាន់បើកសិទ្ធិ ឬត្រូវបានផ្អាក (លើកលែង platform_admin)
+        if (user.role !== 'platform_admin' && user.is_active === false) {
+            return res.redirect(`/login.html?suspended=1&user_id=${user.id}`);
         }
 
         // ប្រសិនបើក្នុង users អត់ទាន់មាន avatar_url សូមទាញពីតារាង classes មកបំពេញដោយស្វ័យប្រវត្តិ
@@ -682,6 +717,53 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
         });
     } catch (err) {
         return res.status(500).json({ error: err.message });
+    }
+});
+
+// ទាញព័ត៌មាន QR និងតម្លៃសេវាសម្រាប់គណនីថ្មី ឬគណនីដែលត្រូវបានផ្អាក
+app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
+    try {
+        const userId = Number(req.params.userId);
+        const { data: user } = await supabase
+            .from('users')
+            .select('id, full_name, username, school_id, subscription_fee, is_active')
+            .eq('id', userId)
+            .maybeSingle();
+
+        if (!user) return res.status(404).json({ error: 'រកមិនឃើញគណនីទេ' });
+
+        // ទាញ QR ពីសាលា ឬពីការកំណត់រួម (Global Schedule) បើមិនទាន់មានសាលា
+        let sch = null;
+        if (user.school_id) {
+            const { data } = await supabase
+                .from('system_schedules')
+                .select('payment_qr_url, note')
+                .eq('school_id', user.school_id)
+                .maybeSingle();
+            sch = data;
+        }
+        if (!sch || !sch.payment_qr_url) {
+            const { data: globalSch } = await supabase
+                .from('system_schedules')
+                .select('payment_qr_url, note')
+                .is('school_id', null)
+                .order('id', { ascending: true })
+                .limit(1)
+                .maybeSingle();
+            if (globalSch) sch = globalSch;
+        }
+
+        res.json({
+            renewal_info: {
+                user_id: user.id,
+                full_name: user.full_name || user.username,
+                subscription_fee: user.subscription_fee || 0,
+                payment_qr_url: sch?.payment_qr_url || '',
+                note: sch?.note || 'សូមទូទាត់ប្រាក់ និងផ្ញើវិក្កយបត្រដើម្បីស្នើសុំបើកសិទ្ធិប្រើប្រាស់'
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
 });
 
