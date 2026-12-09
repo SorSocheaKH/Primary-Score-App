@@ -562,24 +562,64 @@ async function verifyMobileAdmin(req, res, next) {
 }
 
 // មើលបញ្ជីគ្រូបន្ទុកថ្នាក់ និងថ្នាក់ទទួលបន្ទុក
+// ─── API សម្រាប់ Admin មើលបញ្ជីថ្នាក់ និងគ្រូបន្ទុកថ្នាក់ ───
 app.get('/api/mobile/admin/teachers', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = req.query.school_id || req.adminUser.school_id;
-        let query = supabase
+
+        let clsQuery = supabase
             .from('classes')
-            .select('id, class_name, grade_level, academic_year, homeroom_teacher_id, homeroom_teacher_name, homeroom_teacher_email, teacher_photo_url')
+            .select('*')
             .order('id', { ascending: true });
 
         if (schoolId && req.adminUser.role !== 'platform_admin') {
-            query = query.eq('school_id', schoolId);
+            clsQuery = clsQuery.eq('school_id', Number(schoolId));
         }
 
-        const { data: classes, error } = await query;
-        if (error) throw error;
+        const { data: classesData, error: clsErr } = await clsQuery;
+        if (clsErr) throw clsErr;
 
-        res.json({ success: true, classes: classes || [] });
+        // ទាញបញ្ជីគ្រូបន្ទុកថ្នាក់ពីតារាង users មកបំពេញបន្ថែម (ក្រែងលោក្នុង classes មិនទាន់មានឈ្មោះ ឬរូបភាព)
+        let userQuery = supabase
+            .from('users')
+            .select('id, full_name, username, email, avatar_url, assigned_class_id, school_id')
+            .eq('role', 'homeroom_teacher');
+
+        if (schoolId && req.adminUser.role !== 'platform_admin') {
+            userQuery = userQuery.eq('school_id', Number(schoolId));
+        }
+
+        const { data: teachersData } = await userQuery;
+        const teachers = Array.isArray(teachersData) ? teachersData : [];
+
+        const enrichedClasses = (classesData || []).map(cls => {
+            const matchedTeacher = teachers.find(
+                t => t.id === cls.homeroom_teacher_id || t.assigned_class_id === cls.id
+            );
+
+            return {
+                ...cls,
+                class_name: cls.class_name || cls.name || `ថ្នាក់ទី ${cls.id}`,
+                homeroom_teacher_name:
+                    cls.homeroom_teacher_name ||
+                    matchedTeacher?.full_name ||
+                    matchedTeacher?.username ||
+                    '',
+                homeroom_teacher_email:
+                    cls.homeroom_teacher_email ||
+                    matchedTeacher?.email ||
+                    '',
+                teacher_photo_url:
+                    cls.teacher_photo_url ||
+                    matchedTeacher?.avatar_url ||
+                    ''
+            };
+        });
+
+        return res.json({ success: true, classes: enrichedClasses });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('GET /api/mobile/admin/teachers error:', err);
+        return res.status(500).json({ error: err.message });
     }
 });
 
