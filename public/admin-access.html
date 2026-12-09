@@ -1,585 +1,469 @@
 <!DOCTYPE html>
 <html lang="km">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ចូលគណនី / ចុះឈ្មោះ - ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមានបឋមសិក្សា</title>
-    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Battambang', 'Siemreap', sans-serif;
-            background: linear-gradient(135deg, #0f172a 0%, #0284c7 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            color: #1e293b;
-        }
-        .auth-card {
-            background: #ffffff;
-            width: 100%;
-            max-width: 420px;
-            border-radius: 16px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-            padding: 32px 28px;
-        }
-        .brand-header {
-            text-align: center;
-            margin-bottom: 22px;
-        }
-        .brand-header h1 {
-            font-size: 21px;
-            color: #0f172a;
-            margin-bottom: 6px;
-        }
-        .brand-header p {
-            font-size: 13.5px;
-            color: #64748b;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>គ្រប់គ្រងសិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់</title>
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&family=Moul&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Battambang', 'Siemreap', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .card-alert {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 14px 0;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; font-weight: bold; color: #334155; }
+    input[type="number"], input[type="text"], input[type="date"], select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    input[type="file"] {
+      padding: 6px 8px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #0284c7; color: #0284c7; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 13px; font-weight: bold; color: #475569; }
+    .price-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+    }
 
-        .tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            background: #f1f5f9;
-            padding: 4px;
-            border-radius: 10px;
-            margin-bottom: 22px;
-        }
-        .tab-btn {
-            border: none;
-            background: transparent;
-            padding: 10px;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: bold;
-            color: #475569;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .tab-btn.active {
-            background: #ffffff;
-            color: #0284c7;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-        }
-
-        .form-section { display: none; }
-        .form-section.active { display: block; }
-
-        .input-group {
-            margin-bottom: 14px;
-        }
-        .input-group label {
-            display: block;
-            font-size: 13.5px;
-            font-weight: bold;
-            color: #334155;
-            margin-bottom: 6px;
-        }
-        .input-group input, .input-group select {
-            width: 100%;
-            padding: 11px 13px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 14px;
-            outline: none;
-            transition: 0.2s;
-        }
-        .input-group input:focus, .input-group select:focus {
-            border-color: #0284c7;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
-        }
-
-        .btn-primary {
-            width: 100%;
-            padding: 11px;
-            border: none;
-            border-radius: 8px;
-            background: #0284c7;
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 15px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-            margin-top: 4px;
-        }
-        .btn-primary:hover { background: #0369a1; }
-        .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
-
-        .btn-register { background: #0f766e; }
-        .btn-register:hover { background: #115e59; }
-
-        .btn-renewal {
-            width: 100%;
-            padding: 10px;
-            margin-top: 10px;
-            border: 1.5px solid #059669;
-            border-radius: 8px;
-            background: #ecfdf5;
-            color: #059669;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            display: none;
-        }
-        .btn-renewal:hover { background: #d1fae5; }
-
-        .alert-error {
-            display: none;
-            background: #fee2e2;
-            border: 1px solid #fca5a5;
-            color: #b91c1c;
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-            margin-bottom: 12px;
-            line-height: 1.5;
-        }
-
-        .divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            margin: 18px 0;
-            color: #94a3b8;
-            font-size: 13px;
-        }
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .divider span { padding: 0 10px; }
-
-        .btn-google {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #ffffff;
-            color: #1e293b;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-        .btn-google:hover {
-            background: #f8fafc;
-            border-color: #94a3b8;
-        }
-        .note-box {
-            margin-top: 16px;
-            padding: 10px 12px;
-            background: #f8fafc;
-            border-left: 3px solid #0284c7;
-            border-radius: 6px;
-            font-size: 12.5px;
-            color: #475569;
-            line-height: 1.6;
-        }
-
-        /* Modal ស្នើសុំបន្តសិទ្ធិ និងបង្ហោះវិក្កយបត្រ */
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.65);
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 999;
-        }
-        .modal-card {
-            background: #fff;
-            width: 100%;
-            max-width: 420px;
-            border-radius: 16px;
-            padding: 22px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
-            max-height: 92vh;
-            overflow-y: auto;
-        }
-        .fee-banner {
-            background: #e0f2fe;
-            padding: 10px 14px;
-            border-radius: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin: 12px 0;
-            font-weight: bold;
-        }
-        .qr-box {
-            text-align: center;
-            margin: 12px 0;
-            padding: 10px;
-            background: #f8fafc;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-        }
-        .qr-box img {
-            max-width: 195px;
-            max-height: 195px;
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
-        }
-        .bank-box {
-            display: none;
-            background: #f8fafc;
-            border: 1.5px dashed #0284c7;
-            padding: 10px 12px;
-            border-radius: 10px;
-            margin: 10px 0;
-            text-align: center;
-        }
-        .btn-copy-bank {
-            margin-top: 6px;
-            padding: 4px 10px;
-            border: 1px solid #0284c7;
-            background: #e0f2fe;
-            color: #0369a1;
-            border-radius: 6px;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-    </style>
+    /* Modal មើលវិក្កយបត្រ */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 460px;
+      width: 92%;
+      text-align: center;
+    }
+    .modal-box img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      margin: 12px 0;
+      border: 1px solid #e2e8f0;
+    }
+  </style>
 </head>
 <body>
-    <div class="auth-card">
-        <div class="brand-header">
-            <h1>🏫 សាលាបឋមសិក្សា</h1>
-            <p>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន (ច្រើនសាលា / ច្រើនថ្នាក់)</p>
-        </div>
+  <div class="container">
 
-        <div class="tabs">
-            <button type="button" class="tab-btn active" id="tab-login" onclick="switchTab('login')">ចូលគណនី (Login)</button>
-            <button type="button" class="tab-btn" id="tab-register" onclick="switchTab('register')">ចុះឈ្មោះថ្មី (Register)</button>
-        </div>
-
-        <!-- ទម្រង់ចូលគណនី -->
-        <div id="section-login" class="form-section active">
-            <div id="login-error-box" class="alert-error"></div>
-
-            <form id="loginForm" action="/login" method="POST" onsubmit="handleWebLogin(event)">
-                <div class="input-group">
-                    <label for="login-username">ឈ្មោះគណនី (Username) ឬ Email</label>
-                    <input type="text" id="login-username" name="username" required placeholder="បញ្ចូល Username ឬ Email">
-                </div>
-                <div class="input-group">
-                    <label for="login-password">ពាក្យសម្ងាត់ (Password)</label>
-                    <input type="password" id="login-password" name="password" required placeholder="បញ្ចូល Password">
-                </div>
-                <button type="submit" id="loginSubmitBtn" class="btn-primary">ចូលប្រព័ន្ធ (Login)</button>
-            </form>
-
-            <!-- ប៊ូតុងស្នើសុំបន្តសិទ្ធិពេលគណនីត្រូវបានផ្អាក -->
-            <button type="button" id="openRenewalBtn" class="btn-renewal" onclick="openRenewalModal()">
-                💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត (មើល QR/គណនី និងផ្ញើវិក្កយបត្រ)
-            </button>
-
-            <div class="divider"><span>ឬ</span></div>
-
-            <a href="/auth/google" class="btn-google">
-                <span>🔵</span>
-                <span>ចូលជាមួយ Google Account</span>
-            </a>
-        </div>
-
-        <!-- ទម្រង់ចុះឈ្មោះគណនីថ្មី -->
-        <div id="section-register" class="form-section">
-            <form action="/register" method="POST">
-                <div class="input-group">
-                    <label for="reg-fullname">ឈ្មោះពេញ (Full Name)</label>
-                    <input type="text" id="reg-fullname" name="full_name" required placeholder="ឧ. សុខ ចាន់ថា">
-                </div>
-                <div class="input-group">
-                    <label for="reg-username">ឈ្មោះគណនី (Username)</label>
-                    <input type="text" id="reg-username" name="username" required placeholder="បង្កើត Username (គ្មានដកឃ្លា)">
-                </div>
-                <div class="input-group">
-                    <label for="reg-email">អ៊ីមែល (Email)</label>
-                    <input type="email" id="reg-email" name="email" required placeholder="example@gmail.com">
-                </div>
-                <div class="input-group">
-                    <label for="reg-password">ពាក្យសម្ងាត់ (Password)</label>
-                    <input type="password" id="reg-password" name="password" required minlength="6" placeholder="យ៉ាងហោចណាស់ ៦ តួអក្សរ">
-                </div>
-                <button type="submit" class="btn-primary btn-register">ចុះឈ្មោះបង្កើតគណនី</button>
-            </form>
-        </div>
-
-        <div class="note-box">
-            បន្ទាប់ពីចុះឈ្មោះ ឬចូលគណនីរួច អ្នកប្រើប្រាស់ទូទៅនឹងរង់ចាំ Admin កំណត់សាលា ថ្នាក់ និងតួនាទីប្រើប្រាស់ដោយឡែកពីគ្នា។
-        </div>
+    <!-- ១. ផ្ទាំងជូនដំណឹងសំណើសុំបន្តសិទ្ធិ -->
+    <div id="requestsSection" class="card card-alert" style="display: none;">
+      <h2 style="color: #92400e;">🔔 មានសំណើសុំបន្តសិទ្ធិប្រើប្រាស់ថ្មី (<span id="reqCount">0</span>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ឈ្មោះគ្រូ</th>
+            <th>តម្លៃសេវា</th>
+            <th>កំណត់សម្គាល់</th>
+            <th>វិក្កយបត្រ</th>
+            <th>សកម្មភាព</th>
+          </tr>
+        </thead>
+        <tbody id="requestsBody"></tbody>
+      </table>
     </div>
 
-    <!-- Modal ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់ -->
-    <div id="renewalModal" class="modal" onclick="if(event.target===this) closeRenewalModal()">
-        <div class="modal-card">
-            <h3 style="font-size:17px; color:#0f172a;">💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត</h3>
-            <div class="fee-banner">
-                <span>តម្លៃសេវាប្រើប្រាស់៖</span>
-                <span id="modalFeeText" style="color:#0284c7; font-size:15.5px;">0</span>
-            </div>
-
-            <div id="packageSelectGroup" class="input-group" style="margin-top:8px;">
-                <label for="renewalPackageSelect">ជ្រើសរើសកញ្ចប់តម្លៃប្រើប្រាស់៖</label>
-                <select id="renewalPackageSelect" onchange="onPackageChange(this.value)">
-                    <option value="១ ខែ — 20,000៛ ($5)">១ ខែ — 20,000៛ ($5)</option>
-                    <option value="១ ឆមាស (៣ ខែ) — 40,000៛ ($15)">១ ឆមាស (៣ ខែ) — 40,000៛ ($15)</option>
-                    <option value="១ ឆ្នាំសិក្សា — 60,000៛ ($15)" selected>១ ឆ្នាំសិក្សា — 60,000៛ ($15)</option>
-                </select>
-            </div>
-
-            <div id="modalQrSection" class="qr-box" style="display:none;">
-                <p style="font-size:12.5px; color:#475569; font-weight:bold; margin-bottom:6px;">📲 ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
-                <img id="modalQrImg" src="" alt="Payment QR" />
-            </div>
-
-            <div id="modalBankSection" class="bank-box">
-                <div style="font-size:12px; color:#64748b;">ឬ ផ្ទេរប្រាក់តាមលេខគណនីធនាគារ៖</div>
-                <div id="modalBankText" style="font-size:14.5px; font-weight:bold; color:#0f172a; margin-top:4px; user-select:all;"></div>
-                <button type="button" class="btn-copy-bank" onclick="copyBankAccount()">📋 ចម្លងលេខគណនី</button>
-            </div>
-
-            <div class="input-group" style="margin-top:10px;">
-                <label for="receiptFileInput">ភ្ជាប់រូបភាពវិក្កយបត្រទូទាត់ប្រាក់ (ចាំបាច់)</label>
-                <input type="file" id="receiptFileInput" accept="image/*" onchange="previewReceiptFile(this)">
-                <img id="receiptPreview" src="" alt="Preview" style="display:none; max-height:130px; margin-top:8px; border-radius:8px; border:1px solid #cbd5e1;">
-            </div>
-
-            <div class="input-group">
-                <label for="renewalNoteInput">កំណត់សម្គាល់ (ឧ. លេខប្រតិបត្តិការ/ថ្ងៃបង់ប្រាក់)</label>
-                <input type="text" id="renewalNoteInput" placeholder="បញ្ចូលកំណត់សម្គាល់...">
-            </div>
-
-            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
-                <button type="button" onclick="closeRenewalModal()" style="padding:9px 14px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; cursor:pointer; font-family:inherit;">បិទ</button>
-                <button type="button" id="sendRenewalBtn" onclick="submitWebRenewal()" style="padding:9px 16px; border:none; background:#059669; color:#fff; border-radius:8px; font-weight:bold; cursor:pointer; font-family:inherit;">📤 ផ្ញើសំណើទៅ Admin</button>
-            </div>
-        </div>
+    <!-- ២. តារាងកំណត់សិទ្ធិ និងតម្លៃគ្រូបន្ទុកថ្នាក់ -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">🔐 កំណត់សិទ្ធិចូលប្រើប្រាស់ និងតម្លៃគ្រូបន្ទុកថ្នាក់</h2>
+        <button class="btn btn-outline" onclick="loadAllAdminData()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ឈ្មោះគ្រូ</th>
+            <th>Username / Email</th>
+            <th>សិទ្ធិចូលប្រើ</th>
+            <th>តម្លៃសេវា</th>
+            <th>ស្ថានភាពបង់ប្រាក់</th>
+            <th>រក្សាទុក</th>
+          </tr>
+        </thead>
+        <tbody id="teachersBody">
+          <tr><td colspan="6" style="text-align:center;">កំពុងទាញទិន្នន័យ...</td></tr>
+        </tbody>
+      </table>
     </div>
 
-    <script>
-        let currentRenewalInfo = null;
-        let receiptBase64 = '';
+    <!-- ៣. កំណត់កាលប្រើប្រាស់ តម្លៃកញ្ចប់ លេខគណនីធនាគារ និង Upload/Link រូបភាព QR -->
+    <div class="card">
+      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ តម្លៃសេវា លេខគណនី និង QR ទូទាត់ប្រាក់</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>ស្ថានភាពបញ្ចូលពិន្ទុ/វត្តមាន</label>
+          <select id="schIsOpen">
+            <option value="true">✅ បើកដំណើរការ (អនុញ្ញាតឱ្យគ្រូបញ្ចូល)</option>
+            <option value="false">⛔ បិទបណ្តោះអាសន្ន (ហាមបញ្ចូល)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ខែ ឬ ឆមាសសកម្ម</label>
+          <select id="schPeriod">
+            <option>ខែតុលា</option><option selected>ខែវិច្ឆិកា</option><option>ខែធ្នូ</option>
+            <option>ខែមករា</option><option>ខែកុម្ភៈ</option><option>ខែមីនា</option>
+            <option>ខែមេសា</option><option>ខែឧសភា</option><option>ខែមិថុនា</option>
+            <option>ឆមាសទី១</option><option>ឆមាសទី២</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ថ្ងៃចាប់ផ្តើម</label>
+          <input type="date" id="schStart" />
+        </div>
+        <div class="form-group">
+          <label>ថ្ងៃផុតកំណត់</label>
+          <input type="date" id="schEnd" />
+        </div>
+        <div class="form-group">
+          <label>សេចក្តីជូនដំណឹង</label>
+          <input type="text" id="schNote" placeholder="សារជូនដំណឹងទៅគ្រូ..." />
+        </div>
+        <div class="form-group">
+          <label>លេខគណនីធនាគារ (ABA/ACLEDA)</label>
+          <input type="text" id="schBankAccount" placeholder="ឧ. ABA: 000 123 456 - SOK CHANTHA" />
+        </div>
+      </div>
 
-        function switchTab(mode) {
-            const isLogin = mode === 'login';
-            document.getElementById('tab-login').classList.toggle('active', isLogin);
-            document.getElementById('tab-register').classList.toggle('active', !isLogin);
-            document.getElementById('section-login').classList.toggle('active', isLogin);
-            document.getElementById('section-register').classList.toggle('active', !isLogin);
+      <!-- ផ្នែកកំណត់កញ្ចប់តម្លៃសេវាប្រើប្រាស់ -->
+      <div class="price-box">
+        <div style="font-size:13.5px; font-weight:bold; color:#0369a1; margin-bottom:10px;">
+          💰 កំណត់កញ្ចប់តម្លៃសេវាប្រើប្រាស់ (បង្ហាញលើផ្ទាំង Login របស់គ្រូ)
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>តម្លៃ ១ ខែ</label>
+            <input type="text" id="schPrice1M" value="20,000៛ ($5)" placeholder="ឧ. 20,000៛ ($5)" />
+          </div>
+          <div class="form-group">
+            <label>តម្លៃ ១ ឆមាស (៣ ខែ)</label>
+            <input type="text" id="schPrice3M" value="40,000៛ ($15)" placeholder="ឧ. 40,000៛ ($15)" />
+          </div>
+          <div class="form-group">
+            <label>តម្លៃ ១ ឆ្នាំសិក្សា</label>
+            <input type="text" id="schPrice1Y" value="60,000៛ ($15)" placeholder="ឧ. 60,000៛ ($15)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="form-group">
+          <label>📤 បង្ហោះរូបភាព QR ទូទាត់ប្រាក់ (Upload ពីឧបករណ៍)</label>
+          <input type="file" id="schQrFile" accept="image/*" onchange="handleQrFileUpload(this)" />
+        </div>
+        <div class="form-group">
+          <label>🔗 ឬ បិទភ្ជាប់ Link រូបភាព QR (URL)</label>
+          <input type="text" id="schQrUrl" placeholder="https://... (បំពេញស្វ័យប្រវត្តិពេល Upload)" oninput="previewQrImage(this.value)" />
+        </div>
+      </div>
+
+      <div id="qrPreviewBox" style="display:none; margin-top:14px; text-align:center;">
+        <p style="font-size:12.5px; color:#64748b; margin:0 0 6px 0;">មើលរូបភាព QR ជាមុន៖</p>
+        <img id="qrPreviewImg" src="" alt="QR Preview" style="max-height:175px; border-radius:12px; border:1px solid #cbd5e1;" />
+      </div>
+
+      <div style="margin-top: 16px; text-align: right;">
+        <button class="btn btn-success" onclick="saveSchedule()">💾 រក្សាទុកការកំណត់</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal បង្ហាញរូបភាពវិក្កយបត្រ -->
+  <div id="receiptModal" class="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="margin:0;">វិក្កយបត្រទូទាត់ប្រាក់</h3>
+      <p id="modalSub" style="font-size:13px; color:#475569; margin:6px 0;"></p>
+      <img id="modalImg" src="" alt="Receipt" />
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:10px;">
+        <button class="btn btn-outline" onclick="closeModal()">បិទ</button>
+        <button id="modalApproveBtn" class="btn btn-success">✅ អនុម័តបើកសិទ្ធិ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pendingRequests = [];
+
+    function handleQrFileUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const base64Data = evt.target.result;
+        document.getElementById('schQrUrl').value = base64Data;
+        previewQrImage(base64Data);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewQrImage(url) {
+      const box = document.getElementById('qrPreviewBox');
+      const img = document.getElementById('qrPreviewImg');
+      if (url && url.trim()) {
+        img.src = url.trim();
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    async function loadAllAdminData() {
+      const tBody = document.getElementById('teachersBody');
+      try {
+        // ១. ទាញសំណើសុំបន្តសិទ្ធិ
+        const reqRes = await fetch('/api/mobile/admin/renewal-requests', { credentials: 'include' });
+        if (reqRes.ok) {
+          const reqData = await reqRes.json();
+          pendingRequests = reqData.requests || [];
+          renderRequests();
         }
 
-        function onPackageChange(val) {
-            document.getElementById('modalFeeText').textContent = val;
+        // ២. ទាញបញ្ជីគ្រូបន្ទុកថ្នាក់
+        const tRes = await fetch('/api/mobile/admin/teachers-access', { credentials: 'include' });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          renderTeachers(tData.teachers || []);
+        } else {
+          const errData = await tRes.json().catch(() => ({}));
+          tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">⚠️ ${errData.error || 'មិនអាចទាញទិន្នន័យបានទេ (សូមពិនិត្យសិទ្ធិ Admin ឬ Backend)'}</td></tr>`;
         }
 
-        async function handleWebLogin(e) {
-            e.preventDefault();
-            const btn = document.getElementById('loginSubmitBtn');
-            const errBox = document.getElementById('login-error-box');
-            const renewBtn = document.getElementById('openRenewalBtn');
-
-            errBox.style.display = 'none';
-            renewBtn.style.display = 'none';
-            currentRenewalInfo = null;
-            btn.disabled = true;
-            btn.textContent = 'កំពុងពិនិត្យ...';
-
-            const identifier = document.getElementById('login-username').value.trim();
-            const password = document.getElementById('login-password').value;
-
-            try {
-                const checkRes = await fetch('/api/mobile/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ identifier, password })
-                });
-
-                const contentType = checkRes.headers.get('content-type') || '';
-                if (!contentType.includes('application/json')) {
-                    document.getElementById('loginForm').submit();
-                    return;
-                }
-
-                const checkData = await checkRes.json();
-
-                if (!checkRes.ok) {
-                    errBox.textContent = checkData.error || 'ឈ្មោះគណនី ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!';
-                    errBox.style.display = 'block';
-
-                    if (checkData.code === 'ACCOUNT_SUSPENDED' && checkData.renewal_info) {
-                        currentRenewalInfo = checkData.renewal_info;
-                        renewBtn.style.display = 'block';
-                    }
-                    btn.disabled = false;
-                    btn.textContent = 'ចូលប្រព័ន្ធ (Login)';
-                    return;
-                }
-
-                btn.textContent = 'កំពុងចូលប្រព័ន្ធ...';
-                document.getElementById('loginForm').submit();
-            } catch (err) {
-                document.getElementById('loginForm').submit();
-            }
+        // ៣. ទាញការកំណត់កាលប្រើប្រាស់ និងតម្លៃសេវា
+        const sRes = await fetch('/api/mobile/admin/schedule', { credentials: 'include' });
+        if (sRes.ok) {
+          const sData = await sRes.json();
+          const sch = sData.schedule || {};
+          document.getElementById('schIsOpen').value = String(sch.is_open ?? true);
+          if (sch.active_period) document.getElementById('schPeriod').value = sch.active_period;
+          document.getElementById('schStart').value = sch.start_date || '';
+          document.getElementById('schEnd').value = sch.end_date || '';
+          document.getElementById('schNote').value = sch.note || '';
+          document.getElementById('schBankAccount').value = sch.bank_account_info || '';
+          if (sch.price_1m) document.getElementById('schPrice1M').value = sch.price_1m;
+          if (sch.price_3m) document.getElementById('schPrice3M').value = sch.price_3m;
+          if (sch.price_1y) document.getElementById('schPrice1Y').value = sch.price_1y;
+          document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
+          previewQrImage(sch.payment_qr_url || '');
         }
+      } catch (err) {
+        tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">❌ មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ</td></tr>`;
+      }
+    }
 
-        function openRenewalModal() {
-            if (!currentRenewalInfo) return;
-            const feeVal = Number(currentRenewalInfo.subscription_fee || 0);
-            const pkgGroup = document.getElementById('packageSelectGroup');
-            const sel = document.getElementById('renewalPackageSelect');
+    function renderRequests() {
+      const sec = document.getElementById('requestsSection');
+      const body = document.getElementById('requestsBody');
+      document.getElementById('reqCount').textContent = pendingRequests.length;
 
-            // ធ្វើបច្ចុប្បន្នភាពជម្រើសតម្លៃទាំង ៣ កញ្ចប់តាមការកំណត់របស់ Admin
-            if (sel) {
-                const p1m = currentRenewalInfo.price_1m || '20,000៛ ($5)';
-                const p3m = currentRenewalInfo.price_3m || '40,000៛ ($15)';
-                const p1y = currentRenewalInfo.price_1y || '60,000៛ ($15)';
+      // ធ្វើបច្ចុប្បន្នភាពផ្លាកលេខជូនដំណឹងនៅ Sidebar នៃ dashboard.html ភ្លាមៗ
+      if (window.parent && typeof window.parent.updateRenewalBadge === 'function') {
+        window.parent.updateRenewalBadge();
+      }
 
-                sel.options[0].value = `១ ខែ — ${p1m}`;
-                sel.options[0].textContent = `១ ខែ — ${p1m}`;
-                sel.options[1].value = `១ ឆមាស (៣ ខែ) — ${p3m}`;
-                sel.options[1].textContent = `១ ឆមាស (៣ ខែ) — ${p3m}`;
-                sel.options[2].value = `១ ឆ្នាំសិក្សា — ${p1y}`;
-                sel.options[2].textContent = `១ ឆ្នាំសិក្សា — ${p1y}`;
-            }
+      if (pendingRequests.length === 0) {
+        sec.style.display = 'none';
+        return;
+      }
 
-            if (feeVal > 0) {
-                pkgGroup.style.display = 'none';
-                document.getElementById('modalFeeText').textContent = feeVal.toLocaleString();
-            } else {
-                pkgGroup.style.display = 'block';
-                document.getElementById('modalFeeText').textContent = sel.value;
-            }
+      sec.style.display = 'block';
+      body.innerHTML = pendingRequests.map((r, idx) => `
+        <tr>
+          <td><strong>${r.full_name || r.username}</strong></td>
+          <td><strong style="color:#0284c7;">${r.amount}</strong></td>
+          <td>${r.note || '-'}</td>
+          <td>
+            <button class="btn btn-outline" onclick="viewReceipt(${idx})">🧾 មើលវិក្កយបត្រ</button>
+          </td>
+          <td>
+            <button class="btn btn-success" onclick="handleReqAction(${r.id}, 'approve')">✅ អនុម័ត</button>
+            <button class="btn btn-danger" onclick="handleReqAction(${r.id}, 'reject')">✖</button>
+          </td>
+        </tr>
+      `).join('');
+    }
 
-            const qrUrl = (currentRenewalInfo.payment_qr_url || '').trim();
-            const qrSec = document.getElementById('modalQrSection');
-            const qrImg = document.getElementById('modalQrImg');
-            if (qrUrl) {
-                qrImg.src = qrUrl;
-                qrSec.style.display = 'block';
-            } else {
-                qrSec.style.display = 'none';
-            }
+    function viewReceipt(idx) {
+      const r = pendingRequests[idx];
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = `វិក្កយបត្រ៖ ${r.full_name || r.username}`;
+      document.getElementById('modalSub').textContent = `តម្លៃ៖ ${r.amount} | ${r.note || ''}`;
+      const img = document.getElementById('modalImg');
+      if (r.receipt_url) {
+        img.src = r.receipt_url;
+        img.style.display = 'inline-block';
+      } else {
+        img.style.display = 'none';
+        document.getElementById('modalSub').textContent += ' (មិនមានរូបភាពវិក្កយបត្រ)';
+      }
+      document.getElementById('modalApproveBtn').onclick = () => {
+        closeModal();
+        handleReqAction(r.id, 'approve');
+      };
+      document.getElementById('receiptModal').style.display = 'flex';
+    }
 
-            const bankInfo = (currentRenewalInfo.bank_account_info || '').trim();
-            const bankSec = document.getElementById('modalBankSection');
-            if (bankInfo) {
-                document.getElementById('modalBankText').textContent = bankInfo;
-                bankSec.style.display = 'block';
-            } else {
-                bankSec.style.display = 'none';
-            }
+    function closeModal() {
+      document.getElementById('receiptModal').style.display = 'none';
+    }
 
-            receiptBase64 = '';
-            document.getElementById('receiptFileInput').value = '';
-            document.getElementById('receiptPreview').style.display = 'none';
-            document.getElementById('renewalNoteInput').value = '';
-            document.getElementById('renewalModal').style.display = 'flex';
-        }
+    async function handleReqAction(requestId, action) {
+      const res = await fetch('/api/mobile/admin/renewal-requests/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ request_id: requestId, action })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      loadAllAdminData();
+    }
 
-        function copyBankAccount() {
-            const text = document.getElementById('modalBankText').textContent;
-            if (!text) return;
-            navigator.clipboard?.writeText(text).then(() => {
-                alert('✅ បានចម្លងព័ត៌មានគណនីធនាគារ៖ ' + text);
-            }).catch(() => {});
-        }
+    function renderTeachers(teachers) {
+      const body = document.getElementById('teachersBody');
+      if (teachers.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" style="text-align:center;">មិនទាន់មានគណនីគ្រូបន្ទុកថ្នាក់ទេ</td></tr>';
+        return;
+      }
 
-        function closeRenewalModal() {
-            document.getElementById('renewalModal').style.display = 'none';
-        }
+      body.innerHTML = teachers.map(t => {
+        const isActive = t.is_active !== false;
+        const isPaid = Boolean(t.is_paid);
+        return `
+          <tr>
+            <td><strong>${t.full_name || t.username}</strong></td>
+            <td>${t.username || t.email || ''}</td>
+            <td>
+              <select id="active_${t.id}">
+                <option value="true" ${isActive ? 'selected' : ''}>🟢 អនុញ្ញាតឱ្យប្រើ</option>
+                <option value="false" ${!isActive ? 'selected' : ''}>🔴 បិទសិទ្ធិ (ផ្អាក)</option>
+              </select>
+            </td>
+            <td>
+              <input type="number" id="fee_${t.id}" value="${t.subscription_fee || 0}" style="width: 100px;" />
+            </td>
+            <td>
+              <label style="cursor:pointer;">
+                <input type="checkbox" id="paid_${t.id}" ${isPaid ? 'checked' : ''} /> បានបង់រួច
+              </label>
+            </td>
+            <td>
+              <button class="btn btn-primary" onclick="saveTeacher(${t.id})">រក្សាទុក</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-        function previewReceiptFile(input) {
-            const file = input.files && input.files[0];
-            if (!file) {
-                receiptBase64 = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                receiptBase64 = evt.target.result;
-                const prev = document.getElementById('receiptPreview');
-                prev.src = receiptBase64;
-                prev.style.display = 'block';
-            };
-            reader.readAsDataURL(file);
-        }
+    async function saveTeacher(userId) {
+      const is_active = document.getElementById(`active_${userId}`).value === 'true';
+      const subscription_fee = Number(document.getElementById(`fee_${userId}`).value) || 0;
+      const is_paid = document.getElementById(`paid_${userId}`).checked;
 
-        async function submitWebRenewal() {
-            if (!currentRenewalInfo) return;
-            if (!receiptBase64) {
-                alert('⚠️ សូមជ្រើសរើសរូបភាពវិក្កយបត្រទូទាត់ប្រាក់ជាមុនសិន!');
-                return;
-            }
+      const res = await fetch('/api/mobile/admin/teachers-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ user_id: userId, is_active, subscription_fee, is_paid })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      loadAllAdminData();
+    }
 
-            const sendBtn = document.getElementById('sendRenewalBtn');
-            sendBtn.disabled = true;
-            sendBtn.textContent = 'កំពុងផ្ញើ...';
+    async function saveSchedule() {
+      const payload = {
+        is_open: document.getElementById('schIsOpen').value === 'true',
+        active_period: document.getElementById('schPeriod').value,
+        start_date: document.getElementById('schStart').value,
+        end_date: document.getElementById('schEnd').value,
+        note: document.getElementById('schNote').value.trim(),
+        bank_account_info: document.getElementById('schBankAccount').value.trim(),
+        price_1m: document.getElementById('schPrice1M').value.trim(),
+        price_3m: document.getElementById('schPrice3M').value.trim(),
+        price_1y: document.getElementById('schPrice1Y').value.trim(),
+        payment_qr_url: document.getElementById('schQrUrl').value.trim()
+      };
 
-            try {
-                const res = await fetch('/api/mobile/renewal-request', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        user_id: currentRenewalInfo.user_id,
-                        amount: document.getElementById('modalFeeText').textContent,
-                        note: document.getElementById('renewalNoteInput').value.trim(),
-                        receipt_image: receiptBase64
-                    })
-                });
-                const data = await res.json();
-                alert(data.message || data.error || 'រួចរាល់');
-                if (res.ok) closeRenewalModal();
-            } catch (err) {
-                alert('មានបញ្ហាក្នុងការផ្ញើសំណើ សូមព្យាយាមម្តងទៀត!');
-            } finally {
-                sendBtn.disabled = false;
-                sendBtn.textContent = '📤 ផ្ញើសំណើទៅ Admin';
-            }
-        }
+      const res = await fetch('/api/mobile/admin/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+    }
 
-        // ពិនិត្យស្វ័យប្រវត្តិពេលទើបចុះឈ្មោះថ្មី ឬ Login តាម Google លើកដំបូង
-        window.addEventListener('DOMContentLoaded', async () => {
-            const params = new URLSearchParams(window.location.search);
-            const userId = params.get('user_id');
-            const isNewOrSuspended = params.get('registered') === '1' || params.get('suspended') === '1';
-
-            if (isNewOrSuspended && userId) {
-                const errBox = document.getElementById('login-error-box');
-                errBox.textContent = params.get('registered') === '1'
-                    ? '✅ ចុះឈ្មោះគណនីបានជោគជ័យ! សូមទូទាត់ប្រាក់ និងផ្ញើវិក្កយបត្រដើម្បីស្នើសុំបើកសិទ្ធិប្រើប្រាស់។'
-                    : '⚠️ គណនីរបស់អ្នកមិនទាន់ត្រូវបានបើកសិទ្ធិប្រើប្រាស់នៅឡើយទេ។ សូមស្នើសុំសិទ្ធិប្រើប្រាស់ខាងក្រោម៖';
-                errBox.style.display = 'block';
-
-                try {
-                    const res = await fetch(`/api/mobile/renewal-info/${userId}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.renewal_info) {
-                            currentRenewalInfo = data.renewal_info;
-                            document.getElementById('openRenewalBtn').style.display = 'block';
-                            openRenewalModal();
-                        }
-                    }
-                } catch (_) {}
-            }
-        });
-    </script>
+    loadAllAdminData();
+  </script>
 </body>
 </html>

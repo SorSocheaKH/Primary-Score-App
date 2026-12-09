@@ -78,7 +78,7 @@
             color: #334155;
             margin-bottom: 6px;
         }
-        .input-group input {
+        .input-group input, .input-group select {
             width: 100%;
             padding: 11px 13px;
             border: 1px solid #cbd5e1;
@@ -88,7 +88,7 @@
             outline: none;
             transition: 0.2s;
         }
-        .input-group input:focus {
+        .input-group input:focus, .input-group select:focus {
             border-color: #0284c7;
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
@@ -202,7 +202,7 @@
         .modal-card {
             background: #fff;
             width: 100%;
-            max-width: 410px;
+            max-width: 420px;
             border-radius: 16px;
             padding: 22px;
             box-shadow: 0 15px 35px rgba(0,0,0,0.25);
@@ -221,11 +221,15 @@
         }
         .qr-box {
             text-align: center;
-            margin: 10px 0;
+            margin: 12px 0;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
         }
         .qr-box img {
-            max-width: 185px;
-            max-height: 185px;
+            max-width: 195px;
+            max-height: 195px;
             border-radius: 10px;
             border: 1px solid #cbd5e1;
         }
@@ -327,20 +331,20 @@
             <h3 style="font-size:17px; color:#0f172a;">💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត</h3>
             <div class="fee-banner">
                 <span>តម្លៃសេវាប្រើប្រាស់៖</span>
-                <span id="modalFeeText" style="color:#0284c7; font-size:16.5px;">0</span>
+                <span id="modalFeeText" style="color:#0284c7; font-size:15.5px;">0</span>
             </div>
 
             <div id="packageSelectGroup" class="input-group" style="margin-top:8px;">
                 <label for="renewalPackageSelect">ជ្រើសរើសកញ្ចប់តម្លៃប្រើប្រាស់៖</label>
-                <select id="renewalPackageSelect" onchange="onPackageChange(this.value)" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-family:inherit; font-size:14px;">
-                    <option value="20,000៛ (១ ខែ)">១ ខែ — 20,000៛ ($5)</option>
-                    <option value="40,000៛ (១ ឆមាស / ៣ ខែ)">១ ឆមាស (៣ ខែ) — 40,000៛ ($15)</option>
-                    <option value="60,000៛ (១ ឆ្នាំសិក្សា)" selected>១ ឆ្នាំសិក្សា — 60,000៛ ($15)</option>
+                <select id="renewalPackageSelect" onchange="onPackageChange(this.value)">
+                    <option value="១ ខែ — 20,000៛ ($5)">១ ខែ — 20,000៛ ($5)</option>
+                    <option value="១ ឆមាស (៣ ខែ) — 40,000៛ ($15)">១ ឆមាស (៣ ខែ) — 40,000៛ ($15)</option>
+                    <option value="១ ឆ្នាំសិក្សា — 60,000៛ ($15)" selected>១ ឆ្នាំសិក្សា — 60,000៛ ($15)</option>
                 </select>
             </div>
 
             <div id="modalQrSection" class="qr-box" style="display:none;">
-                <p style="font-size:12.5px; color:#64748b; margin-bottom:6px;">ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
+                <p style="font-size:12.5px; color:#475569; font-weight:bold; margin-bottom:6px;">📲 ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
                 <img id="modalQrImg" src="" alt="Payment QR" />
             </div>
 
@@ -380,6 +384,10 @@
             document.getElementById('section-register').classList.toggle('active', !isLogin);
         }
 
+        function onPackageChange(val) {
+            document.getElementById('modalFeeText').textContent = val;
+        }
+
         async function handleWebLogin(e) {
             e.preventDefault();
             const btn = document.getElementById('loginSubmitBtn');
@@ -396,7 +404,6 @@
             const password = document.getElementById('login-password').value;
 
             try {
-                // ១. ពិនិត្យតាម Unified API ជាមុន ដើម្បីចាប់ស្ថានភាព ACCOUNT_SUSPENDED
                 const checkRes = await fetch('/api/mobile/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -425,7 +432,6 @@
                     return;
                 }
 
-                // ២. បើគណនីសកម្មធម្មតា Submit Form ទៅ POST /login ដើម្បីបង្កើត Web Session Cookie
                 btn.textContent = 'កំពុងចូលប្រព័ន្ធ...';
                 document.getElementById('loginForm').submit();
             } catch (err) {
@@ -433,24 +439,35 @@
             }
         }
 
-        function onPackageChange(val) {
-            document.getElementById('modalFeeText').textContent = val;
-        }
-
         function openRenewalModal() {
             if (!currentRenewalInfo) return;
             const feeVal = Number(currentRenewalInfo.subscription_fee || 0);
             const pkgGroup = document.getElementById('packageSelectGroup');
+            const sel = document.getElementById('renewalPackageSelect');
+
+            // ធ្វើបច្ចុប្បន្នភាពជម្រើសតម្លៃទាំង ៣ កញ្ចប់តាមការកំណត់របស់ Admin
+            if (sel) {
+                const p1m = currentRenewalInfo.price_1m || '20,000៛ ($5)';
+                const p3m = currentRenewalInfo.price_3m || '40,000៛ ($15)';
+                const p1y = currentRenewalInfo.price_1y || '60,000៛ ($15)';
+
+                sel.options[0].value = `១ ខែ — ${p1m}`;
+                sel.options[0].textContent = `១ ខែ — ${p1m}`;
+                sel.options[1].value = `១ ឆមាស (៣ ខែ) — ${p3m}`;
+                sel.options[1].textContent = `១ ឆមាស (៣ ខែ) — ${p3m}`;
+                sel.options[2].value = `១ ឆ្នាំសិក្សា — ${p1y}`;
+                sel.options[2].textContent = `១ ឆ្នាំសិក្សា — ${p1y}`;
+            }
 
             if (feeVal > 0) {
                 pkgGroup.style.display = 'none';
-                document.getElementById('modalFeeText').textContent = feeVal.toLocaleString() + ' ៛';
+                document.getElementById('modalFeeText').textContent = feeVal.toLocaleString();
             } else {
                 pkgGroup.style.display = 'block';
-                document.getElementById('modalFeeText').textContent = document.getElementById('renewalPackageSelect').value;
+                document.getElementById('modalFeeText').textContent = sel.value;
             }
 
-            const qrUrl = currentRenewalInfo.payment_qr_url || '';
+            const qrUrl = (currentRenewalInfo.payment_qr_url || '').trim();
             const qrSec = document.getElementById('modalQrSection');
             const qrImg = document.getElementById('modalQrImg');
             if (qrUrl) {
