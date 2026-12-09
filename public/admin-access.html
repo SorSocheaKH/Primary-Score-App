@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>គ្រប់គ្រងសិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់</title>
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&family=Moul&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Battambang', 'Siemreap', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .card-alert {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 14px 0;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #f8fafc; font-weight: bold; color: #334155; }
+    input[type="number"], input[type="text"], input[type="date"], select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    .btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #0284c7; color: #0284c7; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 13px; font-weight: bold; color: #475569; }
+
+    /* Modal មើលវិក្កយបត្រ */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 460px;
+      width: 92%;
+      text-align: center;
+    }
+    .modal-box img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      margin: 12px 0;
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ១. ផ្ទាំងជូនដំណឹងសំណើសុំបន្តសិទ្ធិ -->
+    <div id="requestsSection" class="card card-alert" style="display: none;">
+      <h2 style="color: #92400e;">🔔 មានសំណើសុំបន្តសិទ្ធិប្រើប្រាស់ថ្មី (<span id="reqCount">0</span>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ឈ្មោះគ្រូ</th>
+            <th>តម្លៃសេវា</th>
+            <th>កំណត់សម្គាល់</th>
+            <th>វិក្កយបត្រ</th>
+            <th>សកម្មភាព</th>
+          </tr>
+        </thead>
+        <tbody id="requestsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- ២. តារាងកំណត់សិទ្ធិ និងតម្លៃគ្រូបន្ទុកថ្នាក់ -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">🔐 កំណត់សិទ្ធិចូលប្រើប្រាស់ និងតម្លៃគ្រូបន្ទុកថ្នាក់</h2>
+        <button class="btn btn-outline" onclick="loadAllAdminData()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ឈ្មោះគ្រូ</th>
+            <th>Username / Email</th>
+            <th>សិទ្ធិចូលប្រើ</th>
+            <th>តម្លៃសេវា</th>
+            <th>ស្ថានភាពបង់ប្រាក់</th>
+            <th>រក្សាទុក</th>
+          </tr>
+        </thead>
+        <tbody id="teachersBody">
+          <tr><td colspan="6" style="text-align:center;">កំពុងទាញទិន្នន័យ...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ៣. កំណត់កាលប្រើប្រាស់ និង Link រូបភាព QR -->
+    <div class="card">
+      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ និង QR ទូទាត់ប្រាក់</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>ស្ថានភាពបញ្ចូលពិន្ទុ/វត្តមាន</label>
+          <select id="schIsOpen">
+            <option value="true">✅ បើកដំណើរការ (អនុញ្ញាតឱ្យគ្រូបញ្ចូល)</option>
+            <option value="false">⛔ បិទបណ្តោះអាសន្ន (ហាមបញ្ចូល)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ខែ ឬ ឆមាសសកម្ម</label>
+          <select id="schPeriod">
+            <option>ខែតុលា</option><option selected>ខែវិច្ឆិកា</option><option>ខែធ្នូ</option>
+            <option>ខែមករា</option><option>ខែកុម្ភៈ</option><option>ខែមីនា</option>
+            <option>ខែមេសា</option><option>ខែឧសភា</option><option>ខែមិថុនា</option>
+            <option>ឆមាសទី១</option><option>ឆមាសទី២</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ថ្ងៃចាប់ផ្តើម</label>
+          <input type="date" id="schStart" />
+        </div>
+        <div class="form-group">
+          <label>ថ្ងៃផុតកំណត់</label>
+          <input type="date" id="schEnd" />
+        </div>
+        <div class="form-group">
+          <label>សេចក្តីជូនដំណឹង</label>
+          <input type="text" id="schNote" placeholder="សារជូនដំណឹងទៅគ្រូ..." />
+        </div>
+        <div class="form-group">
+          <label>Link រូបភាព QR ទូទាត់ប្រាក់ (URL)</label>
+          <input type="text" id="schQrUrl" placeholder="https://..." oninput="previewQrImage(this.value)" />
+        </div>
+      </div>
+
+      <div id="qrPreviewBox" style="display:none; margin-top:14px; text-align:center;">
+        <p style="font-size:12.5px; color:#64748b; margin:0 0 6px 0;">មើលរូបភាព QR ជាមុន៖</p>
+        <img id="qrPreviewImg" src="" alt="QR Preview" style="max-height:170px; border-radius:12px; border:1px solid #cbd5e1;" />
+      </div>
+
+      <div style="margin-top: 16px; text-align: right;">
+        <button class="btn btn-success" onclick="saveSchedule()">💾 រក្សាទុកការកំណត់</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal បង្ហាញរូបភាពវិក្កយបត្រ -->
+  <div id="receiptModal" class="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="margin:0;">វិក្កយបត្រទូទាត់ប្រាក់</h3>
+      <p id="modalSub" style="font-size:13px; color:#475569; margin:6px 0;"></p>
+      <img id="modalImg" src="" alt="Receipt" />
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:10px;">
+        <button class="btn btn-outline" onclick="closeModal()">បិទ</button>
+        <button id="modalApproveBtn" class="btn btn-success">✅ អនុម័តបើកសិទ្ធិ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pendingRequests = [];
+
+    function previewQrImage(url) {
+      const box = document.getElementById('qrPreviewBox');
+      const img = document.getElementById('qrPreviewImg');
+      if (url && url.trim()) {
+        img.src = url.trim();
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    async function loadAllAdminData() {
+      const tBody = document.getElementById('teachersBody');
+      try {
+        // ១. ទាញសំណើសុំបន្តសិទ្ធិ
+        const reqRes = await fetch('/api/mobile/admin/renewal-requests', { credentials: 'include' });
+        if (reqRes.ok) {
+          const reqData = await reqRes.json();
+          pendingRequests = reqData.requests || [];
+          renderRequests();
+        }
+
+        // ២. ទាញបញ្ជីគ្រូបន្ទុកថ្នាក់
+        const tRes = await fetch('/api/mobile/admin/teachers-access', { credentials: 'include' });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          renderTeachers(tData.teachers || []);
+        } else {
+          const errData = await tRes.json().catch(() => ({}));
+          tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">⚠️ ${errData.error || 'មិនអាចទាញទិន្នន័យបានទេ (សូមពិនិត្យសិទ្ធិ Admin ឬ Backend)'}</td></tr>`;
+        }
+
+        // ៣. ទាញការកំណត់កាលប្រើប្រាស់
+        const sRes = await fetch('/api/mobile/admin/schedule', { credentials: 'include' });
+        if (sRes.ok) {
+          const sData = await sRes.json();
+          const sch = sData.schedule || {};
+          document.getElementById('schIsOpen').value = String(sch.is_open ?? true);
+          if (sch.active_period) document.getElementById('schPeriod').value = sch.active_period;
+          document.getElementById('schStart').value = sch.start_date || '';
+          document.getElementById('schEnd').value = sch.end_date || '';
+          document.getElementById('schNote').value = sch.note || '';
+          document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
+          previewQrImage(sch.payment_qr_url || '');
+        }
+      } catch (err) {
+        tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">❌ មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ</td></tr>`;
+      }
+    }
+
+    function renderRequests() {
+      const sec = document.getElementById('requestsSection');
+      const body = document.getElementById('requestsBody');
+      document.getElementById('reqCount').textContent = pendingRequests.length;
+
+      if (pendingRequests.length === 0) {
+        sec.style.display = 'none';
+        return;
+      }
+
+      sec.style.display = 'block';
+      body.innerHTML = pendingRequests.map((r, idx) => `
+        <tr>
+          <td><strong>${r.full_name || r.username}</strong></td>
+          <td><strong style="color:#0284c7;">${r.amount}</strong></td>
+          <td>${r.note || '-'}</td>
+          <td>
+            <button class="btn btn-outline" onclick="viewReceipt(${idx})">🧾 មើលវិក្កយបត្រ</button>
+          </td>
+          <td>
+            <button class="btn btn-success" onclick="handleReqAction(${r.id}, 'approve')">✅ អនុម័ត</button>
+            <button class="btn btn-danger" onclick="handleReqAction(${r.id}, 'reject')">✖</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function viewReceipt(idx) {
+      const r = pendingRequests[idx];
+      if (!r) return;
+      document.getElementById('modalTitle').textContent = `វិក្កយបត្រ៖ ${r.full_name || r.username}`;
+      document.getElementById('modalSub').textContent = `តម្លៃ៖ ${r.amount} | ${r.note || ''}`;
+      const img = document.getElementById('modalImg');
+      if (r.receipt_url) {
+        img.src = r.receipt_url;
+        img.style.display = 'inline-block';
+      } else {
+        img.style.display = 'none';
+        document.getElementById('modalSub').textContent += ' (មិនមានរូបភាពវិក្កយបត្រ)';
+      }
+      document.getElementById('modalApproveBtn').onclick = () => {
+        closeModal();
+        handleReqAction(r.id, 'approve');
+      };
+      document.getElementById('receiptModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('receiptModal').style.display = 'none';
+    }
+
+    async function handleReqAction(requestId, action) {
+      const res = await fetch('/api/mobile/admin/renewal-requests/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ request_id: requestId, action })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      loadAllAdminData();
+    }
+
+    function renderTeachers(teachers) {
+      const body = document.getElementById('teachersBody');
+      if (teachers.length === 0) {
+        body.innerHTML = '<tr><td colspan="6" style="text-align:center;">មិនទាន់មានគណនីគ្រូបន្ទុកថ្នាក់ទេ</td></tr>';
+        return;
+      }
+
+      body.innerHTML = teachers.map(t => {
+        const isActive = t.is_active !== false;
+        const isPaid = Boolean(t.is_paid);
+        return `
+          <tr>
+            <td><strong>${t.full_name || t.username}</strong></td>
+            <td>${t.username || t.email || ''}</td>
+            <td>
+              <select id="active_${t.id}">
+                <option value="true" ${isActive ? 'selected' : ''}>🟢 អនុញ្ញាតឱ្យប្រើ</option>
+                <option value="false" ${!isActive ? 'selected' : ''}>🔴 បិទសិទ្ធិ (ផ្អាក)</option>
+              </select>
+            </td>
+            <td>
+              <input type="number" id="fee_${t.id}" value="${t.subscription_fee || 0}" style="width: 100px;" />
+            </td>
+            <td>
+              <label style="cursor:pointer;">
+                <input type="checkbox" id="paid_${t.id}" ${isPaid ? 'checked' : ''} /> បានបង់រួច
+              </label>
+            </td>
+            <td>
+              <button class="btn btn-primary" onclick="saveTeacher(${t.id})">រក្សាទុក</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function saveTeacher(userId) {
+      const is_active = document.getElementById(`active_${userId}`).value === 'true';
+      const subscription_fee = Number(document.getElementById(`fee_${userId}`).value) || 0;
+      const is_paid = document.getElementById(`paid_${userId}`).checked;
+
+      const res = await fetch('/api/mobile/admin/teachers-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ user_id: userId, is_active, subscription_fee, is_paid })
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      loadAllAdminData();
+    }
+
+    async function saveSchedule() {
+      const payload = {
+        is_open: document.getElementById('schIsOpen').value === 'true',
+        active_period: document.getElementById('schPeriod').value,
+        start_date: document.getElementById('schStart').value,
+        end_date: document.getElementById('schEnd').value,
+        note: document.getElementById('schNote').value.trim(),
+        payment_qr_url: document.getElementById('schQrUrl').value.trim()
+      };
+
+      const res = await fetch('/api/mobile/admin/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+    }
+
+    loadAllAdminData();
+  </script>
+</body>
+</html>

@@ -446,6 +446,13 @@
                     </a>
                 </li>
 
+                <!-- បង្ហាញសម្រាប់ Admin (platform_admin ឬ school_admin) -->
+                <li class="nav-item" id="adminAccessMenu" style="display: none;">
+                    <a class="nav-link" onclick="openPanel('admin-subscription', this)">
+                        <span>💳 កំណត់សិទ្ធិ តម្លៃ & កាលប្រើប្រាស់</span>
+                    </a>
+                </li>
+
                 <!-- បង្ហាញតែពេល isPlatformAdmin === true -->
                 <li class="nav-item" id="admin-menu-item" style="display: none;">
                     <a class="nav-link" onclick="openPanel('admin-control', this)">
@@ -578,6 +585,11 @@
             <!-- 1. ទំព័រដើម (WEB APP DASHBOARD + CHARTS) -->
             <div id="dashboard-home" class="panel active">
                 <div id="dashboard-home-app">កំពុងរៀបចំទិន្នន័យ និងក្រាហ្វិក...</div>
+            </div>
+
+            <!-- 💳 ផ្ទាំងកំណត់សិទ្ធិ តម្លៃ វិក្កយបត្រ និងកាលប្រើប្រាស់ -->
+            <div id="admin-subscription" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe src="/admin-access.html" style="width: 100%; min-height: 850px; height: 88vh; border: none; display: block; background: #f1f5f9;" title="កំណត់សិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់"></iframe>
             </div>
 
             <!-- 🔐 ផ្ទាំងសម្រាប់ Platform Admin ប៉ុណ្ណោះ -->
@@ -1561,6 +1573,19 @@
         }
 
         initDashboard();
+
+        // បើកបង្ហាញម៉ឺនុយកំណត់សិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់សម្រាប់ Admin (Web Session)
+        fetch('/api/dashboard-data', { credentials: 'include' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => {
+                const role = d?.currentUser?.role || '';
+                if (['platform_admin', 'school_admin'].includes(role)) {
+                    const accessMenu = document.getElementById('adminAccessMenu');
+                    if (accessMenu) accessMenu.style.display = 'block';
+                }
+            })
+            .catch(() => {});
+
         const schoolFrame = document.querySelector('#school-teachers iframe');
         if (schoolFrame) {
             schoolFrame.addEventListener('load', () => initDashboard());
