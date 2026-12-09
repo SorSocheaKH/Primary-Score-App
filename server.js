@@ -356,7 +356,7 @@ app.post('/api/mobile/login', async (req, res) => {
             if (user.school_id) {
                 const { data } = await supabase
                     .from('system_schedules')
-                    .select('school_id, payment_qr_url, bank_account_info')
+                    .select('school_id, payment_qr_url, bank_account_info, price_1m, price_3m, price_1y')
                     .eq('school_id', user.school_id)
                     .maybeSingle();
                 if (data && (data.payment_qr_url || data.bank_account_info)) {
@@ -366,14 +366,14 @@ app.post('/api/mobile/login', async (req, res) => {
             if (!sch) {
                 const { data: allSchedules } = await supabase
                     .from('system_schedules')
-                    .select('school_id, payment_qr_url, bank_account_info')
+                    .select('school_id, payment_qr_url, bank_account_info, price_1m, price_3m, price_1y')
                     .order('school_id', { ascending: true });
 
-                if (Array.isArray(allSchedules)) {
+                if (Array.isArray(allSchedules) && allSchedules.length > 0) {
                     sch = allSchedules.find(s =>
                         (s.payment_qr_url && s.payment_qr_url.trim() !== '') ||
                         (s.bank_account_info && s.bank_account_info.trim() !== '')
-                    ) || null;
+                    ) || allSchedules[0];
                 }
             }
 
@@ -387,7 +387,10 @@ app.post('/api/mobile/login', async (req, res) => {
                     username: user.username,
                     subscription_fee: user.subscription_fee ?? 0,
                     payment_qr_url: sch?.payment_qr_url || '',
-                    bank_account_info: sch?.bank_account_info || ''
+                    bank_account_info: sch?.bank_account_info || '',
+                    price_1m: sch?.price_1m || '20,000៛ ($5)',
+                    price_3m: sch?.price_3m || '40,000៛ ($15)',
+                    price_1y: sch?.price_1y || '60,000៛ ($15)'
                 }
             });
         }
@@ -647,7 +650,10 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 end_date: '',
                 note: '',
                 payment_qr_url: '',
-                bank_account_info: ''
+                bank_account_info: '',
+                price_1m: '20,000៛ ($5)',
+                price_3m: '40,000៛ ($15)',
+                price_1y: '60,000៛ ($15)'
             }
         });
     } catch (err) {
@@ -655,7 +661,7 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     }
 });
 
-// រក្សាទុកការកំណត់កាលប្រើប្រាស់
+// រក្សាទុកការកំណត់កាលប្រើប្រាស់ តម្លៃសេវា និង QR Code
 app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = Number(req.body.school_id || req.adminUser.school_id || 1);
@@ -666,7 +672,10 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
             end_date,
             note,
             payment_qr_url,
-            bank_account_info
+            bank_account_info,
+            price_1m,
+            price_3m,
+            price_1y
         } = req.body;
 
         const { error } = await supabase
@@ -680,11 +689,14 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 note: note || '',
                 payment_qr_url: payment_qr_url || '',
                 bank_account_info: bank_account_info || '',
+                price_1m: price_1m || '20,000៛ ($5)',
+                price_3m: price_3m || '40,000៛ ($15)',
+                price_1y: price_1y || '60,000៛ ($15)',
                 updated_at: new Date().toISOString()
             }, { onConflict: 'school_id' });
 
         if (error) throw error;
-        res.json({ success: true, message: 'រក្សាទុកការកំណត់បានជោគជ័យ!' });
+        res.json({ success: true, message: '✅ រក្សាទុកការកំណត់ តម្លៃសេវា និង QR Code បានជោគជ័យ!' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -776,12 +788,12 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
 
         if (!user) return res.status(404).json({ error: 'រកមិនឃើញគណនីទេ' });
 
-        // ១. ទាញ QR និងលេខគណនីពីសាលារបស់អ្នកប្រើប្រាស់ (បើមាន school_id)
+        // ១. ទាញ QR, លេខគណនី និងកញ្ចប់តម្លៃពីសាលារបស់អ្នកប្រើប្រាស់ (បើមាន school_id)
         let sch = null;
         if (user.school_id) {
             const { data } = await supabase
                 .from('system_schedules')
-                .select('school_id, payment_qr_url, bank_account_info, note')
+                .select('school_id, payment_qr_url, bank_account_info, price_1m, price_3m, price_1y, note')
                 .eq('school_id', user.school_id)
                 .maybeSingle();
             if (data && (data.payment_qr_url || data.bank_account_info)) {
@@ -789,18 +801,18 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
             }
         }
 
-        // ២. Fallback៖ ទាញជួរណាដែលមាន QR ឬលេខគណនី (មិនប្រើ column id ទេ ព្រោះតារាងប្រើ school_id ជា Primary Key)
+        // ២. Fallback៖ ទាញជួរណាដែលមាន QR ឬលេខគណនី (ប្រើ school_id ជា Primary Key)
         if (!sch) {
             const { data: allSchedules } = await supabase
                 .from('system_schedules')
-                .select('school_id, payment_qr_url, bank_account_info, note')
+                .select('school_id, payment_qr_url, bank_account_info, price_1m, price_3m, price_1y, note')
                 .order('school_id', { ascending: true });
 
-            if (Array.isArray(allSchedules)) {
+            if (Array.isArray(allSchedules) && allSchedules.length > 0) {
                 sch = allSchedules.find(s =>
                     (s.payment_qr_url && s.payment_qr_url.trim() !== '') ||
                     (s.bank_account_info && s.bank_account_info.trim() !== '')
-                ) || null;
+                ) || allSchedules[0];
             }
         }
 
@@ -811,6 +823,9 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
                 subscription_fee: user.subscription_fee || 0,
                 payment_qr_url: sch?.payment_qr_url || '',
                 bank_account_info: sch?.bank_account_info || '',
+                price_1m: sch?.price_1m || '20,000៛ ($5)',
+                price_3m: sch?.price_3m || '40,000៛ ($15)',
+                price_1y: sch?.price_1y || '60,000៛ ($15)',
                 note: sch?.note || 'សូមទូទាត់ប្រាក់ និងផ្ញើវិក្កយបត្រដើម្បីស្នើសុំបើកសិទ្ធិប្រើប្រាស់'
             }
         });
@@ -854,10 +869,15 @@ app.post('/api/mobile/admin/renewal-requests/action', verifyMobileAdmin, async (
         if (!reqItem) return res.status(404).json({ error: 'រកមិនឃើញសំណើនេះទេ!' });
 
         if (action === 'approve') {
-            // ១. បើកសិទ្ធិឱ្យគ្រូចូលប្រើប្រាស់វិញ (is_active = true, is_paid = true)
+            // ១. បើកសិទ្ធិឱ្យគ្រូចូលប្រើប្រាស់វិញ និងរក្សាទុកតម្លៃដែលបានបង់ (is_active = true, is_paid = true)
+            const paidAmount = Number(reqItem.amount || 0);
             await supabase
                 .from('users')
-                .update({ is_active: true, is_paid: true })
+                .update({
+                    is_active: true,
+                    is_paid: true,
+                    ...(paidAmount > 0 ? { subscription_fee: paidAmount } : {})
+                })
                 .eq('id', reqItem.user_id);
 
             // ២. ប្តូរស្ថានភាពសំណើទៅជា approved
@@ -866,7 +886,7 @@ app.post('/api/mobile/admin/renewal-requests/action', verifyMobileAdmin, async (
                 .update({ status: 'approved', updated_at: new Date().toISOString() })
                 .eq('id', request_id);
 
-            return res.json({ success: true, message: 'បានអនុម័ត និងបើកសិទ្ធិជូនគ្រូរួចរាល់!' });
+            return res.json({ success: true, message: '✅ បានអនុម័ត និងបើកសិទ្ធិជូនគ្រូរួចរាល់!' });
         } else {
             await supabase
                 .from('renewal_requests')
