@@ -391,8 +391,8 @@
 
         function openRenewalModal() {
             if (!currentRenewalInfo) return;
-            document.getElementById('modalFeeText').textContent = currentRenewalInfo.subscription_fee ?? 0;
-
+            const feeVal = Number(currentRenewalInfo.subscription_fee || 0);
+            document.getElementById('modalFeeText').textContent = feeVal > 0 ? feeVal : 'តាមការកំណត់របស់ Admin';
             const qrUrl = currentRenewalInfo.payment_qr_url || '';
             const qrSec = document.getElementById('modalQrSection');
             const qrImg = document.getElementById('modalQrImg');
