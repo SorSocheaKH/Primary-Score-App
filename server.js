@@ -395,7 +395,8 @@ app.post('/api/mobile/login', async (req, res) => {
             });
         }
 
-        if (!user.avatar_url) {
+       // ទាញរូបភាពគ្រូបន្ទុកថ្នាក់ពីតារាង classes ជានិច្ច ប្រសិនបើ Admin បានកំណត់
+        if (user.role === 'homeroom_teacher' || !user.avatar_url) {
             const filters = [`homeroom_teacher_id.eq.${user.id}`];
             if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
             if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
@@ -410,7 +411,7 @@ app.post('/api/mobile/login', async (req, res) => {
                 .limit(1)
                 .maybeSingle();
 
-            if (cls?.teacher_photo_url) {
+            if (cls?.teacher_photo_url && cls.teacher_photo_url !== user.avatar_url) {
                 user.avatar_url = cls.teacher_photo_url;
                 await supabase
                     .from('users')
