@@ -718,12 +718,12 @@ app.post('/api/mobile/renewal-request', async (req, res) => {
 
         const receiptUrl = receipt_image || '';
 
-        // ដកស្រង់តម្លៃជាលេខ (ឧ. "100,000៛ (១ ឆ្នាំសិក្សា)" -> 100000) និងបញ្ចូលឈ្មោះកញ្ចប់ក្នុង note
+        // ដកស្រង់តម្លៃពិតប្រាកដ (ឧ. "១ ឆ្នាំសិក្សា — 60,000៛ ($15)" -> 60000) និងបញ្ចូលឈ្មោះកញ្ចប់ក្នុង note
         const rawAmountStr = reqAmount ? String(reqAmount).trim() : '';
-        const numericParsed = Number(rawAmountStr.replace(/[^0-9.]/g, ''));
-        const finalAmount = (!Number.isNaN(numericParsed) && numericParsed > 0)
-            ? numericParsed
-            : (user.subscription_fee ?? 0);
+        const parsedPrice = extractFirstPriceNumber(rawAmountStr);
+        const finalAmount = parsedPrice > 0
+            ? parsedPrice
+            : (Number(user.subscription_fee) || 0);
 
         const packagePrefix = rawAmountStr ? `[កញ្ចប់៖ ${rawAmountStr}] ` : '';
         const finalNote = `${packagePrefix}${note || 'បានទូទាត់រួចរាល់ ស្នើសុំបន្តសិទ្ធិប្រើប្រាស់'}`.trim();
@@ -834,6 +834,21 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
     }
 });
 
+// Helper សម្រាប់ដកស្រង់តម្លៃពិតប្រាកដ (ឧ. "១ ឆ្នាំសិក្សា — 60,000៛ ($15)" -> 60000 និងកាត់ 6000015 -> 60000)
+function extractFirstPriceNumber(val) {
+    if (val === null || val === undefined) return 0;
+    const rawStr = String(val).trim();
+    // បើជាលេខសុទ្ធ ហើយជាប់លេខ 15, 10 ឬ 5 ពីខាងក្រោយ (ឧ. 6000015 -> 60000)
+    if (/^\d+$/.test(rawStr) && (rawStr.endsWith('00015') || rawStr.endsWith('00010') || rawStr.endsWith('0005'))) {
+        return Number(rawStr.replace(/(15|10|5)$/, ''));
+    }
+    const afterDash = rawStr.includes('—') ? rawStr.split('—').slice(1).join('—') : rawStr;
+    const match = afterDash.match(/([0-9][0-9,.]*)/);
+    if (!match) return 0;
+    const num = Number(match[1].replace(/,/g, ''));
+    return Number.isNaN(num) ? 0 : num;
+}
+
 // ─── API សម្រាប់ Admin មើលបញ្ជីសំណើសុំបន្តសិទ្ធិ ───
 app.get('/api/mobile/admin/renewal-requests', verifyMobileAdmin, async (req, res) => {
     try {
@@ -869,8 +884,16 @@ app.post('/api/mobile/admin/renewal-requests/action', verifyMobileAdmin, async (
         if (!reqItem) return res.status(404).json({ error: 'រកមិនឃើញសំណើនេះទេ!' });
 
         if (action === 'approve') {
-            // ១. បើកសិទ្ធិឱ្យគ្រូចូលប្រើប្រាស់វិញ និងរក្សាទុកតម្លៃដែលបានបង់ (is_active = true, is_paid = true)
-            const paidAmount = Number(reqItem.amount || 0);
+            // ១. ដកស្រង់តម្លៃពិតប្រាកដចេញពី amount ឬពី [កញ្ចប់៖ ...] ក្នុង note
+            let paidAmount = extractFirstPriceNumber(reqItem.amount);
+            if (paidAmount <= 0 && reqItem.note) {
+                const pkgMatch = String(reqItem.note).match(/\[កញ្ចប់៖\s*([^\]]+)\]/);
+                if (pkgMatch) {
+                    paidAmount = extractFirstPriceNumber(pkgMatch[1]);
+                }
+            }
+
+            // ២. បើកសិទ្ធិឱ្យគ្រូចូលប្រើប្រាស់វិញ និងរក្សាទុកតម្លៃដែលបានបង់ (is_active = true, is_paid = true)
             await supabase
                 .from('users')
                 .update({
@@ -880,13 +903,20 @@ app.post('/api/mobile/admin/renewal-requests/action', verifyMobileAdmin, async (
                 })
                 .eq('id', reqItem.user_id);
 
-            // ២. ប្តូរស្ថានភាពសំណើទៅជា approved
+            // ៣. ប្តូរស្ថានភាពសំណើទៅជា approved និងកែតម្រូវ amount ឱ្យត្រឹមត្រូវ
             await supabase
                 .from('renewal_requests')
-                .update({ status: 'approved', updated_at: new Date().toISOString() })
+                .update({
+                    status: 'approved',
+                    ...(paidAmount > 0 ? { amount: paidAmount } : {}),
+                    updated_at: new Date().toISOString()
+                })
                 .eq('id', request_id);
 
-            return res.json({ success: true, message: '✅ បានអនុម័ត និងបើកសិទ្ធិជូនគ្រូរួចរាល់!' });
+            return res.json({
+                success: true,
+                message: `✅ បានអនុម័ត បើកសិទ្ធិ និងបញ្ចូលតម្លៃ (${paidAmount.toLocaleString()}) ជូនគ្រូរួចរាល់!`
+            });
         } else {
             await supabase
                 .from('renewal_requests')
