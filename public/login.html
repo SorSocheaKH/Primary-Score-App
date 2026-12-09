@@ -461,6 +461,33 @@
                 sendBtn.textContent = '📤 ផ្ញើសំណើទៅ Admin';
             }
         }
+
+        // ពិនិត្យស្វ័យប្រវត្តិពេលទើបចុះឈ្មោះថ្មី ឬ Login តាម Google លើកដំបូង
+        window.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const userId = params.get('user_id');
+            const isNewOrSuspended = params.get('registered') === '1' || params.get('suspended') === '1';
+
+            if (isNewOrSuspended && userId) {
+                const errBox = document.getElementById('login-error-box');
+                errBox.textContent = params.get('registered') === '1'
+                    ? '✅ ចុះឈ្មោះគណនីបានជោគជ័យ! សូមទូទាត់ប្រាក់ និងផ្ញើវិក្កយបត្រដើម្បីស្នើសុំបើកសិទ្ធិប្រើប្រាស់។'
+                    : '⚠️ គណនីរបស់អ្នកមិនទាន់ត្រូវបានបើកសិទ្ធិប្រើប្រាស់នៅឡើយទេ។ សូមស្នើសុំសិទ្ធិប្រើប្រាស់ខាងក្រោម៖';
+                errBox.style.display = 'block';
+
+                try {
+                    const res = await fetch(`/api/mobile/renewal-info/${userId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.renewal_info) {
+                            currentRenewalInfo = data.renewal_info;
+                            document.getElementById('openRenewalBtn').style.display = 'block';
+                            openRenewalModal();
+                        }
+                    }
+                } catch (_) {}
+            }
+        });
     </script>
 </body>
 </html>
