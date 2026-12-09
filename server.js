@@ -1071,25 +1071,75 @@ app.get('/api/dashboard-data', async (req, res) => {
         currentUser.school_id = req.session.admin_selected_school_id;
     }
 
-    // បើអត់ទាន់មាន avatar_url សូមទាញរូបថតគ្រូបន្ទុកថ្នាក់ពីតារាង classes
-    if (!currentUser.avatar_url) {
-        const filters = [`homeroom_teacher_id.eq.${currentUser.id}`];
-        if (currentUser.assigned_class_id) {
-            filters.push(`id.eq.${currentUser.assigned_class_id}`);
-        }
+    // ទាញរូបប្រូហ្វាល់ផ្ទាល់ខ្លួនរបស់គ្រូបន្ទុកថ្នាក់ឱ្យចំគណនីរបស់គាត់ (មិនច្រឡំជាមួយគ្រូទី២)
+    if (currentUser.role === 'homeroom_teacher') {
+        let matchedClass = null;
 
-        const { data: teacherClass } = await supabase
+        // ១. រកតាម homeroom_teacher_id ជាមុនសិន
+        const { data: byId } = await supabase
             .from('classes')
-            .select('teacher_photo_url')
-            .or(filters.join(','))
+            .select('id, teacher_photo_url')
+            .eq('homeroom_teacher_id', currentUser.id)
             .not('teacher_photo_url', 'is', null)
             .neq('teacher_photo_url', '')
-            .order('id', { ascending: false })
             .limit(1)
             .maybeSingle();
+        matchedClass = byId;
 
-        if (teacherClass?.teacher_photo_url) {
-            currentUser.avatar_url = teacherClass.teacher_photo_url;
+        // ២. បើរកតាម ID មិនឃើញ រកតាម assigned_class_id
+        if (!matchedClass && currentUser.assigned_class_id) {
+            const { data: byClassId } = await supabase
+                .from('classes')
+                .select('id, teacher_photo_url')
+                .eq('id', Number(currentUser.assigned_class_id))
+                .not('teacher_photo_url', 'is', null)
+                .neq('teacher_photo_url', '')
+                .maybeSingle();
+            matchedClass = byClassId;
+        }
+
+        // ៣. បើនៅមិនឃើញទៀត រកតាម Email របស់គ្រូក្នុងសាលាតែមួយ
+        if (!matchedClass && currentUser.email) {
+            let emailQuery = supabase
+                .from('classes')
+                .select('id, teacher_photo_url')
+                .ilike('homeroom_teacher_email', currentUser.email.trim())
+                .not('teacher_photo_url', 'is', null)
+                .neq('teacher_photo_url', '')
+                .limit(1);
+
+            if (currentUser.school_id) {
+                emailQuery = emailQuery.eq('school_id', Number(currentUser.school_id));
+            }
+
+            const { data: byEmail } = await emailQuery.maybeSingle();
+            matchedClass = byEmail;
+        }
+
+        // ៤. បើនៅមិនឃើញទៀត រកតាមឈ្មោះពេញ (full_name) របស់គ្រូក្នុងសាលាតែមួយ
+        if (!matchedClass && currentUser.full_name) {
+            let nameQuery = supabase
+                .from('classes')
+                .select('id, teacher_photo_url')
+                .eq('homeroom_teacher_name', currentUser.full_name.trim())
+                .not('teacher_photo_url', 'is', null)
+                .neq('teacher_photo_url', '')
+                .limit(1);
+
+            if (currentUser.school_id) {
+                nameQuery = nameQuery.eq('school_id', Number(currentUser.school_id));
+            }
+
+            const { data: byName } = await nameQuery.maybeSingle();
+            matchedClass = byName;
+        }
+
+        if (matchedClass?.teacher_photo_url && matchedClass.teacher_photo_url !== currentUser.avatar_url) {
+            currentUser.avatar_url = matchedClass.teacher_photo_url;
+            await supabase
+                .from('users')
+                .update({ avatar_url: matchedClass.teacher_photo_url })
+                .eq('id', currentUser.id);
         }
     }
 
