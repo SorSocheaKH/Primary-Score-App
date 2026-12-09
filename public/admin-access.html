@@ -74,8 +74,16 @@
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #0284c7; color: #0284c7; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
     .form-group { display: flex; flex-direction: column; gap: 5px; }
     .form-group label { font-size: 13px; font-weight: bold; color: #475569; }
+    .price-box {
+      margin-top: 14px;
+      padding: 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+    }
 
     /* Modal មើលវិក្កយបត្រ */
     .modal {
@@ -147,9 +155,9 @@
       </table>
     </div>
 
-    <!-- ៣. កំណត់កាលប្រើប្រាស់ លេខគណនីធនាគារ និង Upload/Link រូបភាព QR -->
+    <!-- ៣. កំណត់កាលប្រើប្រាស់ តម្លៃកញ្ចប់ លេខគណនីធនាគារ និង Upload/Link រូបភាព QR -->
     <div class="card">
-      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ លេខគណនី និង QR ទូទាត់ប្រាក់</h2>
+      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ តម្លៃសេវា លេខគណនី និង QR ទូទាត់ប្រាក់</h2>
       <div class="grid-2">
         <div class="form-group">
           <label>ស្ថានភាពបញ្ចូលពិន្ទុ/វត្តមាន</label>
@@ -182,6 +190,27 @@
         <div class="form-group">
           <label>លេខគណនីធនាគារ (ABA / ACLEDA / ឈ្មោះគណនី)</label>
           <input type="text" id="schBankAccount" placeholder="ឧ. ABA: 000 123 456 - SOK CHANTHA" />
+        </div>
+      </div>
+
+      <!-- ផ្នែកកំណត់កញ្ចប់តម្លៃសេវាប្រើប្រាស់ -->
+      <div class="price-box">
+        <div style="font-size:13.5px; font-weight:bold; color:#0369a1; margin-bottom:10px;">
+          💰 កំណត់កញ្ចប់តម្លៃសេវាប្រើប្រាស់ (បង្ហាញលើផ្ទាំង Login របស់គ្រូ)
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>តម្លៃ ១ ខែ</label>
+            <input type="text" id="schPrice1M" value="20,000៛ ($5)" placeholder="ឧ. 20,000៛ ($5)" />
+          </div>
+          <div class="form-group">
+            <label>តម្លៃ ១ ឆមាស (៣ ខែ)</label>
+            <input type="text" id="schPrice3M" value="40,000៛ ($15)" placeholder="ឧ. 40,000៛ ($15)" />
+          </div>
+          <div class="form-group">
+            <label>តម្លៃ ១ ឆ្នាំសិក្សា</label>
+            <input type="text" id="schPrice1Y" value="60,000៛ ($15)" placeholder="ឧ. 60,000៛ ($15)" />
+          </div>
         </div>
       </div>
 
@@ -268,7 +297,7 @@
           tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">⚠️ ${errData.error || 'មិនអាចទាញទិន្នន័យបានទេ (សូមពិនិត្យសិទ្ធិ Admin ឬ Backend)'}</td></tr>`;
         }
 
-        // ៣. ទាញការកំណត់កាលប្រើប្រាស់
+        // ៣. ទាញការកំណត់កាលប្រើប្រាស់ និងតម្លៃសេវា
         const sRes = await fetch('/api/mobile/admin/schedule', { credentials: 'include' });
         if (sRes.ok) {
           const sData = await sRes.json();
@@ -279,6 +308,9 @@
           document.getElementById('schEnd').value = sch.end_date || '';
           document.getElementById('schNote').value = sch.note || '';
           document.getElementById('schBankAccount').value = sch.bank_account_info || '';
+          if (sch.price_1m) document.getElementById('schPrice1M').value = sch.price_1m;
+          if (sch.price_3m) document.getElementById('schPrice3M').value = sch.price_3m;
+          if (sch.price_1y) document.getElementById('schPrice1Y').value = sch.price_1y;
           document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
           previewQrImage(sch.payment_qr_url || '');
         }
@@ -415,6 +447,9 @@
         end_date: document.getElementById('schEnd').value,
         note: document.getElementById('schNote').value.trim(),
         bank_account_info: document.getElementById('schBankAccount').value.trim(),
+        price_1m: document.getElementById('schPrice1M').value.trim(),
+        price_3m: document.getElementById('schPrice3M').value.trim(),
+        price_1y: document.getElementById('schPrice1Y').value.trim(),
         payment_qr_url: document.getElementById('schQrUrl').value.trim()
       };
 
