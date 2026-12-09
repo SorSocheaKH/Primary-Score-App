@@ -1280,15 +1280,45 @@ app.post('/admin/assign-role', requirePlatformAdmin, async (req, res) => {
 
 //============================================SCHOOL INFOR================================================
 
+// Helper ស្វែងរក និងធ្វើសមកាលកម្មរូបថតគ្រូបន្ទុកថ្នាក់ទៅតារាង users (ទោះគ្មាន User ID ក៏រកតាម Email ឬ ឈ្មោះពេញដែរ)
+async function syncTeacherAvatarToUsers(req, { teacherId, classId, schoolId, email, fullName, photoUrl }) {
+    if (!photoUrl) return;
+
+    let targetUserId = teacherId ? Number(teacherId) : null;
+
+    if (!targetUserId && email) {
+        let q = supabase.from('users').select('id').ilike('email', String(email).trim()).limit(1);
+        if (schoolId) q = q.eq('school_id', Number(schoolId));
+        const { data: byEmail } = await q.maybeSingle();
+        if (byEmail?.id) targetUserId = Number(byEmail.id);
+    }
+
+    if (!targetUserId && fullName) {
+        let q = supabase.from('users').select('id').eq('full_name', String(fullName).trim()).limit(1);
+        if (schoolId) q = q.eq('school_id', Number(schoolId));
+        const { data: byName } = await q.maybeSingle();
+        if (byName?.id) targetUserId = Number(byName.id);
+    }
+
+    if (!targetUserId) return;
+
+    const updateFields = { avatar_url: photoUrl };
+    if (classId) updateFields.assigned_class_id = Number(classId);
+
+    await supabase.from('users').update(updateFields).eq('id', targetUserId);
+
+    // បើគណនីដែលកំពុង Login ជាគ្រូម្នាក់នេះផ្ទាល់ សូមអាប់ដេត Session ភ្លាមៗ
+    if (req.session?.user && Number(req.session.user.id) === targetUserId) {
+        req.session.user.avatar_url = photoUrl;
+        if (classId) req.session.user.assigned_class_id = Number(classId);
+    }
+}
+
 app.get('/api/school-info', async (req, res) => {
     const currentUser = req.user || req.session?.user;
     if (!currentUser) return res.status(401).json({ error: 'Unauthorized' });
 
     const isPlatformAdmin = currentUser.role === 'platform_admin';
-    const activeSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
-    ? req.session.admin_selected_school_id
-    : (currentUser.school_id ? Number(currentUser.school_id) : null);
-
     const canManageSchool = Boolean(isPlatformAdmin || currentUser.school_id);
 
     let schools = [];
@@ -1300,7 +1330,6 @@ app.get('/api/school-info', async (req, res) => {
         schools = allSchools || [];
     }
 
-    // កំណត់ targetSchoolId៖ បើ Admin បញ្ជូន ?school_id=... មក យកតាមនោះ បើអត់ទេយកតាម user.school_id ឬសាលាដំបូង
     const requestedSchoolId = req.query.school_id ? Number(req.query.school_id) : null;
     const targetSchoolId = isPlatformAdmin
         ? (requestedSchoolId || Number(currentUser.school_id) || (schools[0]?.id || null))
@@ -1326,7 +1355,6 @@ app.get('/api/school-info', async (req, res) => {
         `)
         .order('id', { ascending: false });
 
-    // ច្រោះថ្នាក់រៀនតាមសាលាដែលកំពុងជ្រើសរើស ដើម្បីកុំឱ្យលាយឡំគ្នា
     if (targetSchoolId) {
         classesQuery = classesQuery.eq('school_id', targetSchoolId);
     } else if (!isPlatformAdmin) {
@@ -1369,7 +1397,6 @@ app.post('/school/save', requireAuth, async (req, res) => {
             return res.send(`<script>alert('មិនទាន់មានសាលាភ្ជាប់ជាមួយគណនីរបស់អ្នកទេ!'); window.location.href='/school_infor.html';</script>`);
         }
 
-        // អនុញ្ញាតឱ្យ platform_admin, school_admin និង homeroom_teacher កែប្រែព័ត៌មានសាលារបស់ខ្លួនបាន
         if (!isPlatformAdmin && !['school_admin', 'homeroom_teacher'].includes(currentUser.role)) {
             return res.status(403).send(`<script>alert('អ្នកគ្មានសិទ្ធិកែប្រែព័ត៌មានសាលាទេ!'); window.location.href='/school_infor.html';</script>`);
         }
@@ -1462,21 +1489,22 @@ app.post('/school/classes', requireAuth, async (req, res) => {
                     parsedTeacherId = Number(uRow.id);
                 }
             }
-        } else if (!isPlatformAdmin && currentUser.id) {
-            // បើគ្រូបន្ទុកថ្នាក់បង្កើតថ្នាក់ដោយខ្លួនឯង ហើយមិនបានបំពេញ ID គ្រូ ភ្ជាប់ ID គាត់ដោយស្វ័យប្រវត្តិ
+        } else if (!isPlatformAdmin && currentUser.role === 'homeroom_teacher' && currentUser.id) {
             parsedTeacherId = Number(currentUser.id);
         }
 
         const cleanPhotoUrl = cleanTextOrNull(body.teacher_photo_url);
+        const cleanTeacherName = cleanTextOrNull(body.homeroom_teacher_name);
+        const cleanTeacherEmail = cleanTextOrNull(body.homeroom_teacher_email);
 
         const insertPayload = {
             school_id: targetSchoolId,
             class_name: cleanClassName,
             academic_year: cleanTextOrNull(body.academic_year) || '២០២៦-២០២៧',
             homeroom_teacher_id: parsedTeacherId,
-            homeroom_teacher_name: cleanTextOrNull(body.homeroom_teacher_name) || cleanTextOrNull(currentUser.full_name),
+            homeroom_teacher_name: cleanTeacherName,
             homeroom_teacher_phone: cleanTextOrNull(body.homeroom_teacher_phone),
-            homeroom_teacher_email: cleanTextOrNull(body.homeroom_teacher_email) || cleanTextOrNull(currentUser.email),
+            homeroom_teacher_email: cleanTeacherEmail,
             teacher_gender: cleanTextOrNull(body.teacher_gender),
             teacher_dob: cleanDateOrNull(body.teacher_dob),
             teacher_hire_date: cleanDateOrNull(body.teacher_hire_date),
@@ -1502,13 +1530,15 @@ app.post('/school/classes', requireAuth, async (req, res) => {
             );
         }
 
-        // ការពារកុំឱ្យ Error ក្នុង syncTeacherUserProfile ធ្វើឱ្យរាំងស្ទះការរក្សាទុក
-        if (parsedTeacherId && data?.id && typeof syncTeacherUserProfile === 'function') {
-            try {
-                await syncTeacherUserProfile(req, parsedTeacherId, data.id, cleanPhotoUrl);
-            } catch (syncErr) {
-                console.warn('syncTeacherUserProfile warning:', syncErr);
-            }
+        if (data?.id) {
+            await syncTeacherAvatarToUsers(req, {
+                teacherId: parsedTeacherId,
+                classId: data.id,
+                schoolId: targetSchoolId,
+                email: cleanTeacherEmail,
+                fullName: cleanTeacherName,
+                photoUrl: cleanPhotoUrl
+            });
         }
 
         return res.send(
@@ -1527,7 +1557,6 @@ app.post('/school/classes', requireAuth, async (req, res) => {
     }
 });
 
-// Helper សម្រាប់ផ្ទៀងផ្ទាត់ User ID គ្រូបន្ទុកថ្នាក់ក្នុងតារាង users
 async function sanitizeTeacherId(rawId) {
     if (rawId === undefined || rawId === null) return null;
     const s = String(rawId).trim();
@@ -1590,14 +1619,16 @@ app.post('/school/classes/update', requireAuth, async (req, res) => {
 
         const parsedTeacherId = await sanitizeTeacherId(homeroom_teacher_id);
         const cleanPhotoUrl = teacher_photo_url && String(teacher_photo_url).trim() ? String(teacher_photo_url).trim() : null;
+        const cleanTeacherName = homeroom_teacher_name && String(homeroom_teacher_name).trim() ? String(homeroom_teacher_name).trim() : null;
+        const cleanTeacherEmail = homeroom_teacher_email && String(homeroom_teacher_email).trim() ? String(homeroom_teacher_email).trim() : null;
 
         const updatePayload = {
             class_name: class_name && String(class_name).trim() ? String(class_name).trim() : undefined,
             academic_year: (academic_year && String(academic_year).trim()) ? String(academic_year).trim() : '២០២៦-២០២៧',
             homeroom_teacher_id: parsedTeacherId,
-            homeroom_teacher_name: homeroom_teacher_name && String(homeroom_teacher_name).trim() ? String(homeroom_teacher_name).trim() : null,
+            homeroom_teacher_name: cleanTeacherName,
             homeroom_teacher_phone: homeroom_teacher_phone && String(homeroom_teacher_phone).trim() ? String(homeroom_teacher_phone).trim() : null,
-            homeroom_teacher_email: homeroom_teacher_email && String(homeroom_teacher_email).trim() ? String(homeroom_teacher_email).trim() : null,
+            homeroom_teacher_email: cleanTeacherEmail,
             teacher_gender: teacher_gender && String(teacher_gender).trim() ? String(teacher_gender).trim() : null,
             teacher_dob: teacher_dob && String(teacher_dob).trim() ? String(teacher_dob).trim() : null,
             teacher_hire_date: teacher_hire_date && String(teacher_hire_date).trim() ? String(teacher_hire_date).trim() : null,
@@ -1618,9 +1649,15 @@ app.post('/school/classes/update', requireAuth, async (req, res) => {
             return res.send(`<script>alert('កែសម្រួលបរាជ័យ៖ ' + ${safeMsg}); window.location.href='/school_infor.html';</script>`);
         }
 
-        if (parsedTeacherId) {
-            await syncTeacherUserProfile(req, parsedTeacherId, targetClassId, cleanPhotoUrl);
-        }
+        // ធ្វើបច្ចុប្បន្នភាពរូបថតទៅកាន់តារាង users របស់គ្រូម្នាក់នេះដោយស្វ័យប្រវត្តិ
+        await syncTeacherAvatarToUsers(req, {
+            teacherId: parsedTeacherId,
+            classId: targetClassId,
+            schoolId: existingClass.school_id,
+            email: cleanTeacherEmail,
+            fullName: cleanTeacherName,
+            photoUrl: cleanPhotoUrl
+        });
 
         return res.send(
             `<script>
