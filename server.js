@@ -356,20 +356,25 @@ app.post('/api/mobile/login', async (req, res) => {
             if (user.school_id) {
                 const { data } = await supabase
                     .from('system_schedules')
-                    .select('payment_qr_url, bank_account_info')
+                    .select('school_id, payment_qr_url, bank_account_info')
                     .eq('school_id', user.school_id)
                     .maybeSingle();
-                sch = data;
+                if (data && (data.payment_qr_url || data.bank_account_info)) {
+                    sch = data;
+                }
             }
-            if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
-                const { data: anySch } = await supabase
+            if (!sch) {
+                const { data: allSchedules } = await supabase
                     .from('system_schedules')
-                    .select('payment_qr_url, bank_account_info')
-                    .or('payment_qr_url.neq.,bank_account_info.neq.')
-                    .order('id', { ascending: true })
-                    .limit(1)
-                    .maybeSingle();
-                if (anySch) sch = anySch;
+                    .select('school_id, payment_qr_url, bank_account_info')
+                    .order('school_id', { ascending: true });
+
+                if (Array.isArray(allSchedules)) {
+                    sch = allSchedules.find(s =>
+                        (s.payment_qr_url && s.payment_qr_url.trim() !== '') ||
+                        (s.bank_account_info && s.bank_account_info.trim() !== '')
+                    ) || null;
+                }
             }
 
             return res.status(403).json({
@@ -776,7 +781,7 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
         if (user.school_id) {
             const { data } = await supabase
                 .from('system_schedules')
-                .select('payment_qr_url, bank_account_info, note')
+                .select('school_id, payment_qr_url, bank_account_info, note')
                 .eq('school_id', user.school_id)
                 .maybeSingle();
             if (data && (data.payment_qr_url || data.bank_account_info)) {
@@ -784,12 +789,12 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
             }
         }
 
-        // ២. Fallback៖ ទាញការកំណត់ទាំងអស់ពី system_schedules ហើយរើសយកជួរណាដែលមាន QR ឬលេខគណនី
+        // ២. Fallback៖ ទាញជួរណាដែលមាន QR ឬលេខគណនី (មិនប្រើ column id ទេ ព្រោះតារាងប្រើ school_id ជា Primary Key)
         if (!sch) {
             const { data: allSchedules } = await supabase
                 .from('system_schedules')
-                .select('id, school_id, payment_qr_url, bank_account_info, note')
-                .order('id', { ascending: true });
+                .select('school_id, payment_qr_url, bank_account_info, note')
+                .order('school_id', { ascending: true });
 
             if (Array.isArray(allSchedules)) {
                 sch = allSchedules.find(s =>
