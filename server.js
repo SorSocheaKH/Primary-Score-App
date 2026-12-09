@@ -51,10 +51,15 @@ app.use(passport.session());
 
 // ─── GOOGLE OAUTH 2.0 ───
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    const defaultCallbackUrl = process.env.NODE_ENV === 'production'
+        ? 'https://primary-score-app-pq65.onrender.com/auth/google/callback'
+        : `http://localhost:${PORT}/auth/google/callback`;
+
     passport.use(new GoogleStrategy({
         clientID: process.env.GOOGLE_CLIENT_ID,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-        callbackURL: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${PORT}/auth/google/callback`
+        callbackURL: process.env.GOOGLE_CALLBACK_URL || defaultCallbackUrl,
+        proxy: true
     }, async (accessToken, refreshToken, profile, done) => {
         try {
             const googleId = profile.id;
@@ -107,13 +112,15 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     }));
 }
 
-app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
 
 app.get('/auth/google/callback',
     passport.authenticate('google', { failureRedirect: '/login' }),
     (req, res) => {
         const user = req.user;
-        if (user && user.role !== 'platform_admin' && user.is_active === false) {
+        const isAdmin = user && ['platform_admin', 'school_admin'].includes(user.role);
+
+        if (user && !isAdmin && user.is_active === false) {
             const uid = user.id;
             return req.logout(() => {
                 if (req.session) req.session.user = null;
@@ -349,17 +356,16 @@ app.post('/api/mobile/login', async (req, res) => {
             if (user.school_id) {
                 const { data } = await supabase
                     .from('system_schedules')
-                    .select('payment_qr_url')
+                    .select('payment_qr_url, bank_account_info')
                     .eq('school_id', user.school_id)
                     .maybeSingle();
                 sch = data;
             }
-            if (!sch || !sch.payment_qr_url) {
+            if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
                 const { data: anySch } = await supabase
                     .from('system_schedules')
-                    .select('payment_qr_url')
-                    .not('payment_qr_url', 'is', null)
-                    .neq('payment_qr_url', '')
+                    .select('payment_qr_url, bank_account_info')
+                    .or('payment_qr_url.neq.,bank_account_info.neq.')
                     .order('id', { ascending: true })
                     .limit(1)
                     .maybeSingle();
@@ -375,7 +381,8 @@ app.post('/api/mobile/login', async (req, res) => {
                     full_name: user.full_name || user.username,
                     username: user.username,
                     subscription_fee: user.subscription_fee ?? 0,
-                    payment_qr_url: sch?.payment_qr_url || ''
+                    payment_qr_url: sch?.payment_qr_url || '',
+                    bank_account_info: sch?.bank_account_info || ''
                 }
             });
         }
@@ -438,12 +445,6 @@ app.post('/api/mobile/login', async (req, res) => {
         console.error('POST /api/mobile/login error:', err);
         return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេសនៅលើ Server' });
     }
-});
-
-app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
-app.get('/auth/google/callback', passport.authenticate('google', { failureRedirect: '/login' }), (req, res) => {
-    if (req.user) req.session.user = req.user;
-    res.redirect('/dashboard');
 });
 
 app.get('/logout', (req, res, next) => {
@@ -639,7 +640,9 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 active_period: 'ខែវិច្ឆិកា',
                 start_date: '',
                 end_date: '',
-                note: ''
+                note: '',
+                payment_qr_url: '',
+                bank_account_info: ''
             }
         });
     } catch (err) {
@@ -651,7 +654,15 @@ app.get('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
 app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
     try {
         const schoolId = Number(req.body.school_id || req.adminUser.school_id || 1);
-        const { is_open, active_period, start_date, end_date, note, payment_qr_url } = req.body;
+        const {
+            is_open,
+            active_period,
+            start_date,
+            end_date,
+            note,
+            payment_qr_url,
+            bank_account_info
+        } = req.body;
 
         const { error } = await supabase
             .from('system_schedules')
@@ -663,6 +674,7 @@ app.post('/api/mobile/admin/schedule', verifyMobileAdmin, async (req, res) => {
                 end_date: end_date || null,
                 note: note || '',
                 payment_qr_url: payment_qr_url || '',
+                bank_account_info: bank_account_info || '',
                 updated_at: new Date().toISOString()
             }, { onConflict: 'school_id' });
 
@@ -746,25 +758,40 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
 
         if (!user) return res.status(404).json({ error: 'រកមិនឃើញគណនីទេ' });
 
-        // ទាញ QR ពីសាលា ឬពីការកំណត់រួម (Global Schedule) បើមិនទាន់មានសាលា
+        // ១. ទាញ QR និងលេខគណនីពីសាលារបស់អ្នកប្រើប្រាស់ (បើមាន school_id)
         let sch = null;
         if (user.school_id) {
             const { data } = await supabase
                 .from('system_schedules')
-                .select('payment_qr_url, note')
+                .select('payment_qr_url, bank_account_info, note')
                 .eq('school_id', user.school_id)
                 .maybeSingle();
             sch = data;
         }
-        if (!sch || !sch.payment_qr_url) {
+
+        // ២. បើមិនទាន់មាន school_id ឬមិនទាន់មាន QR/លេខគណនី ឱ្យទាញពីការកំណត់រួម (school_id IS NULL)
+        if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
             const { data: globalSch } = await supabase
                 .from('system_schedules')
-                .select('payment_qr_url, note')
+                .select('payment_qr_url, bank_account_info, note')
                 .is('school_id', null)
+                .or('payment_qr_url.neq.,bank_account_info.neq.')
                 .order('id', { ascending: true })
                 .limit(1)
                 .maybeSingle();
             if (globalSch) sch = globalSch;
+        }
+
+        // ៣. Fallback ចុងក្រោយ៖ ទាញ QR ឬលេខគណនីណាមួយដែល Admin បានរក្សាទុកក្នុង system_schedules
+        if (!sch || (!sch.payment_qr_url && !sch.bank_account_info)) {
+            const { data: anySch } = await supabase
+                .from('system_schedules')
+                .select('payment_qr_url, bank_account_info, note')
+                .or('payment_qr_url.neq.,bank_account_info.neq.')
+                .order('id', { ascending: true })
+                .limit(1)
+                .maybeSingle();
+            if (anySch) sch = anySch;
         }
 
         res.json({
@@ -773,6 +800,7 @@ app.get('/api/mobile/renewal-info/:userId', async (req, res) => {
                 full_name: user.full_name || user.username,
                 subscription_fee: user.subscription_fee || 0,
                 payment_qr_url: sch?.payment_qr_url || '',
+                bank_account_info: sch?.bank_account_info || '',
                 note: sch?.note || 'សូមទូទាត់ប្រាក់ និងផ្ញើវិក្កយបត្រដើម្បីស្នើសុំបើកសិទ្ធិប្រើប្រាស់'
             }
         });

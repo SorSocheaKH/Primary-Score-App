@@ -52,6 +52,14 @@
       font-family: inherit;
       font-size: 13.5px;
     }
+    input[type="file"] {
+      padding: 6px 8px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+    }
     .btn {
       padding: 7px 14px;
       border: none;
@@ -139,9 +147,9 @@
       </table>
     </div>
 
-    <!-- ៣. កំណត់កាលប្រើប្រាស់ និង Link រូបភាព QR -->
+    <!-- ៣. កំណត់កាលប្រើប្រាស់ លេខគណនីធនាគារ និង Upload/Link រូបភាព QR -->
     <div class="card">
-      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ និង QR ទូទាត់ប្រាក់</h2>
+      <h2>📅 កំណត់កាលប្រើប្រាស់ប្រព័ន្ធ លេខគណនី និង QR ទូទាត់ប្រាក់</h2>
       <div class="grid-2">
         <div class="form-group">
           <label>ស្ថានភាពបញ្ចូលពិន្ទុ/វត្តមាន</label>
@@ -172,14 +180,25 @@
           <input type="text" id="schNote" placeholder="សារជូនដំណឹងទៅគ្រូ..." />
         </div>
         <div class="form-group">
-          <label>Link រូបភាព QR ទូទាត់ប្រាក់ (URL)</label>
-          <input type="text" id="schQrUrl" placeholder="https://..." oninput="previewQrImage(this.value)" />
+          <label>លេខគណនីធនាគារ (ABA / ACLEDA / ឈ្មោះគណនី)</label>
+          <input type="text" id="schBankAccount" placeholder="ឧ. ABA: 000 123 456 - SOK CHANTHA" />
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="form-group">
+          <label>📤 បង្ហោះរូបភាព QR ទូទាត់ប្រាក់ (Upload ពីឧបករណ៍)</label>
+          <input type="file" id="schQrFile" accept="image/*" onchange="handleQrFileUpload(this)" />
+        </div>
+        <div class="form-group">
+          <label>🔗 ឬ បិទភ្ជាប់ Link រូបភាព QR (URL)</label>
+          <input type="text" id="schQrUrl" placeholder="https://... (បំពេញស្វ័យប្រវត្តិពេល Upload)" oninput="previewQrImage(this.value)" />
         </div>
       </div>
 
       <div id="qrPreviewBox" style="display:none; margin-top:14px; text-align:center;">
         <p style="font-size:12.5px; color:#64748b; margin:0 0 6px 0;">មើលរូបភាព QR ជាមុន៖</p>
-        <img id="qrPreviewImg" src="" alt="QR Preview" style="max-height:170px; border-radius:12px; border:1px solid #cbd5e1;" />
+        <img id="qrPreviewImg" src="" alt="QR Preview" style="max-height:175px; border-radius:12px; border:1px solid #cbd5e1;" />
       </div>
 
       <div style="margin-top: 16px; text-align: right;">
@@ -204,6 +223,18 @@
 
   <script>
     let pendingRequests = [];
+
+    function handleQrFileUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const base64Data = evt.target.result;
+        document.getElementById('schQrUrl').value = base64Data;
+        previewQrImage(base64Data);
+      };
+      reader.readAsDataURL(file);
+    }
 
     function previewQrImage(url) {
       const box = document.getElementById('qrPreviewBox');
@@ -247,6 +278,7 @@
           document.getElementById('schStart').value = sch.start_date || '';
           document.getElementById('schEnd').value = sch.end_date || '';
           document.getElementById('schNote').value = sch.note || '';
+          document.getElementById('schBankAccount').value = sch.bank_account_info || '';
           document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
           previewQrImage(sch.payment_qr_url || '');
         }
@@ -255,7 +287,7 @@
       }
     }
 
-   function renderRequests() {
+    function renderRequests() {
       const sec = document.getElementById('requestsSection');
       const body = document.getElementById('requestsBody');
       document.getElementById('reqCount').textContent = pendingRequests.length;
@@ -382,6 +414,7 @@
         start_date: document.getElementById('schStart').value,
         end_date: document.getElementById('schEnd').value,
         note: document.getElementById('schNote').value.trim(),
+        bank_account_info: document.getElementById('schBankAccount').value.trim(),
         payment_qr_url: document.getElementById('schQrUrl').value.trim()
       };
 

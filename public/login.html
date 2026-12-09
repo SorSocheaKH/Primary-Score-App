@@ -229,6 +229,27 @@
             border-radius: 10px;
             border: 1px solid #cbd5e1;
         }
+        .bank-box {
+            display: none;
+            background: #f8fafc;
+            border: 1.5px dashed #0284c7;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .btn-copy-bank {
+            margin-top: 6px;
+            padding: 4px 10px;
+            border: 1px solid #0284c7;
+            background: #e0f2fe;
+            color: #0369a1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -261,7 +282,7 @@
 
             <!-- ប៊ូតុងស្នើសុំបន្តសិទ្ធិពេលគណនីត្រូវបានផ្អាក -->
             <button type="button" id="openRenewalBtn" class="btn-renewal" onclick="openRenewalModal()">
-                💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត (មើល QR និងផ្ញើវិក្កយបត្រ)
+                💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត (មើល QR/គណនី និងផ្ញើវិក្កយបត្រ)
             </button>
 
             <div class="divider"><span>ឬ</span></div>
@@ -306,12 +327,18 @@
             <h3 style="font-size:17px; color:#0f172a;">💳 ស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត</h3>
             <div class="fee-banner">
                 <span>តម្លៃសេវាប្រើប្រាស់៖</span>
-                <span id="modalFeeText" style="color:#0284c7; font-size:18px;">0</span>
+                <span id="modalFeeText" style="color:#0284c7; font-size:16.5px;">0</span>
             </div>
 
             <div id="modalQrSection" class="qr-box" style="display:none;">
                 <p style="font-size:12.5px; color:#64748b; margin-bottom:6px;">ស្កេន QR ខាងក្រោមដើម្បីទូទាត់ប្រាក់៖</p>
                 <img id="modalQrImg" src="" alt="Payment QR" />
+            </div>
+
+            <div id="modalBankSection" class="bank-box">
+                <div style="font-size:12px; color:#64748b;">ឬ ផ្ទេរប្រាក់តាមលេខគណនីធនាគារ៖</div>
+                <div id="modalBankText" style="font-size:14.5px; font-weight:bold; color:#0f172a; margin-top:4px; user-select:all;"></div>
+                <button type="button" class="btn-copy-bank" onclick="copyBankAccount()">📋 ចម្លងលេខគណនី</button>
             </div>
 
             <div class="input-group" style="margin-top:10px;">
@@ -393,6 +420,7 @@
             if (!currentRenewalInfo) return;
             const feeVal = Number(currentRenewalInfo.subscription_fee || 0);
             document.getElementById('modalFeeText').textContent = feeVal > 0 ? feeVal : 'តាមការកំណត់របស់ Admin';
+
             const qrUrl = currentRenewalInfo.payment_qr_url || '';
             const qrSec = document.getElementById('modalQrSection');
             const qrImg = document.getElementById('modalQrImg');
@@ -403,11 +431,28 @@
                 qrSec.style.display = 'none';
             }
 
+            const bankInfo = (currentRenewalInfo.bank_account_info || '').trim();
+            const bankSec = document.getElementById('modalBankSection');
+            if (bankInfo) {
+                document.getElementById('modalBankText').textContent = bankInfo;
+                bankSec.style.display = 'block';
+            } else {
+                bankSec.style.display = 'none';
+            }
+
             receiptBase64 = '';
             document.getElementById('receiptFileInput').value = '';
             document.getElementById('receiptPreview').style.display = 'none';
             document.getElementById('renewalNoteInput').value = '';
             document.getElementById('renewalModal').style.display = 'flex';
+        }
+
+        function copyBankAccount() {
+            const text = document.getElementById('modalBankText').textContent;
+            if (!text) return;
+            navigator.clipboard?.writeText(text).then(() => {
+                alert('✅ បានចម្លងព័ត៌មានគណនីធនាគារ៖ ' + text);
+            }).catch(() => {});
         }
 
         function closeRenewalModal() {
