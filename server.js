@@ -341,6 +341,35 @@ passport.deserializeUser(async (id, done) => {
     }
 });
 
+// ─── Middleware ពិនិត្យ៖ បើគណនី Google មិនទាន់មានពាក្យសម្ងាត់ ឱ្យលោតទៅបង្កើតឈ្មោះ និង Password ជាមុន ───
+app.use('/dashboard', async (req, res, next) => {
+    const u = req.session?.user || req.user;
+    if (!u || !u.id) return next();
+
+    // ពិនិត្យក្នុង Session ឬ Database ថាមាន password_hash ឬនៅ
+    if (!u.password_hash) {
+        const { data: fresh } = await supabase
+            .from('users')
+            .select('id, email, full_name, username, avatar_url, password_hash')
+            .eq('id', Number(u.id))
+            .maybeSingle();
+
+        if (fresh && !fresh.password_hash) {
+            req.session.pendingGoogleUser = {
+                id: fresh.id,
+                email: fresh.email,
+                full_name: fresh.full_name || '',
+                username: fresh.username || '',
+                avatar_url: fresh.avatar_url || ''
+            };
+            return res.redirect('/google-complete-profile');
+        } else if (fresh && fresh.password_hash) {
+            req.session.user.password_hash = fresh.password_hash;
+        }
+    }
+    next();
+});
+
 // ─── PAGE ROUTES (ហៅហ្វាល់ HTML ដាច់ដោយឡែកពី public/) ───
 app.get('/', (req, res) => {
     const user = req.user || req.session?.user;
