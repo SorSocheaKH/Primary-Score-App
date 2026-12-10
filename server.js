@@ -3664,7 +3664,42 @@ app.get('/api/scores', requireAuth, async (req, res) => {
 
         const role = String(currentUser.role || '').trim().toLowerCase();
         const isPlatformAdmin = role === 'platform_admin';
-        const assignedClassId = Number(currentUser.assigned_class_id) || null;
+        let assignedClassId = Number(currentUser.assigned_class_id) || null;
+
+        // ១. បើជាប្រធានថ្នាក់/សិស្ស ហើយ assigned_class_id នៅ null សូមទាញ class_id ផ្ទាល់ពីតារាង students
+        if (!assignedClassId && ['monitor', 'student', 'parent'].includes(role)) {
+            const stuFilters = [];
+            if (currentUser.student_id) stuFilters.push(`id.eq.${Number(currentUser.student_id)}`);
+            if (currentUser.username) stuFilters.push(`student_code.ilike.${currentUser.username}`);
+            if (currentUser.full_name) stuFilters.push(`full_name.ilike.${currentUser.full_name}`);
+
+            if (stuFilters.length > 0) {
+                const { data: stuRow } = await supabase
+                    .from('students')
+                    .select('id, class_id, school_id')
+                    .or(stuFilters.join(','))
+                    .limit(1)
+                    .maybeSingle();
+
+                if (stuRow?.class_id) {
+                    assignedClassId = Number(stuRow.class_id);
+                    if (!currentUser.school_id && stuRow.school_id) {
+                        currentUser.school_id = stuRow.school_id;
+                    }
+                    // រក្សាទុកចូល users ដើម្បីកុំឱ្យ null លើកក្រោយទៀត
+                    if (currentUser.id) {
+                        await supabase
+                            .from('users')
+                            .update({
+                                assigned_class_id: assignedClassId,
+                                student_id: stuRow.id,
+                                school_id: currentUser.school_id || null
+                            })
+                            .eq('id', currentUser.id);
+                    }
+                }
+            }
+        }
 
         const sessionSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
             ? req.session.admin_selected_school_id
@@ -3674,7 +3709,7 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             ? (Number(req.query.school_id) || Number(sessionSchoolId) || Number(currentUser.school_id) || null)
             : (Number(currentUser.school_id) || Number(req.query.school_id) || null);
 
-        // បើ user.school_id ជា null ទាញ school_id ចេញពី assigned_class_id ឬ homeroom_teacher_id
+        // ២. បើ schoolId នៅ null ទាញ school_id ចេញពីតារាង classes
         if (!schoolId && assignedClassId) {
             const { data: clsInfo } = await supabase
                 .from('classes')
@@ -3757,9 +3792,19 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             if (assignedClassId) allowedIds.add(assignedClassId);
             classes = classes.filter(c => allowedIds.has(Number(c.id)));
         } else if (['monitor', 'student', 'parent'].includes(role)) {
-            classes = assignedClassId
-                ? classes.filter(c => Number(c.id) === assignedClassId)
-                : [];
+            if (assignedClassId) {
+                classes = classes.filter(c => Number(c.id) === assignedClassId);
+                // ប្រសិនបើ classes ទទេ (ដោយសារ school_id ខុសគ្នា) ទាញថ្នាក់នោះដោយផ្ទាល់
+                if (classes.length === 0) {
+                    const { data: directCls } = await supabase
+                        .from('classes')
+                        .select('id, school_id, class_name, academic_year, homeroom_teacher_id, homeroom_teacher_email, homeroom_teacher_name')
+                        .eq('id', assignedClassId);
+                    classes = directCls || [];
+                }
+            } else {
+                classes = [];
+            }
         }
 
         const requestedClassId = Number(req.query.class_id) || null;
@@ -3773,22 +3818,18 @@ app.get('/api/scores', requireAuth, async (req, res) => {
         let scores = [];
 
         if (selectedClassId) {
-            let stuQuery = supabase
+            // ទាញសិស្សតាម class_id ដោយមិនបង្ខំ school_id ដើម្បីកុំឱ្យបាត់សិស្សដែល school_id = null
+            const stuQuery = supabase
                 .from('students')
                 .select('id, school_id, class_id, full_name, gender, date_of_birth, student_code, student_role, photo_url, birth_village, birth_commune, birth_district, birth_province, father_name, mother_name, current_village, current_commune, current_district, current_province, phone')
                 .eq('class_id', selectedClassId)
                 .order('id', { ascending: true });
 
-            let scQuery = supabase
+            const scQuery = supabase
                 .from('student_scores')
                 .select('*')
                 .eq('class_id', selectedClassId)
                 .eq('period_label', periodLabel);
-
-            if (schoolId) {
-                stuQuery = stuQuery.eq('school_id', schoolId);
-                scQuery = scQuery.eq('school_id', schoolId);
-            }
 
             const [{ data: stuData }, { data: scData }] = await Promise.all([stuQuery, scQuery]);
             students = stuData || [];
