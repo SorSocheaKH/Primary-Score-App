@@ -5370,52 +5370,69 @@ app.post('/api/teacher/leave-requests/respond', async (req, res) => {
 });
 
 // ២. ទាញបញ្ជីសំណើសុំកែពិន្ទុ
-app.get('/api/teacher/score-edit-requests', async (req, res) => {
+app.get('/api/teacher/score-edit-requests', requireAuth, async (req, res) => {
     try {
-        const { classId, schoolId } = await resolveUserClassAndSchool(req);
-        const studentId = Number(req.query.student_id || 0);
+        const currentUser = req.user || req.session?.user || {};
+        const schoolId = Number(req.query.school_id || currentUser.school_id) || null;
+        const classId = Number(req.query.class_id || currentUser.assigned_class_id) || null;
 
         let query = supabase
             .from('score_edit_requests')
             .select('*')
             .order('created_at', { ascending: false });
 
-        if (studentId) query = query.eq('student_id', studentId);
-        else if (classId) query = query.eq('class_id', classId);
-        else if (schoolId) query = query.eq('school_id', schoolId);
+        if (classId) {
+            query = query.eq('class_id', classId);
+        } else if (schoolId) {
+            query = query.eq('school_id', schoolId);
+        }
 
         const { data, error } = await query;
-        if (error) return res.status(400).json({ error: error.message });
-        return res.json({ requests: data || [] });
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        return res.json({ success: true, requests: data || [] });
     } catch (err) {
-        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការទាញសំណើសុំកែពិន្ទុ' });
+        console.error('GET /api/teacher/score-edit-requests error:', err);
+        return res.status(500).json({ error: 'មិនអាចទាញបញ្ជីសំណើកែពិន្ទុបានទេ' });
     }
 });
 
 // អនុម័ត ឬ បដិសេធសំណើសុំកែពិន្ទុ
-app.post('/api/teacher/score-edit-requests/respond', async (req, res) => {
+app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, res) => {
     try {
-        const { id, status, teacher_note, reviewed_by } = req.body;
-        if (!id || !['approved', 'rejected'].includes(status)) {
+        const body = req.body || {};
+        const reqId = Number(body.id);
+        const status = String(body.status || '').trim();
+
+        if (!reqId || !['approved', 'rejected'].includes(status)) {
             return res.status(400).json({ error: 'ទិន្នន័យមិនត្រឹមត្រូវ' });
         }
 
-        const { data: updated, error } = await supabase
+        const rawReviewer = String(body.reviewed_by || req.user?.id || '').trim();
+        const cleanReviewerId = /^\d+$/.test(rawReviewer) ? Number(rawReviewer) : null;
+
+        const { data, error } = await supabase
             .from('score_edit_requests')
             .update({
                 status,
-                teacher_note: teacher_note || '',
-                reviewed_by: reviewed_by || null,
+                teacher_note: body.teacher_note ? String(body.teacher_note).trim() : null,
+                reviewed_by: cleanReviewerId,
                 reviewed_at: new Date().toISOString()
             })
-            .eq('id', Number(id))
-            .select('*')
-            .single();
+            .eq('id', reqId)
+            .select()
+            .maybeSingle();
 
-        if (error) return res.status(400).json({ error: error.message });
-        return res.json({ success: true, request: updated });
+        if (error) {
+            return res.status(500).json({ error: error.message });
+        }
+
+        return res.json({ success: true, request: data });
     } catch (err) {
-        return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេស' });
+        console.error('POST /api/teacher/score-edit-requests/respond error:', err);
+        return res.status(500).json({ error: 'មិនអាចឆ្លើយតបសំណើបានទេ' });
     }
 });
 
@@ -5589,59 +5606,84 @@ app.post('/api/teacher/leave-requests/create', async (req, res) => {
 });
 
 // បង្កើតសំណើសុំកែពិន្ទុថ្មី (ពី សិស្ស / អាណាព្យាបាល / ប្រធានថ្នាក់)
-app.post('/api/teacher/score-edit-requests/create', async (req, res) => {
+// ២. បង្កើតសំណើកែពិន្ទុថ្មី (ភ្ជាប់ជាមួយរូបភាពក្រដាសពិន្ទុ proof_image_url)
+app.post('/api/teacher/score-edit-requests/create', requireAuth, async (req, res) => {
     try {
-        const {
-            school_id,
-            class_id,
-            student_id,
-            student_name,
-            subject_name,
-            period_label,
-            current_score,
-            requested_score,
-            reason,
-            requester_name
-        } = req.body;
+        const currentUser = req.user || req.session?.user || {};
+        const body = req.body || {};
 
-        if (!student_name || !subject_name || !reason) {
-            return res.status(400).json({ error: 'សូមបំពេញឈ្មោះសិស្ស មុខវិជ្ជា និងមូលហេតុឱ្យបានគ្រប់គ្រាន់' });
+        let classId = Number(body.class_id || currentUser.assigned_class_id) || null;
+        let schoolId = Number(body.school_id || currentUser.school_id) || null;
+
+        // ទាញ class_id និង school_id ពីតារាង students ប្រសិនបើមិនទាន់មាន
+        let cleanStudentId = null;
+        const rawStuId = String(body.student_id || currentUser.student_id || '').trim();
+        if (rawStuId.startsWith('student:')) {
+            cleanStudentId = Number(rawStuId.split(':')[1]) || null;
+        } else if (/^\d+$/.test(rawStuId)) {
+            cleanStudentId = Number(rawStuId);
         }
+
+        if ((!classId || !schoolId) && cleanStudentId) {
+            const { data: stuRow } = await supabase
+                .from('students')
+                .select('id, class_id, school_id')
+                .eq('id', cleanStudentId)
+                .maybeSingle();
+            if (stuRow) {
+                if (!classId) classId = Number(stuRow.class_id) || null;
+                if (!schoolId) schoolId = Number(stuRow.school_id) || null;
+            }
+        }
+
+        if (!classId && schoolId) {
+            const { data: firstCls } = await supabase
+                .from('classes')
+                .select('id')
+                .eq('school_id', schoolId)
+                .limit(1)
+                .maybeSingle();
+            if (firstCls) classId = Number(firstCls.id) || null;
+        }
+
+        const studentName = String(body.student_name || '').trim();
+        const subjectName = String(body.subject_name || '').trim();
+        const reason = String(body.reason || '').trim();
+
+        if (!studentName || !subjectName || !reason) {
+            return res.status(400).json({ error: 'សូមបំពេញឈ្មោះសិស្ស មុខវិជ្ជា និងមូលហេតុឱ្យបានគ្រប់គ្រាន់!' });
+        }
+
+        const payload = {
+            school_id: schoolId,
+            class_id: classId,
+            student_id: cleanStudentId,
+            student_name: studentName,
+            subject_name: subjectName,
+            period_label: String(body.period_label || 'ខែវិច្ឆិកា').trim(),
+            current_score: body.current_score !== undefined && body.current_score !== '' ? String(body.current_score).trim() : null,
+            requested_score: body.requested_score !== undefined && body.requested_score !== '' ? String(body.requested_score).trim() : null,
+            reason: reason,
+            requester_name: String(body.requester_name || currentUser.full_name || studentName).trim(),
+            proof_image_url: body.proof_image_url ? String(body.proof_image_url) : null,
+            status: 'pending'
+        };
 
         const { data, error } = await supabase
             .from('score_edit_requests')
-            .insert({
-                school_id: school_id || null,
-                class_id: class_id || null,
-                student_id: student_id || null,
-                student_name: String(student_name).trim(),
-                subject_name: String(subject_name).trim(),
-                period_label: String(period_label || '').trim(),
-                current_score: current_score !== '' && current_score != null ? Number(current_score) : null,
-                requested_score: requested_score !== '' && requested_score != null ? Number(requested_score) : null,
-                reason: String(reason).trim(),
-                requester_name: String(requester_name || student_name).trim(),
-                status: 'pending'
-            })
-            .select('*')
-            .single();
+            .insert([payload])
+            .select()
+            .maybeSingle();
 
-        if (error) return res.status(400).json({ error: error.message });
-
-        // បង្កើតសារជូនដំណឹងទៅគ្រូបន្ទុកថ្នាក់
-        await supabase.from('notifications').insert({
-            school_id: school_id || null,
-            class_id: class_id || null,
-            sender_name: requester_name || student_name,
-            title: `✏️ សំណើសុំកែពិន្ទុ៖ ${student_name}`,
-            message: `មុខវិជ្ជា៖ ${subject_name} (${period_label || ''}) • ពិន្ទុ ${current_score ?? '-'} ➔ ${requested_score ?? '-'} • មូលហេតុ៖ ${reason}`,
-            type: 'score_edit',
-            is_read: false
-        });
+        if (error) {
+            console.error('Insert score_edit_requests error:', error.message);
+            return res.status(500).json({ error: error.message });
+        }
 
         return res.json({ success: true, request: data });
     } catch (err) {
-        return res.status(500).json({ error: 'មិនអាចផ្ញើសំណើសុំកែពិន្ទុបានទេ' });
+        console.error('POST /api/teacher/score-edit-requests/create error:', err);
+        return res.status(500).json({ error: 'ផ្ញើសំណើកែពិន្ទុបរាជ័យ' });
     }
 });
 
