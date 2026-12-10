@@ -5098,7 +5098,7 @@ async function resolveUserClassAndSchool(req) {
     return { classId, schoolId };
 }
 // ១. ទាញបញ្ជីសំណើសុំច្បាប់
-aapp.get('/api/teacher/leave-requests', async (req, res) => {
+app.get('/api/teacher/leave-requests', async (req, res) => {
     try {
         const { classId, schoolId } = await resolveUserClassAndSchool(req);
         const studentId = Number(req.query.student_id || 0);
