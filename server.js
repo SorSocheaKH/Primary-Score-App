@@ -3590,12 +3590,9 @@ app.post('/api/grade-rules/mode', requireAuth, async (req, res) => {
 
 //========================Scores & Ranking=======================================
 
-// ទាញទិន្នន័យថ្នាក់ សិស្ស មុខវិជ្ជា និទ្ទេស និងពិន្ទុតាមថ្នាក់ + រយៈពេល
-// ទាញទិន្នន័យថ្នាក់ សិស្ស មុខវិជ្ជា និទ្ទេស និងពិន្ទុតាមថ្នាក់ + រយៈពេល
 app.get('/api/scores', requireAuth, async (req, res) => {
     try {
         let currentUser = req.user || req.session?.user || {};
-        // ទាញព័ត៌មានពេញលេញពី users ជានិច្ច (ដើម្បីឱ្យប្រាកដថាមាន assigned_class_id និង school_id ថ្មីបំផុត)
         if (currentUser.id) {
             const { data: freshUser } = await supabase
                 .from('users')
@@ -3605,11 +3602,10 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             if (freshUser) currentUser = { ...currentUser, ...freshUser };
         }
 
-        const role = String(currentUser.role || '').trim();
+        const role = String(currentUser.role || '').trim().toLowerCase();
         const isPlatformAdmin = role === 'platform_admin';
         const assignedClassId = Number(currentUser.assigned_class_id) || null;
 
-        // យក school_id តាមលំដាប់៖ ?school_id -> session.admin_selected_school_id -> currentUser.school_id -> class.school_id
         const sessionSchoolId = isPlatformAdmin && req.session?.admin_selected_school_id !== undefined
             ? req.session.admin_selected_school_id
             : null;
@@ -3618,11 +3614,21 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             ? (Number(req.query.school_id) || Number(sessionSchoolId) || Number(currentUser.school_id) || null)
             : (Number(currentUser.school_id) || Number(req.query.school_id) || null);
 
+        // បើ user.school_id ជា null ទាញ school_id ចេញពី assigned_class_id ឬ homeroom_teacher_id
         if (!schoolId && assignedClassId) {
             const { data: clsInfo } = await supabase
                 .from('classes')
                 .select('school_id')
                 .eq('id', assignedClassId)
+                .maybeSingle();
+            if (clsInfo?.school_id) schoolId = Number(clsInfo.school_id);
+        }
+        if (!schoolId && currentUser.id) {
+            const { data: clsInfo } = await supabase
+                .from('classes')
+                .select('school_id')
+                .eq('homeroom_teacher_id', currentUser.id)
+                .limit(1)
                 .maybeSingle();
             if (clsInfo?.school_id) schoolId = Number(clsInfo.school_id);
         }
@@ -3658,6 +3664,8 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             classesQuery = classesQuery.eq('school_id', schoolId);
             subjectsQuery = subjectsQuery.eq('school_id', schoolId);
             gradeRulesQuery = gradeRulesQuery.eq('school_id', schoolId);
+        } else if (assignedClassId) {
+            classesQuery = classesQuery.eq('id', assignedClassId);
         } else if (!isPlatformAdmin) {
             classesQuery = classesQuery.eq('school_id', -1);
             subjectsQuery = subjectsQuery.eq('school_id', -1);
@@ -3672,7 +3680,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
 
         let classes = rawClasses || [];
 
-        // ច្រោះថ្នាក់រៀនតាមតួនាទីនីមួយៗ
         if (role === 'homeroom_teacher' || role === 'teacher') {
             const userEmail = String(currentUser.email || '').trim().toLowerCase();
             const mine = classes.filter(c =>
@@ -3695,7 +3702,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                 : [];
         }
 
-        // ពិនិត្យថា class_id ដែលផ្ញើមកពិតជាស្ថិតក្នុងបញ្ជីថ្នាក់ដែលមានសិទ្ធិមើល
         const requestedClassId = Number(req.query.class_id) || null;
         const validClass = classes.find(c => Number(c.id) === requestedClassId);
         const selectedClassId = validClass ? validClass.id : (classes[0]?.id || null);
@@ -5058,17 +5064,52 @@ app.delete('/api/homeworks/:id', async (req, res) => {
 // API សម្រាប់គ្រូបន្ទុកថ្នាក់៖ សំណើសុំច្បាប់, សំណើសុំកែពិន្ទុ និង សារជូនដំណឹង
 // ═══════════════════════════════════════════════════════════════════
 
+async function resolveUserClassAndSchool(req) {
+    let classId = Number(req.query.class_id || 0);
+    let schoolId = Number(req.query.school_id || 0);
+
+    const authHeader = req.headers.authorization || '';
+    const tokenUserId = authHeader.replace('Bearer ', '').trim() || req.query.user_id;
+
+    if ((!classId || !schoolId) && tokenUserId) {
+        const { data: uRow } = await supabase
+            .from('users')
+            .select('id, school_id, assigned_class_id, role')
+            .eq('id', tokenUserId)
+            .maybeSingle();
+
+        if (uRow) {
+            if (!classId && uRow.assigned_class_id) classId = Number(uRow.assigned_class_id);
+            if (!schoolId && uRow.school_id) schoolId = Number(uRow.school_id);
+            if (!classId) {
+                const { data: cls } = await supabase
+                    .from('classes')
+                    .select('id, school_id')
+                    .eq('homeroom_teacher_id', uRow.id)
+                    .limit(1)
+                    .maybeSingle();
+                if (cls) {
+                    classId = Number(cls.id);
+                    if (!schoolId) schoolId = Number(cls.school_id);
+                }
+            }
+        }
+    }
+    return { classId, schoolId };
+}
 // ១. ទាញបញ្ជីសំណើសុំច្បាប់
-app.get('/api/teacher/leave-requests', async (req, res) => {
+aapp.get('/api/teacher/leave-requests', async (req, res) => {
     try {
-        const classId = Number(req.query.class_id || 0);
-        const schoolId = Number(req.query.school_id || 0);
+        const { classId, schoolId } = await resolveUserClassAndSchool(req);
+        const studentId = Number(req.query.student_id || 0);
+
         let query = supabase
             .from('leave_requests')
             .select('*')
             .order('created_at', { ascending: false });
 
-        if (classId) query = query.eq('class_id', classId);
+        if (studentId) query = query.eq('student_id', studentId);
+        else if (classId) query = query.eq('class_id', classId);
         else if (schoolId) query = query.eq('school_id', schoolId);
 
         const { data, error } = await query;
@@ -5122,14 +5163,16 @@ app.post('/api/teacher/leave-requests/respond', async (req, res) => {
 // ២. ទាញបញ្ជីសំណើសុំកែពិន្ទុ
 app.get('/api/teacher/score-edit-requests', async (req, res) => {
     try {
-        const classId = Number(req.query.class_id || 0);
-        const schoolId = Number(req.query.school_id || 0);
+        const { classId, schoolId } = await resolveUserClassAndSchool(req);
+        const studentId = Number(req.query.student_id || 0);
+
         let query = supabase
             .from('score_edit_requests')
             .select('*')
             .order('created_at', { ascending: false });
 
-        if (classId) query = query.eq('class_id', classId);
+        if (studentId) query = query.eq('student_id', studentId);
+        else if (classId) query = query.eq('class_id', classId);
         else if (schoolId) query = query.eq('school_id', schoolId);
 
         const { data, error } = await query;
