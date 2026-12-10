@@ -5534,20 +5534,29 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                 }
             }
 
-            // គណនា total_score និង average_score ឡើងវិញ
+            // គណនា total_score និង average_score ឡើងវិញ (រាប់តាមចំនួនមុខវិជ្ជារង / មេគុណ)
             let totalScore = 0;
-            let subjCount = 0;
-            Object.values(scoresBySubject).forEach((val) => {
+            let divisorCount = 0;
+
+            Object.entries(scoresBySubject).forEach(([sId, val]) => {
+                const subjMeta = subjectsList.find((s) => String(s.id) === String(sId));
                 if (val && typeof val === 'object') {
                     totalScore += Number(val.total) || 0;
-                    subjCount += 1;
+                    const partsKeys = val.parts && typeof val.parts === 'object'
+                        ? Object.keys(val.parts).filter((k) => val.parts[k] !== null && val.parts[k] !== '')
+                        : [];
+                    if (partsKeys.length > 0) {
+                        divisorCount += partsKeys.length;
+                    } else {
+                        divisorCount += Number(subjMeta?.coefficient || subjMeta?.credit || 1) || 1;
+                    }
                 } else if (val !== null && val !== undefined && val !== '') {
                     totalScore += Number(val) || 0;
-                    subjCount += 1;
+                    divisorCount += Number(subjMeta?.coefficient || subjMeta?.credit || 1) || 1;
                 }
             });
 
-            const divisor = subjCount > 0 ? subjCount : 1;
+            const divisor = divisorCount > 0 ? divisorCount : 1;
             const averageScore = Number((totalScore / divisor).toFixed(2));
             totalScore = Number(totalScore.toFixed(2));
 
