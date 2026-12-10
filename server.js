@@ -634,12 +634,14 @@ app.post('/api/mobile/login', async (req, res) => {
     try {
         const identifier = (req.body.identifier || req.body.username || req.body.email || '').trim();
         const password = String(req.body.password || '').trim();
+        const cleanId = identifier.toLowerCase();
+        const normId = cleanId.replace(/[-_]/g, ''); // ធ្វើឱ្យ St_001 និង St-001 ស្គាល់ដូចគ្នា
 
         if (!identifier || !password) {
             return res.status(400).json({ error: 'សូមបញ្ចូល Username/Email និង Password' });
         }
 
-        // ១. ស្វែងរកក្នុងតារាង users ជាមុនសិន (គាំទ្រទាំង username, email និង full_name)
+        // ១. ស្វែងរកក្នុងតារាង users ជាមុនសិន
         let { data: user } = await supabase
             .from('users')
             .select('*')
@@ -652,14 +654,28 @@ app.post('/api/mobile/login', async (req, res) => {
             passwordValid = await bcrypt.compare(password, user.password_hash);
         }
 
-        // ២. បើរកមិនឃើញក្នុង users ទេ ស្វែងរកក្នុងតារាង students (សម្រាប់ សិស្សទូទៅ និង ប្រធានថ្នាក់)
-        if (!user) {
-            const { data: stu } = await supabase
+        // ២. ស្វែងរកក្នុងតារាង students (សម្រាប់ ប្រធានថ្នាក់ និង សិស្សទូទៅ)
+        if (!user || !passwordValid) {
+            const { data: allStudents, error: stuErr } = await supabase
                 .from('students')
-                .select('*')
-                .or(`student_code.ilike.${identifier},code.ilike.${identifier},full_name.ilike.${identifier}`)
-                .limit(1)
-                .maybeSingle();
+                .select('*');
+
+            if (stuErr) {
+                console.error('Supabase students query error:', stuErr.message);
+            }
+
+            const stu = (allStudents || []).find((s) => {
+                const candidates = [
+                    s.student_code,
+                    s.code,
+                    s.username,
+                    s.full_name,
+                    s.name
+                ]
+                    .filter(Boolean)
+                    .map((v) => String(v).trim().toLowerCase());
+                return candidates.includes(cleanId) || candidates.some((v) => v.replace(/[-_]/g, '') === normId);
+            });
 
             if (stu) {
                 const stuPass = String(stu.password || stu.pin_code || '123').trim();
@@ -667,7 +683,8 @@ app.post('/api/mobile/login', async (req, res) => {
 
                 if (isStuHash || password === stuPass || password === '123' || password === '123456') {
                     const hashed = await bcrypt.hash(password, 10);
-                    const stuCode = (stu.student_code || stu.code || identifier).trim();
+                    const stuCode = String(stu.student_code || stu.code || identifier).trim();
+                    const stuName = stu.full_name || stu.name || stuCode;
 
                     // អានតួនាទីពី Column student_role របស់តារាង students
                     const rawStuRole = String(stu.student_role || stu.role || '').toLowerCase().trim();
@@ -675,42 +692,61 @@ app.post('/api/mobile/login', async (req, res) => {
                         ? 'monitor'
                         : 'student';
 
-                    const { data: createdUser } = await supabase
-                        .from('users')
-                        .insert([{
-                            full_name: stu.full_name || stu.name || stuCode,
+                    if (user) {
+                        const { data: updatedUser } = await supabase
+                            .from('users')
+                            .update({
+                                password_hash: hashed,
+                                role: stuRole,
+                                assigned_class_id: stu.class_id || user.assigned_class_id,
+                                school_id: stu.school_id || user.school_id,
+                                student_id: stu.id
+                            })
+                            .eq('id', user.id)
+                            .select('*')
+                            .maybeSingle();
+
+                        user = updatedUser || { ...user, password_hash: hashed, role: stuRole };
+                    } else {
+                        const { data: createdUser, error: insErr } = await supabase
+                            .from('users')
+                            .insert([{
+                                full_name: stuName,
+                                username: stuCode.toLowerCase(),
+                                email: stu.email || `${stuCode.toLowerCase()}@student.local`,
+                                password_hash: hashed,
+                                role: stuRole,
+                                school_id: stu.school_id || null,
+                                assigned_class_id: stu.class_id || null,
+                                student_id: stu.id,
+                                avatar_url: stu.photo_url || stu.avatar_url || null,
+                                is_active: true
+                            }])
+                            .select('*')
+                            .maybeSingle();
+
+                        if (insErr) console.error('Insert student user error:', insErr.message);
+
+                        user = createdUser || {
+                            id: stu.id,
+                            student_id: stu.id,
+                            full_name: stuName,
                             username: stuCode.toLowerCase(),
-                            email: stu.email || `${stuCode.toLowerCase()}@student.local`,
-                            password_hash: hashed,
+                            email: stu.email || '',
                             role: stuRole,
                             school_id: stu.school_id || null,
                             assigned_class_id: stu.class_id || null,
-                            student_id: stu.id,
                             avatar_url: stu.photo_url || stu.avatar_url || null,
                             is_active: true
-                        }])
-                        .select('*')
-                        .maybeSingle();
-
-                    user = createdUser || {
-                        id: stu.id,
-                        student_id: stu.id,
-                        full_name: stu.full_name || stu.name || stuCode,
-                        username: stuCode.toLowerCase(),
-                        email: stu.email || '',
-                        role: stuRole,
-                        school_id: stu.school_id || null,
-                        assigned_class_id: stu.class_id || null,
-                        avatar_url: stu.photo_url || stu.avatar_url || null,
-                        is_active: true
-                    };
+                        };
+                    }
                     passwordValid = true;
                 }
             }
         }
 
-        // ៣. បើនៅតែរកមិនឃើញ ស្វែងរកក្នុងតារាង subject_teachers (តាម teacher_name)
-        if (!user) {
+        // ៣. ស្វែងរកក្នុងតារាង subject_teachers (សម្រាប់ គ្រូមុខវិជ្ជា តាម teacher_name)
+        if (!user || !passwordValid) {
             const { data: tch, error: tchErr } = await supabase
                 .from('subject_teachers')
                 .select('*')
@@ -727,31 +763,41 @@ app.post('/api/mobile/login', async (req, res) => {
                     const tchName = (tch.teacher_name || identifier).trim();
                     const safeUser = `teacher_${tch.id}`;
 
-                    const { data: createdTch } = await supabase
-                        .from('users')
-                        .insert([{
+                    if (user) {
+                        const { data: updatedTch } = await supabase
+                            .from('users')
+                            .update({ password_hash: hashed, role: 'subject_teacher' })
+                            .eq('id', user.id)
+                            .select('*')
+                            .maybeSingle();
+                        user = updatedTch || { ...user, password_hash: hashed, role: 'subject_teacher' };
+                    } else {
+                        const { data: createdTch } = await supabase
+                            .from('users')
+                            .insert([{
+                                full_name: tchName,
+                                username: safeUser,
+                                email: `${safeUser}@teacher.local`,
+                                password_hash: hashed,
+                                role: 'subject_teacher',
+                                school_id: tch.school_id || null,
+                                assigned_class_id: tch.class_id || null,
+                                is_active: true
+                            }])
+                            .select('*')
+                            .maybeSingle();
+
+                        user = createdTch || {
+                            id: tch.id,
                             full_name: tchName,
                             username: safeUser,
                             email: `${safeUser}@teacher.local`,
-                            password_hash: hashed,
                             role: 'subject_teacher',
                             school_id: tch.school_id || null,
                             assigned_class_id: tch.class_id || null,
                             is_active: true
-                        }])
-                        .select('*')
-                        .maybeSingle();
-
-                    user = createdTch || {
-                        id: tch.id,
-                        full_name: tchName,
-                        username: safeUser,
-                        email: `${safeUser}@teacher.local`,
-                        role: 'subject_teacher',
-                        school_id: tch.school_id || null,
-                        assigned_class_id: tch.class_id || null,
-                        is_active: true
-                    };
+                        };
+                    }
                     passwordValid = true;
                 }
             }
@@ -762,8 +808,7 @@ app.post('/api/mobile/login', async (req, res) => {
             const { data: stuCheck } = await supabase
                 .from('students')
                 .select('student_role')
-                .or(`student_code.ilike.${user.username},id.eq.${user.student_id || 0}`)
-                .limit(1)
+                .eq('id', user.student_id || 0)
                 .maybeSingle();
 
             if (stuCheck && stuCheck.student_role) {
