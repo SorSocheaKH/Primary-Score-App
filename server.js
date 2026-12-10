@@ -123,7 +123,6 @@ app.get('/auth/google/callback',
                 return res.redirect('/login');
             }
 
-            // ទាញទិន្នន័យចុងក្រោយពី Supabase ដើម្បីពិនិត្យ password_hash និង is_active
             const { data: dbUser } = await supabase
                 .from('users')
                 .select('*')
@@ -131,17 +130,8 @@ app.get('/auth/google/callback',
                 .maybeSingle();
 
             const user = dbUser ? { ...sessionUser, ...dbUser } : sessionUser;
-            const isAdmin = ['platform_admin', 'school_admin'].includes(user.role);
 
-            if (!isAdmin && user.is_active === false) {
-                const uid = user.id;
-                return req.logout(() => {
-                    if (req.session) req.session.user = null;
-                    res.redirect(`/login.html?suspended=1&user_id=${uid}`);
-                });
-            }
-
-            // បើមិនទាន់មានពាក្យសម្ងាត់ (ទើបចុះឈ្មោះតាម Google) -> លោតទៅហ្វមបង្កើតឈ្មោះ និងពាក្យសម្ងាត់
+            // ១. ពិនិត្យមុនគេ៖ បើមិនទាន់មានពាក្យសម្ងាត់ -> លោតទៅហ្វមបង្កើតឈ្មោះ និងពាក្យសម្ងាត់សិន!
             if (!user.password_hash) {
                 req.session.pendingGoogleUser = {
                     id: user.id,
@@ -153,7 +143,16 @@ app.get('/auth/google/callback',
                 return res.redirect('/google-complete-profile');
             }
 
-            // បើមានពាក្យសម្ងាត់រួចហើយ -> ទាញរូបថតគ្រូបន្ទុកថ្នាក់ឱ្យត្រូវតាមគណនី រួចចូល Dashboard
+            // ២. បើមានពាក្យសម្ងាត់រួចហើយ ទើបពិនិត្យសិទ្ធិប្រើប្រាស់ (is_active)
+            const isAdmin = ['platform_admin', 'school_admin'].includes(user.role);
+            if (!isAdmin && user.is_active === false) {
+                const uid = user.id;
+                return req.logout(() => {
+                    if (req.session) req.session.user = null;
+                    res.redirect(`/login.html?suspended=1&user_id=${uid}`);
+                });
+            }
+
             if (typeof resolveTeacherAvatar === 'function') {
                 user.avatar_url = await resolveTeacherAvatar(user);
             }
@@ -319,6 +318,17 @@ app.post('/google-complete-profile', async (req, res) => {
         }
 
         delete req.session.pendingGoogleUser;
+
+        // បន្ទាប់ពីបង្កើតឈ្មោះ និងពាក្យសម្ងាត់រួច បើគណនីមិនទាន់បើកសិទ្ធិ ឱ្យលោតទៅផ្ទាំងស្នើសុំសិទ្ធិប្រើប្រាស់បន្ត
+        const isAdmin = ['platform_admin', 'school_admin'].includes(updatedUser.role);
+        if (!isAdmin && updatedUser.is_active === false) {
+            const uid = updatedUser.id;
+            return req.logout(() => {
+                if (req.session) req.session.user = null;
+                return res.send(`<meta charset="UTF-8"><script>alert('បានបង្កើតឈ្មោះ និងពាក្យសម្ងាត់ជោគជ័យ! សូមស្នើសុំសិទ្ធិប្រើប្រាស់ជាបន្ត។'); window.location.href='/login.html?suspended=1&user_id=${uid}';</script>`);
+            });
+        }
+
         if (typeof resolveTeacherAvatar === 'function') {
             updatedUser.avatar_url = await resolveTeacherAvatar(updatedUser);
         }
