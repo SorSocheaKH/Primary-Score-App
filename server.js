@@ -116,21 +116,220 @@ app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'em
 
 app.get('/auth/google/callback',
     passport.authenticate('google', { failureRedirect: '/login' }),
-    (req, res) => {
-        const user = req.user;
-        const isAdmin = user && ['platform_admin', 'school_admin'].includes(user.role);
+    async (req, res) => {
+        try {
+            const sessionUser = req.user;
+            if (!sessionUser || !sessionUser.id) {
+                return res.redirect('/login');
+            }
 
-        if (user && !isAdmin && user.is_active === false) {
-            const uid = user.id;
-            return req.logout(() => {
-                if (req.session) req.session.user = null;
-                res.redirect(`/login.html?suspended=1&user_id=${uid}`);
-            });
+            // ទាញទិន្នន័យចុងក្រោយពី Supabase ដើម្បីពិនិត្យ password_hash និង is_active
+            const { data: dbUser } = await supabase
+                .from('users')
+                .select('*')
+                .eq('id', Number(sessionUser.id))
+                .maybeSingle();
+
+            const user = dbUser ? { ...sessionUser, ...dbUser } : sessionUser;
+            const isAdmin = ['platform_admin', 'school_admin'].includes(user.role);
+
+            if (!isAdmin && user.is_active === false) {
+                const uid = user.id;
+                return req.logout(() => {
+                    if (req.session) req.session.user = null;
+                    res.redirect(`/login.html?suspended=1&user_id=${uid}`);
+                });
+            }
+
+            // បើមិនទាន់មានពាក្យសម្ងាត់ (ទើបចុះឈ្មោះតាម Google) -> លោតទៅហ្វមបង្កើតឈ្មោះ និងពាក្យសម្ងាត់
+            if (!user.password_hash) {
+                req.session.pendingGoogleUser = {
+                    id: user.id,
+                    email: user.email,
+                    full_name: user.full_name || '',
+                    username: user.username || '',
+                    avatar_url: user.avatar_url || ''
+                };
+                return res.redirect('/google-complete-profile');
+            }
+
+            // បើមានពាក្យសម្ងាត់រួចហើយ -> ទាញរូបថតគ្រូបន្ទុកថ្នាក់ឱ្យត្រូវតាមគណនី រួចចូល Dashboard
+            if (typeof resolveTeacherAvatar === 'function') {
+                user.avatar_url = await resolveTeacherAvatar(user);
+            }
+            req.session.user = user;
+            return res.redirect('/dashboard');
+        } catch (err) {
+            console.error('Google callback error:', err);
+            return res.redirect('/login');
         }
-        req.session.user = user;
-        res.redirect('/dashboard');
     }
 );
+
+// ─── ទំព័រហ្វមបំពេញឈ្មោះ និងបង្កើតពាក្យសម្ងាត់ ក្រោយ Login តាម Google ───
+app.get('/google-complete-profile', (req, res) => {
+    const pending = req.session?.pendingGoogleUser || req.user || req.session?.user;
+    if (!pending || !pending.id) {
+        return res.redirect('/login');
+    }
+
+    const safeEmail = String(pending.email || '').replace(/"/g, '&quot;');
+    const safeName = String(pending.full_name || '').replace(/"/g, '&quot;');
+    const safeUsername = String(pending.username || '').replace(/"/g, '&quot;');
+
+    res.send(`<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>បំពេញព័ត៌មានគណនី (Google)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Battambang', 'Siemreap', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .card {
+            width: 100%;
+            max-width: 430px;
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 28px 24px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+        }
+        .title { font-size: 20px; font-weight: bold; color: #0f172a; text-align: center; margin-bottom: 6px; }
+        .sub { font-size: 13px; color: #64748b; text-align: center; margin-bottom: 18px; }
+        .field { margin-bottom: 13px; }
+        .field label { display: block; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 5px; }
+        .field input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .field input[readonly] { background: #f1f5f9; color: #475569; }
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: #0284c7;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn:hover { background: #0369a1; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="title">🏫 បំពេញព័ត៌មានគណនីថ្មី</div>
+        <div class="sub">សូមកំណត់ឈ្មោះ និងពាក្យសម្ងាត់ ដើម្បីប្រើប្រាស់ប្រព័ន្ធ</div>
+
+        <form action="/google-complete-profile" method="POST">
+            <div class="field">
+                <label>អ៊ីមែល Google (Email)</label>
+                <input type="email" value="${safeEmail}" readonly>
+            </div>
+
+            <div class="field">
+                <label>ឈ្មោះពេញ (Full Name) *</label>
+                <input type="text" name="full_name" value="${safeName}" placeholder="បញ្ចូលឈ្មោះពេញរបស់អ្នក" required>
+            </div>
+
+            <div class="field">
+                <label>ឈ្មោះគណនី (Username) *</label>
+                <input type="text" name="username" value="${safeUsername}" placeholder="ឧ. sochea_teacher" required>
+            </div>
+
+            <div class="field">
+                <label>បង្កើតពាក្យសម្ងាត់ (Password) *</label>
+                <input type="password" name="password" minlength="4" placeholder="យ៉ាងតិច ៤ តួអក្សរ" required>
+            </div>
+
+            <div class="field">
+                <label>បញ្ជាក់ពាក្យសម្ងាត់ម្តងទៀត *</label>
+                <input type="password" name="confirm_password" minlength="4" placeholder="វាយពាក្យសម្ងាត់ម្តងទៀត" required>
+            </div>
+
+            <button type="submit" class="btn">រក្សាទុក និងចូលប្រើប្រព័ន្ធ</button>
+        </form>
+    </div>
+</body>
+</html>`);
+});
+
+// ─── រក្សាទុកឈ្មោះ Username និង Password ចូល Supabase ───
+app.post('/google-complete-profile', async (req, res) => {
+    try {
+        const pending = req.session?.pendingGoogleUser || req.user || req.session?.user;
+        if (!pending || !pending.id) {
+            return res.redirect('/login');
+        }
+
+        const fullName = String(req.body?.full_name || '').trim();
+        const username = String(req.body?.username || '').trim();
+        const password = String(req.body?.password || '');
+        const confirmPassword = String(req.body?.confirm_password || '');
+
+        if (!fullName || !username || !password) {
+            return res.send(`<meta charset="UTF-8"><script>alert('សូមបំពេញព័ត៌មានឱ្យបានគ្រប់គ្រាន់!'); window.history.back();</script>`);
+        }
+        if (password !== confirmPassword) {
+            return res.send(`<meta charset="UTF-8"><script>alert('ពាក្យសម្ងាត់ទាំងពីរមិនដូចគ្នាទេ!'); window.history.back();</script>`);
+        }
+
+        const { data: dupUser } = await supabase
+            .from('users')
+            .select('id')
+            .ilike('username', username)
+            .neq('id', Number(pending.id))
+            .maybeSingle();
+
+        if (dupUser) {
+            return res.send(`<meta charset="UTF-8"><script>alert('ឈ្មោះគណនី (Username) នេះមានអ្នកប្រើរួចហើយ សូមជ្រើសរើសឈ្មោះផ្សេង!'); window.history.back();</script>`);
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const { data: updatedUser, error } = await supabase
+            .from('users')
+            .update({
+                full_name: fullName,
+                username: username,
+                password_hash: hashedPassword
+            })
+            .eq('id', Number(pending.id))
+            .select('*')
+            .single();
+
+        if (error || !updatedUser) {
+            return res.send(`<meta charset="UTF-8"><script>alert('មិនអាចរក្សាទុកបានទេ សូមព្យាយាមម្តងទៀត!'); window.history.back();</script>`);
+        }
+
+        delete req.session.pendingGoogleUser;
+        if (typeof resolveTeacherAvatar === 'function') {
+            updatedUser.avatar_url = await resolveTeacherAvatar(updatedUser);
+        }
+        req.session.user = updatedUser;
+
+        return res.redirect('/dashboard');
+    } catch (err) {
+        console.error('POST /google-complete-profile error:', err);
+        return res.status(500).send(`<meta charset="UTF-8"><script>alert('មានបញ្ហាបច្ចេកទេសនៅលើ Server!'); window.history.back();</script>`);
+    }
+});
 
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
@@ -277,14 +476,28 @@ app.post('/login', async (req, res) => {
     try {
         const identifier = (req.body.username || req.body.email || '').trim();
         const password = req.body.password || '';
+
+        if (!identifier || !password) {
+            return res.send(`<meta charset="UTF-8"><script>alert('សូមបញ្ចូល Username/Email និង Password!'); window.location.href='/login';</script>`);
+        }
+
         const { data: user } = await supabase
             .from('users')
             .select('*')
             .or(`username.eq.${identifier},email.eq.${identifier}`)
             .maybeSingle();
 
-        if (!user || !user.password_hash || !(await bcrypt.compare(password, user.password_hash))) {
-            return res.send(`<script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
+        if (!user) {
+            return res.send(`<meta charset="UTF-8"><script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
+        }
+
+        // ករណីគណនីចុះឈ្មោះតាម Google ហើយមិនទាន់បានបង្កើតពាក្យសម្ងាត់
+        if (!user.password_hash) {
+            return res.send(`<meta charset="UTF-8"><script>alert('គណនីនេះចុះឈ្មោះតាម Google មិនទាន់មានពាក្យសម្ងាត់ទេ! សូមចុចប៊ូតុង "ចូលជាមួយ Google Account" ខាងក្រោមដើម្បីបង្កើតពាក្យសម្ងាត់។'); window.location.href='/login';</script>`);
+        }
+
+        if (!(await bcrypt.compare(password, user.password_hash))) {
+            return res.send(`<meta charset="UTF-8"><script>alert('Username/Email ឬ Password មិនត្រឹមត្រូវ!'); window.location.href='/login';</script>`);
         }
 
         // លើកលែង platform_admin និង school_admin កុំឱ្យជាប់ផ្អាកសិទ្ធិ
@@ -293,11 +506,13 @@ app.post('/login', async (req, res) => {
             return res.redirect(`/login.html?suspended=1&user_id=${user.id}`);
         }
 
-        // ទាញរូបប្រូហ្វាល់ផ្ទាល់ខ្លួនរបស់គ្រូបន្ទុកថ្នាក់ឱ្យចំគណនីរបស់គាត់ (មិនច្រឡំជាមួយគ្រូទី២)
-        if (user.role === 'homeroom_teacher') {
+        // ទាញរូបប្រូហ្វាល់ផ្ទាល់ខ្លួនរបស់គ្រូបន្ទុកថ្នាក់ឱ្យចំគណនីរបស់គាត់ (ID -> Class ID -> Email -> Full Name)
+        if (typeof resolveTeacherAvatar === 'function') {
+            user.avatar_url = await resolveTeacherAvatar(user);
+        } else if (user.role === 'homeroom_teacher') {
             let matchedClass = null;
 
-            // ១. រកតាម homeroom_teacher_id ជាមុនសិន
+            // ១. រកតាម homeroom_teacher_id
             const { data: byId } = await supabase
                 .from('classes')
                 .select('id, teacher_photo_url')
@@ -308,7 +523,7 @@ app.post('/login', async (req, res) => {
                 .maybeSingle();
             matchedClass = byId;
 
-            // ២. បើរកតាម ID មិនឃើញ រកតាម assigned_class_id
+            // ២. រកតាម assigned_class_id
             if (!matchedClass && user.assigned_class_id) {
                 const { data: byClassId } = await supabase
                     .from('classes')
@@ -320,7 +535,7 @@ app.post('/login', async (req, res) => {
                 matchedClass = byClassId;
             }
 
-            // ៣. បើនៅមិនឃើញទៀត រកតាម Email របស់គ្រូក្នុងសាលាតែមួយ
+            // ៣. រកតាម Email របស់គ្រូក្នុងសាលាតែមួយ
             if (!matchedClass && user.email) {
                 let emailQuery = supabase
                     .from('classes')
@@ -338,7 +553,25 @@ app.post('/login', async (req, res) => {
                 matchedClass = byEmail;
             }
 
-            if (matchedClass?.teacher_photo_url) {
+            // ៤. រកតាមឈ្មោះពេញ (full_name) របស់គ្រូក្នុងសាលាតែមួយ
+            if (!matchedClass && user.full_name) {
+                let nameQuery = supabase
+                    .from('classes')
+                    .select('id, teacher_photo_url')
+                    .eq('homeroom_teacher_name', user.full_name.trim())
+                    .not('teacher_photo_url', 'is', null)
+                    .neq('teacher_photo_url', '')
+                    .limit(1);
+
+                if (user.school_id) {
+                    nameQuery = nameQuery.eq('school_id', Number(user.school_id));
+                }
+
+                const { data: byName } = await nameQuery.maybeSingle();
+                matchedClass = byName;
+            }
+
+            if (matchedClass?.teacher_photo_url && matchedClass.teacher_photo_url !== user.avatar_url) {
                 user.avatar_url = matchedClass.teacher_photo_url;
                 await supabase
                     .from('users')
