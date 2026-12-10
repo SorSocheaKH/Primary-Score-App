@@ -1494,6 +1494,26 @@
                 dashState.dashboardData = data;
                 const u = data.currentUser || {};
                 window.currentUser = u;
+                localStorage.setItem('rc_current_user', JSON.stringify(u));
+
+                // ─── បង្ហាញ/លាក់ម៉ឺនុយ សំណើ និងសារជូនដំណឹង តាមតួនាទី និងផ្ញើ User ចូល iframe ───
+                const rcMenu = document.getElementById('requestsCenterMenu');
+                const rcRole = (u.role || '').toLowerCase().trim();
+                if (rcMenu) {
+                    if (['homeroom_teacher', 'monitor', 'student', 'parent'].includes(rcRole)) {
+                        rcMenu.style.display = 'block';
+                        const lbl = document.getElementById('sidebarRequestsLabel');
+                        if (lbl) {
+                            lbl.textContent = rcRole === 'homeroom_teacher' ? 'សំណើ & សារជូនដំណឹង' : 'សុំច្បាប់ & កែពិន្ទុ';
+                        }
+                    } else {
+                        rcMenu.style.display = 'none';
+                    }
+                }
+                const rcFrame = document.getElementById('requests-center-frame');
+                if (rcFrame && rcFrame.contentWindow) {
+                    rcFrame.contentWindow.postMessage({ type: 'SET_RC_USER', user: u }, '*');
+                }
 
                 if (u.school_id) {
                     localStorage.setItem('admin_selected_school_id', String(u.school_id));

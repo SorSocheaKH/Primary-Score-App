@@ -193,19 +193,89 @@
   </div>
 
   <script>
-    const API_BASE = window.API_BASE_URL || '';
-    const session = JSON.parse(localStorage.getItem('user_session') || localStorage.getItem('session') || '{}');
-    const user = (window.parent && window.parent.currentUser) || session.user || session;
-    const token = (window.parent && window.parent.authToken) || session.token || '';
-    const role = (user.role || '').toLowerCase().trim();
-    const isHomeroom = role === 'homeroom_teacher';
-    const allowedRoles = ['homeroom_teacher', 'monitor', 'student', 'parent'];
+    const API_BASE = window.API_BASE_URL || window.location.origin;
+    let user = null;
+    let role = '';
+    let isHomeroom = false;
+    let isInitialized = false;
 
-    if (!allowedRoles.includes(role)) {
-      document.getElementById('main-container').innerHTML =
-        '<div class="card" style="text-align:center; color:#DC2626; font-weight:bold;">⛔ គណនីរបស់អ្នកមិនមានសិទ្ធិប្រើប្រាស់ផ្នែកនេះទេ</div>';
-    } else {
-      initPage();
+    function resolveUserFromStorage() {
+      try {
+        if (window.parent && window.parent.currentUser && window.parent.currentUser.role) {
+          return window.parent.currentUser;
+        }
+      } catch (_) {}
+
+      for (const k of ['rc_current_user', 'user_session', 'session', 'user', 'currentUser']) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (parsed && (parsed.role || parsed.user?.role)) {
+            return parsed.user || parsed;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function applyUserAndRender(u) {
+      if (!u || !u.role) return;
+      user = u;
+      role = String(user.role || '').toLowerCase().trim();
+      isHomeroom = role === 'homeroom_teacher';
+
+      const allowedRoles = ['homeroom_teacher', 'monitor', 'student', 'parent'];
+      if (!allowedRoles.includes(role)) {
+        document.getElementById('main-container').innerHTML =
+          '<div class="card" style="text-align:center; color:#DC2626; font-weight:bold;">⛔ គណនីរបស់អ្នកមិនមានសិទ្ធិប្រើប្រាស់ផ្នែកនេះទេ</div>';
+        return;
+      }
+
+      if (!isInitialized) {
+        isInitialized = true;
+        initPage();
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'SET_RC_USER' && event.data.user) {
+        applyUserAndRender(event.data.user);
+      }
+    });
+
+    async function bootRequestsCenter() {
+      const cachedUser = resolveUserFromStorage();
+      if (cachedUser) {
+        applyUserAndRender(cachedUser);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard-data`, {
+          cache: 'no-store',
+          credentials: 'include'
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.currentUser) {
+            applyUserAndRender(d.currentUser);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Fetch dashboard-data error:', err);
+      }
+
+      setTimeout(() => {
+        if (!isInitialized) {
+          const retryUser = resolveUserFromStorage();
+          if (retryUser) {
+            applyUserAndRender(retryUser);
+          } else {
+            document.getElementById('main-container').innerHTML =
+              '<div class="card" style="text-align:center; color:#DC2626; font-weight:bold;">⛔ មិនអាចផ្ទៀងផ្ទាត់សិទ្ធិអ្នកប្រើប្រាស់បានទេ សូមផ្ទុកទំព័រឡើងវិញ (Refresh)</div>';
+          }
+        }
+      }, 1200);
     }
 
     function initPage() {
@@ -229,11 +299,6 @@
       }
       loadAllData();
     }
-
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    };
 
     function switchTab(tab) {
       ['leave', 'score', 'notif'].forEach((t) => {
@@ -271,12 +336,10 @@
       if (user.school_id) qs.set('school_id', user.school_id);
       if (user.id) qs.set('user_id', user.id);
 
-      const authOnly = token ? { Authorization: `Bearer ${token}` } : {};
-
       const [rLeave, rScore, rNotif] = await Promise.all([
-        fetch(`${API_BASE}/api/teacher/leave-requests?${qs}`, { headers: authOnly }),
-        fetch(`${API_BASE}/api/teacher/score-edit-requests?${qs}`, { headers: authOnly }),
-        fetch(`${API_BASE}/api/teacher/notifications?${qs}`, { headers: authOnly })
+        fetch(`${API_BASE}/api/teacher/leave-requests?${qs}`, { credentials: 'include' }),
+        fetch(`${API_BASE}/api/teacher/score-edit-requests?${qs}`, { credentials: 'include' }),
+        fetch(`${API_BASE}/api/teacher/notifications?${qs}`, { credentials: 'include' })
       ]);
 
       if (rLeave.ok) {
@@ -348,7 +411,6 @@
         setBadge('badge-score', b.score_edit_pending);
         setBadge('badge-notif', b.unread_notifications);
 
-        // ផ្ញើចំនួន Badge ទៅ Sidebar នៃទំព័រមេ
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({
             type: 'REQUESTS_CENTER_BADGE',
@@ -375,7 +437,8 @@
       e.preventDefault();
       const res = await fetch(`${API_BASE}/api/teacher/leave-requests/create`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           school_id: user.school_id || null,
           class_id: user.assigned_class_id || user.class_id || null,
@@ -400,7 +463,8 @@
       const sName = document.getElementById('sr-student').value.trim();
       const res = await fetch(`${API_BASE}/api/teacher/score-edit-requests/create`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           school_id: user.school_id || null,
           class_id: user.assigned_class_id || user.class_id || null,
@@ -430,7 +494,8 @@
       const url = type === 'leave' ? '/api/teacher/leave-requests/respond' : '/api/teacher/score-edit-requests/respond';
       const res = await fetch(`${API_BASE}${url}`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ id, status, teacher_note: note, reviewed_by: user.id || null })
       });
       if (res.ok) loadAllData();
@@ -440,7 +505,8 @@
       e.preventDefault();
       const res = await fetch(`${API_BASE}/api/teacher/notifications/send`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           school_id: user.school_id || null,
           class_id: user.assigned_class_id || user.class_id || null,
@@ -460,11 +526,14 @@
     async function markRead(id) {
       await fetch(`${API_BASE}/api/teacher/notifications/mark-read`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ id })
       });
       loadAllData();
     }
+
+    bootRequestsCenter();
   </script>
 </body>
 </html>
