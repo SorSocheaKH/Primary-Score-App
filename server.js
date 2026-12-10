@@ -5400,7 +5400,6 @@ app.get('/api/teacher/score-edit-requests', requireAuth, async (req, res) => {
 });
 
 // អនុម័ត ឬ បដិសេធសំណើសុំកែពិន្ទុ
-// ៣. គ្រូបន្ទុកថ្នាក់ យល់ព្រម ឬ បដិសេធ (បើយល់ព្រម នឹងកែពិន្ទុចូលតារាង scores ដោយស្វ័យប្រវត្តិ)
 app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, res) => {
     try {
         const body = req.body || {};
@@ -5411,7 +5410,6 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
             return res.status(400).json({ error: 'ទិន្នន័យមិនត្រឹមត្រូវ' });
         }
 
-        // ទាញព័ត៌មានសំណើកែពិន្ទុ
         const { data: editReq, error: fetchErr } = await supabase
             .from('score_edit_requests')
             .select('*')
@@ -5425,7 +5423,6 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
         const rawReviewer = String(body.reviewed_by || req.user?.id || '').trim();
         const cleanReviewerId = /^\d+$/.test(rawReviewer) ? Number(rawReviewer) : null;
 
-        // ប្រសិនបើ "យល់ព្រម" ត្រូវបញ្ចូលពិន្ទុថ្មីទៅក្នុងតារាង scores ដោយស្វ័យប្រវត្តិ
         if (status === 'approved') {
             const newScoreNum = Number(editReq.requested_score);
             if (!Number.isFinite(newScoreNum)) {
@@ -5436,9 +5433,9 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
             const schoolId = Number(editReq.school_id);
             const periodLabel = String(editReq.period_label || '').trim();
             const subjectName = String(editReq.subject_name || '').trim();
-            const subSubjectName = String(editReq.sub_subject_name || '').trim();
+            let subSubjectName = String(editReq.sub_subject_name || '').trim();
 
-            // ១. រក student_id ពិតប្រាកដ (តាម ID ឬ តាមឈ្មោះសិស្សក្នុងថ្នាក់)
+            // ១. រក student_id ពិតប្រាកដ
             let targetStudentId = Number(editReq.student_id) || null;
             if (!targetStudentId && classId && editReq.student_name) {
                 const { data: stuMatch } = await supabase
@@ -5450,27 +5447,21 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                 if (stuMatch) targetStudentId = Number(stuMatch.id);
             }
 
-            // ២. រក subject_id និងបញ្ជីមុខវិជ្ជាក្នុងសាលា/ថ្នាក់
+            if (!targetStudentId || !classId || !periodLabel) {
+                return res.status(400).json({
+                    error: `រកមិនឃើញព័ត៌មានសិស្ស "${editReq.student_name}" ក្នុងថ្នាក់នេះទេ`
+                });
+            }
+
+            // ២. ទាញបញ្ជីមុខវិជ្ជាក្នុងសាលា
             let subjQuery = supabase.from('subjects').select('*');
             if (schoolId) subjQuery = subjQuery.eq('school_id', schoolId);
             const { data: allSubjects } = await subjQuery;
             const subjectsList = allSubjects || [];
 
-            const matchedSubject = subjectsList.find(
-                (s) => String(s.subject_name || '').trim().toLowerCase() === subjectName.toLowerCase()
-            );
-
-            if (!matchedSubject || !targetStudentId || !classId || !periodLabel) {
-                return res.status(400).json({
-                    error: `រកមិនឃើញមុខវិជ្ជា "${subjectName}" ឬឈ្មោះសិស្ស "${editReq.student_name}" ក្នុងប្រព័ន្ធទេ`
-                });
-            }
-
-            const targetSubjId = String(matchedSubject.id);
-
-            // ៣. ទាញទិន្នន័យពិន្ទុបច្ចុប្បន្នរបស់សិស្សក្នុងខែ/ឆមាសនោះ
+            // ៣. ទាញទិន្នន័យពិន្ទុបច្ចុប្បន្នពីតារាង student_scores
             const { data: existingScoreRow } = await supabase
-                .from('scores')
+                .from('student_scores')
                 .select('*')
                 .eq('class_id', classId)
                 .eq('student_id', targetStudentId)
@@ -5484,15 +5475,41 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                     : { ...existingScoreRow.scores_by_subject };
             }
 
-            // កែពិន្ទុត្រង់មុខវិជ្ជាមេ ឬ មុខវិជ្ជារង (parts)
+            // រកមុខវិជ្ជាមេដែលត្រូវគ្នា
+            let matchedSubject = subjectsList.find(
+                (s) => String(s.subject_name || '').trim().toLowerCase() === subjectName.toLowerCase()
+            );
+
+            // Fallback: ប្រសិនបើសិស្សបានវាយឈ្មោះ "មុខវិជ្ជារង" (ឧ. ពិជគណិត) ក្នុងប្រអប់មុខវិជ្ជា
+            if (!matchedSubject && !subSubjectName) {
+                for (const [sId, entry] of Object.entries(scoresBySubject)) {
+                    if (entry && typeof entry === 'object' && entry.parts) {
+                        const foundPart = Object.keys(entry.parts).find(
+                            (k) => k.trim().toLowerCase() === subjectName.toLowerCase()
+                        );
+                        if (foundPart) {
+                            matchedSubject = subjectsList.find((s) => String(s.id) === String(sId)) || { id: sId };
+                            subSubjectName = foundPart;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!matchedSubject) {
+                return res.status(400).json({
+                    error: `រកមិនឃើញមុខវិជ្ជា "${subjectName}" ក្នុងសាលានេះទេ`
+                });
+            }
+
+            const targetSubjId = String(matchedSubject.id);
             const currentSubjEntry = scoresBySubject[targetSubjId];
+
             if (subSubjectName) {
-                // ករណីស្នើកែពិន្ទុលើមុខវិជ្ជារង (parts)
                 let partsObj = {};
                 if (currentSubjEntry && typeof currentSubjEntry === 'object' && currentSubjEntry.parts) {
                     partsObj = { ...currentSubjEntry.parts };
                 }
-                // រក Key ផ្នែករងដែលត្រូវគ្នា (មិនប្រកាន់អក្សរតូចធំ)
                 const matchedPartKey = Object.keys(partsObj).find(
                     (k) => k.trim().toLowerCase() === subSubjectName.toLowerCase()
                 ) || subSubjectName;
@@ -5507,7 +5524,6 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                     parts: partsObj
                 };
             } else {
-                // ករណីស្នើកែពិន្ទុសរុបរបស់មុខវិជ្ជាផ្ទាល់
                 if (currentSubjEntry && typeof currentSubjEntry === 'object' && currentSubjEntry.parts) {
                     scoresBySubject[targetSubjId] = {
                         ...currentSubjEntry,
@@ -5535,7 +5551,7 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
             const averageScore = Number((totalScore / divisor).toFixed(2));
             totalScore = Number(totalScore.toFixed(2));
 
-            // កំណត់និទ្ទេសតាមតារាង grade_rules
+            // កំណត់និទ្ទេសតាម grade_rules
             let gradeLabel = '';
             if (schoolId) {
                 const { data: rules } = await supabase
@@ -5554,15 +5570,16 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                 }
             }
 
-            // រក្សាទុកចូលតារាង scores
+            // រក្សាទុកចូលតារាង student_scores
             if (existingScoreRow) {
                 const { error: updScoreErr } = await supabase
-                    .from('scores')
+                    .from('student_scores')
                     .update({
                         scores_by_subject: scoresBySubject,
                         total_score: totalScore,
                         average_score: averageScore,
-                        grade_label: gradeLabel || existingScoreRow.grade_label
+                        grade_label: gradeLabel || existingScoreRow.grade_label,
+                        updated_at: new Date().toISOString()
                     })
                     .eq('id', existingScoreRow.id);
 
@@ -5571,7 +5588,7 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                 }
             } else {
                 const { error: insScoreErr } = await supabase
-                    .from('scores')
+                    .from('student_scores')
                     .insert([{
                         school_id: schoolId,
                         class_id: classId,
@@ -5588,9 +5605,9 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
                 }
             }
 
-            // ៤. តម្រៀបចំណាត់ថ្នាក់ (rank_order) សិស្សទាំងអស់ក្នុងថ្នាក់សម្រាប់ខែនោះឡើងវិញ
+            // តម្រៀបចំណាត់ថ្នាក់ (rank_order) សិស្សទាំងអស់ក្នុងថ្នាក់ឡើងវិញ
             const { data: classScores } = await supabase
-                .from('scores')
+                .from('student_scores')
                 .select('id, average_score')
                 .eq('class_id', classId)
                 .eq('period_label', periodLabel)
@@ -5599,14 +5616,14 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
             if (classScores && classScores.length > 0) {
                 for (let idx = 0; idx < classScores.length; idx++) {
                     await supabase
-                        .from('scores')
+                        .from('student_scores')
                         .update({ rank_order: idx + 1 })
                         .eq('id', classScores[idx].id);
                 }
             }
         }
 
-        // ៥. ធ្វើបច្ចុប្បន្នភាពស្ថានភាពសំណើក្នុង score_edit_requests
+        // ធ្វើបច្ចុប្បន្នភាពស្ថានភាពសំណើក្នុង score_edit_requests
         const { data, error } = await supabase
             .from('score_edit_requests')
             .update({
