@@ -5660,6 +5660,7 @@ app.post('/api/teacher/score-edit-requests/create', requireAuth, async (req, res
             student_id: cleanStudentId,
             student_name: studentName,
             subject_name: subjectName,
+            sub_subject_name: body.sub_subject_name ? String(body.sub_subject_name).trim() : null,
             period_label: String(body.period_label || 'ខែវិច្ឆិកា').trim(),
             current_score: body.current_score !== undefined && body.current_score !== '' ? String(body.current_score).trim() : null,
             requested_score: body.requested_score !== undefined && body.requested_score !== '' ? String(body.requested_score).trim() : null,
