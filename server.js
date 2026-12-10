@@ -3664,9 +3664,10 @@ app.get('/api/scores', requireAuth, async (req, res) => {
 
         const role = String(currentUser.role || '').trim().toLowerCase();
         const isPlatformAdmin = role === 'platform_admin';
+        const isSchoolAdmin = role === 'school_admin';
         let assignedClassId = Number(currentUser.assigned_class_id) || null;
 
-        // ១. បើជាប្រធានថ្នាក់/សិស្ស ហើយ assigned_class_id នៅ null សូមទាញ class_id ផ្ទាល់ពីតារាង students
+        // ១. បើជាប្រធានថ្នាក់/សិស្ស ហើយ assigned_class_id នៅ null ទាញពី students
         if (!assignedClassId && ['monitor', 'student', 'parent'].includes(role)) {
             const stuFilters = [];
             if (currentUser.student_id) stuFilters.push(`id.eq.${Number(currentUser.student_id)}`);
@@ -3686,17 +3687,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                     if (!currentUser.school_id && stuRow.school_id) {
                         currentUser.school_id = stuRow.school_id;
                     }
-                    // រក្សាទុកចូល users ដើម្បីកុំឱ្យ null លើកក្រោយទៀត
-                    if (currentUser.id) {
-                        await supabase
-                            .from('users')
-                            .update({
-                                assigned_class_id: assignedClassId,
-                                student_id: stuRow.id,
-                                school_id: currentUser.school_id || null
-                            })
-                            .eq('id', currentUser.id);
-                    }
                 }
             }
         }
@@ -3709,7 +3699,21 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             ? (Number(req.query.school_id) || Number(sessionSchoolId) || Number(currentUser.school_id) || null)
             : (Number(currentUser.school_id) || Number(req.query.school_id) || null);
 
-        // ២. បើ schoolId នៅ null ទាញ school_id ចេញពីតារាង classes
+        // ២. សម្រាប់ school_admin បើ schoolId នៅ null ទាញពីតារាង schools តាម admin_user_id ឬ email
+        if (!schoolId && isSchoolAdmin && currentUser.id) {
+            const { data: adminSch } = await supabase
+                .from('schools')
+                .select('id')
+                .or(`admin_user_id.eq.${currentUser.id}${currentUser.email ? `,email.ilike.${currentUser.email}` : ''}`)
+                .limit(1)
+                .maybeSingle();
+            if (adminSch?.id) {
+                schoolId = Number(adminSch.id);
+                await supabase.from('users').update({ school_id: schoolId }).eq('id', currentUser.id);
+            }
+        }
+
+        // ៣. បើ schoolId នៅ null ទាញពីតារាង classes
         if (!schoolId && assignedClassId) {
             const { data: clsInfo } = await supabase
                 .from('classes')
@@ -3726,6 +3730,19 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                 .limit(1)
                 .maybeSingle();
             if (clsInfo?.school_id) schoolId = Number(clsInfo.school_id);
+        }
+
+        // ៤. សម្រាប់ platform_admin បើមិនទាន់មាន schoolId សូមទាញបញ្ជីសាលាទាំងអស់ ហើយជ្រើសសាលាទី ១ ដោយស្វ័យប្រវត្តិ
+        let schools = [];
+        if (isPlatformAdmin) {
+            const { data: allSchools } = await supabase
+                .from('schools')
+                .select('id, school_name, school_code, province, principal_name, management_role, issued_at, logo_url, academic_year, grade_display_mode')
+                .order('id', { ascending: true });
+            schools = allSchools || [];
+            if (!schoolId && schools.length > 0) {
+                schoolId = Number(schools[0].id);
+            }
         }
 
         let school = null;
@@ -3794,7 +3811,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
         } else if (['monitor', 'student', 'parent'].includes(role)) {
             if (assignedClassId) {
                 classes = classes.filter(c => Number(c.id) === assignedClassId);
-                // ប្រសិនបើ classes ទទេ (ដោយសារ school_id ខុសគ្នា) ទាញថ្នាក់នោះដោយផ្ទាល់
                 if (classes.length === 0) {
                     const { data: directCls } = await supabase
                         .from('classes')
@@ -3806,6 +3822,7 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                 classes = [];
             }
         }
+        // ចំណាំ៖ platform_admin និង school_admin នឹងទទួលបាន classes ទាំងអស់ក្នុងសាលា!
 
         const requestedClassId = Number(req.query.class_id) || null;
         const validClass = classes.find(c => Number(c.id) === requestedClassId);
@@ -3818,7 +3835,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
         let scores = [];
 
         if (selectedClassId) {
-            // ទាញសិស្សតាម class_id ដោយមិនបង្ខំ school_id ដើម្បីកុំឱ្យបាត់សិស្សដែល school_id = null
             const stuQuery = supabase
                 .from('students')
                 .select('id, school_id, class_id, full_name, gender, date_of_birth, student_code, student_role, photo_url, birth_village, birth_commune, birth_district, birth_province, father_name, mother_name, current_village, current_commune, current_district, current_province, phone')
@@ -3845,6 +3861,7 @@ app.get('/api/scores', requireAuth, async (req, res) => {
 
         res.json({
             isPlatformAdmin,
+            schools,
             school,
             classes,
             selectedClassId,
@@ -5314,9 +5331,12 @@ app.post('/api/teacher/score-edit-requests/respond', async (req, res) => {
 // ៣. សារជូនដំណឹង (Notifications) & ចំនួនសំណើមិនទាន់ពិនិត្យ (Badge Count)
 app.get('/api/teacher/notifications', async (req, res) => {
     try {
-        const userId = Number(req.query.user_id || 0);
-        const classId = Number(req.query.class_id || 0);
-        const schoolId = Number(req.query.school_id || 0);
+        const resolved = await resolveUserClassAndSchool(req);
+        const authHeader = req.headers.authorization || '';
+        const rawToken = authHeader.replace('Bearer ', '').trim();
+        const userId = Number(req.query.user_id || rawToken || 0);
+        const classId = Number(req.query.class_id || resolved.classId || 0);
+        const schoolId = Number(req.query.school_id || resolved.schoolId || 0);
 
         let query = supabase
             .from('notifications')
@@ -5324,13 +5344,22 @@ app.get('/api/teacher/notifications', async (req, res) => {
             .order('created_at', { ascending: false })
             .limit(50);
 
-        if (userId) {
-            query = query.or(`recipient_user_id.eq.${userId},class_id.eq.${classId || 0},school_id.eq.${schoolId || 0}`);
-        } else if (classId) {
-            query = query.eq('class_id', classId);
+        const orFilters = [];
+        if (userId) orFilters.push(`recipient_user_id.eq.${userId}`);
+        if (classId) orFilters.push(`class_id.eq.${classId}`);
+        if (schoolId) orFilters.push(`school_id.eq.${schoolId}`);
+
+        if (orFilters.length > 0) {
+            query = query.or(orFilters.join(','));
+        } else {
+            return res.json({
+                notifications: [],
+                badges: { leave_pending: 0, score_edit_pending: 0, unread_notifications: 0 }
+            });
         }
 
-        const { data: notifs } = await query;
+        const { data: notifs, error } = await query;
+        if (error) console.error('GET notifications error:', error.message);
 
         // រាប់ចំនួនសំណើរង់ចាំពិនិត្យ (Pending)
         let leaveCount = 0;
@@ -5368,7 +5397,11 @@ app.get('/api/teacher/notifications', async (req, res) => {
 // ផ្ញើសារជូនដំណឹងថ្មីទៅកាន់សិស្ស/អាណាព្យាបាលក្នុងថ្នាក់
 app.post('/api/teacher/notifications/send', async (req, res) => {
     try {
-        const { school_id, class_id, sender_name, title, message } = req.body;
+        const resolved = await resolveUserClassAndSchool(req);
+        const { sender_name, title, message } = req.body;
+        const school_id = req.body.school_id || resolved.schoolId || null;
+        const class_id = req.body.class_id || resolved.classId || null;
+
         if (!title || !message) {
             return res.status(400).json({ error: 'សូមបំពេញចំណងជើង និងខ្លឹមសារជូនដំណឹង' });
         }
@@ -5376,8 +5409,8 @@ app.post('/api/teacher/notifications/send', async (req, res) => {
         const { data, error } = await supabase
             .from('notifications')
             .insert({
-                school_id: school_id || null,
-                class_id: class_id || null,
+                school_id,
+                class_id,
                 sender_name: sender_name || 'គ្រូបន្ទុកថ្នាក់',
                 title: title.trim(),
                 message: message.trim(),
@@ -5410,9 +5443,8 @@ app.post('/api/teacher/notifications/mark-read', async (req, res) => {
 // បង្កើតសំណើសុំច្បាប់ថ្មី (ពី សិស្ស / អាណាព្យាបាល / ប្រធានថ្នាក់)
 app.post('/api/teacher/leave-requests/create', async (req, res) => {
     try {
+        const resolved = await resolveUserClassAndSchool(req);
         const {
-            school_id,
-            class_id,
             student_id,
             student_name,
             parent_name,
@@ -5422,6 +5454,9 @@ app.post('/api/teacher/leave-requests/create', async (req, res) => {
             reason
         } = req.body;
 
+        const school_id = req.body.school_id || resolved.schoolId || null;
+        const class_id = req.body.class_id || resolved.classId || null;
+
         if (!student_name || !leave_date || !reason) {
             return res.status(400).json({ error: 'សូមបំពេញឈ្មោះសិស្ស ថ្ងៃឈប់ និងមូលហេតុឱ្យបានគ្រប់គ្រាន់' });
         }
@@ -5429,8 +5464,8 @@ app.post('/api/teacher/leave-requests/create', async (req, res) => {
         const { data, error } = await supabase
             .from('leave_requests')
             .insert({
-                school_id: school_id || null,
-                class_id: class_id || null,
+                school_id,
+                class_id,
                 student_id: student_id || null,
                 student_name: String(student_name).trim(),
                 parent_name: String(parent_name || '').trim(),
@@ -5447,8 +5482,8 @@ app.post('/api/teacher/leave-requests/create', async (req, res) => {
 
         // បង្កើតសារជូនដំណឹងទៅគ្រូបន្ទុកថ្នាក់
         await supabase.from('notifications').insert({
-            school_id: school_id || null,
-            class_id: class_id || null,
+            school_id,
+            class_id,
             sender_name: parent_name || student_name,
             title: `📝 សំណើសុំច្បាប់ថ្មី៖ ${student_name}`,
             message: `ថ្ងៃឈប់៖ ${leave_date} (${Number(days_count) || 1} ថ្ងៃ) • មូលហេតុ៖ ${reason}`,
