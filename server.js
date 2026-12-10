@@ -5400,6 +5400,7 @@ app.get('/api/teacher/score-edit-requests', requireAuth, async (req, res) => {
 });
 
 // អនុម័ត ឬ បដិសេធសំណើសុំកែពិន្ទុ
+// ៣. គ្រូបន្ទុកថ្នាក់ យល់ព្រម ឬ បដិសេធ (បើយល់ព្រម នឹងកែពិន្ទុចូលតារាង scores ដោយស្វ័យប្រវត្តិ)
 app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, res) => {
     try {
         const body = req.body || {};
@@ -5410,9 +5411,202 @@ app.post('/api/teacher/score-edit-requests/respond', requireAuth, async (req, re
             return res.status(400).json({ error: 'ទិន្នន័យមិនត្រឹមត្រូវ' });
         }
 
+        // ទាញព័ត៌មានសំណើកែពិន្ទុ
+        const { data: editReq, error: fetchErr } = await supabase
+            .from('score_edit_requests')
+            .select('*')
+            .eq('id', reqId)
+            .maybeSingle();
+
+        if (fetchErr || !editReq) {
+            return res.status(404).json({ error: 'រកមិនឃើញសំណើកែពិន្ទុនេះទេ' });
+        }
+
         const rawReviewer = String(body.reviewed_by || req.user?.id || '').trim();
         const cleanReviewerId = /^\d+$/.test(rawReviewer) ? Number(rawReviewer) : null;
 
+        // ប្រសិនបើ "យល់ព្រម" ត្រូវបញ្ចូលពិន្ទុថ្មីទៅក្នុងតារាង scores ដោយស្វ័យប្រវត្តិ
+        if (status === 'approved') {
+            const newScoreNum = Number(editReq.requested_score);
+            if (!Number.isFinite(newScoreNum)) {
+                return res.status(400).json({ error: 'ពិន្ទុស្នើសុំកែមិនត្រឹមត្រូវ (ត្រូវជាលេខ)' });
+            }
+
+            const classId = Number(editReq.class_id);
+            const schoolId = Number(editReq.school_id);
+            const periodLabel = String(editReq.period_label || '').trim();
+            const subjectName = String(editReq.subject_name || '').trim();
+            const subSubjectName = String(editReq.sub_subject_name || '').trim();
+
+            // ១. រក student_id ពិតប្រាកដ (តាម ID ឬ តាមឈ្មោះសិស្សក្នុងថ្នាក់)
+            let targetStudentId = Number(editReq.student_id) || null;
+            if (!targetStudentId && classId && editReq.student_name) {
+                const { data: stuMatch } = await supabase
+                    .from('students')
+                    .select('id')
+                    .eq('class_id', classId)
+                    .ilike('full_name', String(editReq.student_name).trim())
+                    .maybeSingle();
+                if (stuMatch) targetStudentId = Number(stuMatch.id);
+            }
+
+            // ២. រក subject_id និងបញ្ជីមុខវិជ្ជាក្នុងសាលា/ថ្នាក់
+            let subjQuery = supabase.from('subjects').select('*');
+            if (schoolId) subjQuery = subjQuery.eq('school_id', schoolId);
+            const { data: allSubjects } = await subjQuery;
+            const subjectsList = allSubjects || [];
+
+            const matchedSubject = subjectsList.find(
+                (s) => String(s.subject_name || '').trim().toLowerCase() === subjectName.toLowerCase()
+            );
+
+            if (!matchedSubject || !targetStudentId || !classId || !periodLabel) {
+                return res.status(400).json({
+                    error: `រកមិនឃើញមុខវិជ្ជា "${subjectName}" ឬឈ្មោះសិស្ស "${editReq.student_name}" ក្នុងប្រព័ន្ធទេ`
+                });
+            }
+
+            const targetSubjId = String(matchedSubject.id);
+
+            // ៣. ទាញទិន្នន័យពិន្ទុបច្ចុប្បន្នរបស់សិស្សក្នុងខែ/ឆមាសនោះ
+            const { data: existingScoreRow } = await supabase
+                .from('scores')
+                .select('*')
+                .eq('class_id', classId)
+                .eq('student_id', targetStudentId)
+                .eq('period_label', periodLabel)
+                .maybeSingle();
+
+            let scoresBySubject = {};
+            if (existingScoreRow && existingScoreRow.scores_by_subject) {
+                scoresBySubject = typeof existingScoreRow.scores_by_subject === 'string'
+                    ? JSON.parse(existingScoreRow.scores_by_subject)
+                    : { ...existingScoreRow.scores_by_subject };
+            }
+
+            // កែពិន្ទុត្រង់មុខវិជ្ជាមេ ឬ មុខវិជ្ជារង (parts)
+            const currentSubjEntry = scoresBySubject[targetSubjId];
+            if (subSubjectName) {
+                // ករណីស្នើកែពិន្ទុលើមុខវិជ្ជារង (parts)
+                let partsObj = {};
+                if (currentSubjEntry && typeof currentSubjEntry === 'object' && currentSubjEntry.parts) {
+                    partsObj = { ...currentSubjEntry.parts };
+                }
+                // រក Key ផ្នែករងដែលត្រូវគ្នា (មិនប្រកាន់អក្សរតូចធំ)
+                const matchedPartKey = Object.keys(partsObj).find(
+                    (k) => k.trim().toLowerCase() === subSubjectName.toLowerCase()
+                ) || subSubjectName;
+
+                partsObj[matchedPartKey] = newScoreNum;
+                const partsTotal = Object.values(partsObj).reduce(
+                    (sum, v) => sum + (Number(v) || 0),
+                    0
+                );
+                scoresBySubject[targetSubjId] = {
+                    total: Number(partsTotal.toFixed(2)),
+                    parts: partsObj
+                };
+            } else {
+                // ករណីស្នើកែពិន្ទុសរុបរបស់មុខវិជ្ជាផ្ទាល់
+                if (currentSubjEntry && typeof currentSubjEntry === 'object' && currentSubjEntry.parts) {
+                    scoresBySubject[targetSubjId] = {
+                        ...currentSubjEntry,
+                        total: newScoreNum
+                    };
+                } else {
+                    scoresBySubject[targetSubjId] = newScoreNum;
+                }
+            }
+
+            // គណនា total_score និង average_score ឡើងវិញ
+            let totalScore = 0;
+            let subjCount = 0;
+            Object.values(scoresBySubject).forEach((val) => {
+                if (val && typeof val === 'object') {
+                    totalScore += Number(val.total) || 0;
+                    subjCount += 1;
+                } else if (val !== null && val !== undefined && val !== '') {
+                    totalScore += Number(val) || 0;
+                    subjCount += 1;
+                }
+            });
+
+            const divisor = subjCount > 0 ? subjCount : 1;
+            const averageScore = Number((totalScore / divisor).toFixed(2));
+            totalScore = Number(totalScore.toFixed(2));
+
+            // កំណត់និទ្ទេសតាមតារាង grade_rules
+            let gradeLabel = '';
+            if (schoolId) {
+                const { data: rules } = await supabase
+                    .from('grade_rules')
+                    .select('*')
+                    .eq('school_id', schoolId)
+                    .order('sort_order', { ascending: true });
+
+                if (rules && rules.length > 0) {
+                    const matchedRule = rules.find(
+                        (r) => averageScore >= Number(r.min_score) && averageScore <= Number(r.max_score)
+                    );
+                    if (matchedRule) {
+                        gradeLabel = matchedRule.grade_label || matchedRule.grade_code || '';
+                    }
+                }
+            }
+
+            // រក្សាទុកចូលតារាង scores
+            if (existingScoreRow) {
+                const { error: updScoreErr } = await supabase
+                    .from('scores')
+                    .update({
+                        scores_by_subject: scoresBySubject,
+                        total_score: totalScore,
+                        average_score: averageScore,
+                        grade_label: gradeLabel || existingScoreRow.grade_label
+                    })
+                    .eq('id', existingScoreRow.id);
+
+                if (updScoreErr) {
+                    return res.status(500).json({ error: updScoreErr.message });
+                }
+            } else {
+                const { error: insScoreErr } = await supabase
+                    .from('scores')
+                    .insert([{
+                        school_id: schoolId,
+                        class_id: classId,
+                        student_id: targetStudentId,
+                        period_label: periodLabel,
+                        scores_by_subject: scoresBySubject,
+                        total_score: totalScore,
+                        average_score: averageScore,
+                        grade_label: gradeLabel
+                    }]);
+
+                if (insScoreErr) {
+                    return res.status(500).json({ error: insScoreErr.message });
+                }
+            }
+
+            // ៤. តម្រៀបចំណាត់ថ្នាក់ (rank_order) សិស្សទាំងអស់ក្នុងថ្នាក់សម្រាប់ខែនោះឡើងវិញ
+            const { data: classScores } = await supabase
+                .from('scores')
+                .select('id, average_score')
+                .eq('class_id', classId)
+                .eq('period_label', periodLabel)
+                .order('average_score', { ascending: false });
+
+            if (classScores && classScores.length > 0) {
+                for (let idx = 0; idx < classScores.length; idx++) {
+                    await supabase
+                        .from('scores')
+                        .update({ rank_order: idx + 1 })
+                        .eq('id', classScores[idx].id);
+                }
+            }
+        }
+
+        // ៥. ធ្វើបច្ចុប្បន្នភាពស្ថានភាពសំណើក្នុង score_edit_requests
         const { data, error } = await supabase
             .from('score_edit_requests')
             .update({
