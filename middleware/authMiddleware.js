@@ -45,6 +45,33 @@ async function requireAuth(req, res, next) {
                     }
                 }
 
+                // ករណី Token ជាប្រភេទ "subject_teacher:1" (គ្រូមុខវិជ្ជា)
+                if (rawToken.startsWith('subject_teacher:')) {
+                    const stId = Number(rawToken.split(':')[1]);
+                    if (stId) {
+                        const { data: st } = await supabase
+                            .from('subject_teachers')
+                            .select('*')
+                            .eq('id', stId)
+                            .maybeSingle();
+
+                        if (st) {
+                            req.user = {
+                                id: `subject_teacher:${st.id}`,
+                                subject_teacher_id: st.id,
+                                full_name: st.teacher_name,
+                                username: st.phone || st.teacher_name,
+                                role: 'subject_teacher',
+                                school_id: st.school_id,
+                                assigned_class_id: st.class_id,
+                                subject_name: st.subject_name,
+                                is_active: true
+                            };
+                            return next();
+                        }
+                    }
+                }
+
                 // ករណី Token ជាលេខ ID ធម្មតា -> រកក្នុងតារាង users ជាមុន
                 const { data: user, error } = await supabase
                     .from('users')

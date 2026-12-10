@@ -635,10 +635,10 @@ app.post('/api/mobile/login', async (req, res) => {
         const identifier = (req.body.identifier || req.body.username || req.body.email || '').trim();
         const password = String(req.body.password || '').trim();
         const cleanId = identifier.toLowerCase();
-        const normId = cleanId.replace(/[-_]/g, ''); // ធ្វើឱ្យ St_001 និង St-001 ស្គាល់ដូចគ្នា
+        const normId = cleanId.replace(/[-_\s]/g, '');
 
         if (!identifier || !password) {
-            return res.status(400).json({ error: 'សូមបញ្ចូល Username/Email និង Password' });
+            return res.status(400).json({ error: 'សូមបញ្ចូល Username/Email ឬ លេខទូរស័ព្ទ និង Password' });
         }
 
         // ១. ស្វែងរកក្នុងតារាង users ជាមុនសិន
@@ -674,7 +674,7 @@ app.post('/api/mobile/login', async (req, res) => {
                 ]
                     .filter(Boolean)
                     .map((v) => String(v).trim().toLowerCase());
-                return candidates.includes(cleanId) || candidates.some((v) => v.replace(/[-_]/g, '') === normId);
+                return candidates.includes(cleanId) || candidates.some((v) => v.replace(/[-_\s]/g, '') === normId);
             });
 
             if (stu) {
@@ -714,7 +714,7 @@ app.post('/api/mobile/login', async (req, res) => {
                             student_id: stu.id
                         };
                     } else {
-                        const { data: createdUser, error: insErr } = await supabase
+                        const { data: createdUser } = await supabase
                             .from('users')
                             .insert([{
                                 full_name: stuName,
@@ -731,10 +731,8 @@ app.post('/api/mobile/login', async (req, res) => {
                             .select('*')
                             .maybeSingle();
 
-                        if (insErr) console.error('Insert student user error:', insErr.message);
-
                         user = createdUser || {
-                            id: stu.id,
+                            id: `student:${stu.id}`,
                             student_id: stu.id,
                             full_name: stuName,
                             username: stuCode.toLowerCase(),
@@ -751,71 +749,56 @@ app.post('/api/mobile/login', async (req, res) => {
             }
         }
 
-        // ៣. ស្វែងរកក្នុងតារាង subject_teachers (សម្រាប់ គ្រូមុខវិជ្ជា តាម teacher_name)
+        // ៣. ស្វែងរកក្នុងតារាង subject_teachers (សម្រាប់ គ្រូមុខវិជ្ជា តាមឈ្មោះ ឬ លេខទូរស័ព្ទ)
         if (!user || !passwordValid) {
-            const { data: tch, error: tchErr } = await supabase
+            const { data: allSubjectTeachers, error: tchErr } = await supabase
                 .from('subject_teachers')
-                .select('*')
-                .ilike('teacher_name', identifier)
-                .limit(1)
-                .maybeSingle();
+                .select('*');
 
-            if (!tchErr && tch) {
-                const tchPass = String(tch.password || '123456').trim();
+            if (tchErr) {
+                console.error('Supabase subject_teachers query error:', tchErr.message);
+            }
+
+            const tch = (allSubjectTeachers || []).find((t) => {
+                const candidates = [
+                    t.teacher_name,
+                    t.phone,
+                    t.email,
+                    t.teacher_code
+                ]
+                    .filter(Boolean)
+                    .map((v) => String(v).trim().toLowerCase());
+                return candidates.includes(cleanId) || candidates.some((v) => v.replace(/[-_\s]/g, '') === normId);
+            });
+
+            if (tch) {
+                const tchPass = String(tch.password || tch.phone || '123456').trim();
                 const isTchHash = tch.password_hash ? await bcrypt.compare(password, tch.password_hash) : false;
 
                 if (isTchHash || password === tchPass || password === '123' || password === '123456') {
-                    const hashed = await bcrypt.hash(password, 10);
                     const tchName = (tch.teacher_name || identifier).trim();
-                    const safeUser = `teacher_${tch.id}`;
+                    const safeUser = `subject_teacher_${tch.id}`;
 
-                    if (user) {
-                        const { data: updatedTch } = await supabase
-                            .from('users')
-                            .update({
-                                password_hash: hashed,
-                                role: 'subject_teacher',
-                                school_id: tch.school_id || user.school_id,
-                                assigned_class_id: tch.class_id || user.assigned_class_id
-                            })
-                            .eq('id', user.id)
-                            .select('*')
-                            .maybeSingle();
-                        user = updatedTch || { ...user, password_hash: hashed, role: 'subject_teacher' };
-                    } else {
-                        const { data: createdTch } = await supabase
-                            .from('users')
-                            .insert([{
-                                full_name: tchName,
-                                username: safeUser,
-                                email: `${safeUser}@teacher.local`,
-                                password_hash: hashed,
-                                role: 'subject_teacher',
-                                school_id: tch.school_id || null,
-                                assigned_class_id: tch.class_id || null,
-                                is_active: true
-                            }])
-                            .select('*')
-                            .maybeSingle();
-
-                        user = createdTch || {
-                            id: tch.id,
-                            full_name: tchName,
-                            username: safeUser,
-                            email: `${safeUser}@teacher.local`,
-                            role: 'subject_teacher',
-                            school_id: tch.school_id || null,
-                            assigned_class_id: tch.class_id || null,
-                            is_active: true
-                        };
-                    }
+                    user = {
+                        id: `subject_teacher:${tch.id}`,
+                        subject_teacher_id: tch.id,
+                        full_name: tchName,
+                        username: tch.phone || safeUser,
+                        email: tch.email || `${safeUser}@teacher.local`,
+                        role: 'subject_teacher',
+                        school_id: tch.school_id || null,
+                        assigned_class_id: tch.class_id || null,
+                        subject_name: tch.subject_name || null,
+                        avatar_url: tch.photo_url || tch.teacher_photo_url || null,
+                        is_active: true
+                    };
                     passwordValid = true;
                 }
             }
         }
 
-        // ធ្វើបច្ចុប្បន្នភាព Role, class_id, school_id និង student_id ជានិច្ចពេល Login
-        if (user && passwordValid && ['student', 'monitor'].includes(user.role)) {
+        // ធ្វើបច្ចុប្បន្នភាព Role, class_id, school_id និង student_id ជានិច្ចពេល Login សម្រាប់សិស្ស
+        if (user && passwordValid && ['student', 'monitor'].includes(user.role) && !String(user.id).startsWith('student:')) {
             let stuCheck = null;
             if (user.student_id) {
                 const { data } = await supabase
@@ -878,6 +861,7 @@ app.post('/api/mobile/login', async (req, res) => {
 
         const role = user.role || 'student';
         const isAdmin = ['platform_admin', 'school_admin'].includes(role);
+        const isVirtualUser = String(user.id).startsWith('subject_teacher:') || String(user.id).startsWith('student:');
 
         // ពិនិត្យថាតើ Admin បានបិទសិទ្ធិចូលប្រើប្រាស់ (is_active = false) ឬនៅ (លើកលែង Admin)
         if (!isAdmin && user.is_active === false) {
@@ -924,8 +908,8 @@ app.post('/api/mobile/login', async (req, res) => {
             });
         }
 
-        // ទាញរូបភាព និង assigned_class_id របស់គ្រូបន្ទុកថ្នាក់ពីតារាង classes
-        if (user.role === 'homeroom_teacher' || !user.avatar_url || !user.assigned_class_id) {
+        // ទាញរូបភាព និង assigned_class_id របស់គ្រូបន្ទុកថ្នាក់ពីតារាង classes (សម្រាប់គណនីក្នុងតារាង users ប៉ុណ្ណោះ)
+        if (!isVirtualUser && (user.role === 'homeroom_teacher' || !user.avatar_url || !user.assigned_class_id)) {
             const filters = [`homeroom_teacher_id.eq.${user.id}`];
             if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
             if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
@@ -976,12 +960,14 @@ app.post('/api/mobile/login', async (req, res) => {
             user: {
                 id: user.id,
                 student_id: user.student_id || null,
+                subject_teacher_id: user.subject_teacher_id || null,
                 full_name: user.full_name || user.username,
                 username: user.username,
                 email: user.email,
                 role: role,
                 school_id: user.school_id,
                 assigned_class_id: user.assigned_class_id,
+                subject_name: user.subject_name || null,
                 avatar_url: user.avatar_url || null,
                 is_active: user.is_active ?? true,
                 subscription_fee: user.subscription_fee ?? 0,
@@ -3653,7 +3639,7 @@ app.post('/api/grade-rules/mode', requireAuth, async (req, res) => {
 app.get('/api/scores', requireAuth, async (req, res) => {
     try {
         let currentUser = req.user || req.session?.user || {};
-        if (currentUser.id) {
+        if (currentUser.id && !String(currentUser.id).includes(':')) {
             const { data: freshUser } = await supabase
                 .from('users')
                 .select('*')
@@ -3700,7 +3686,7 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             : (Number(currentUser.school_id) || Number(req.query.school_id) || null);
 
         // ២. សម្រាប់ school_admin បើ schoolId នៅ null ទាញពីតារាង schools តាម admin_user_id ឬ email
-        if (!schoolId && isSchoolAdmin && currentUser.id) {
+        if (!schoolId && isSchoolAdmin && currentUser.id && !String(currentUser.id).includes(':')) {
             const { data: adminSch } = await supabase
                 .from('schools')
                 .select('id')
@@ -3722,7 +3708,7 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                 .maybeSingle();
             if (clsInfo?.school_id) schoolId = Number(clsInfo.school_id);
         }
-        if (!schoolId && currentUser.id) {
+        if (!schoolId && currentUser.id && !String(currentUser.id).includes(':')) {
             const { data: clsInfo } = await supabase
                 .from('classes')
                 .select('school_id')
@@ -3791,11 +3777,12 @@ app.get('/api/scores', requireAuth, async (req, res) => {
         ]);
 
         let classes = rawClasses || [];
+        let allowedSubjectNames = null;
 
         if (role === 'homeroom_teacher' || role === 'teacher') {
             const userEmail = String(currentUser.email || '').trim().toLowerCase();
             const mine = classes.filter(c =>
-                Number(c.homeroom_teacher_id) === Number(currentUser.id) ||
+                (!String(currentUser.id).includes(':') && Number(c.homeroom_teacher_id) === Number(currentUser.id)) ||
                 (assignedClassId && Number(c.id) === assignedClassId) ||
                 (userEmail && String(c.homeroom_teacher_email || '').trim().toLowerCase() === userEmail)
             );
@@ -3803,11 +3790,19 @@ app.get('/api/scores', requireAuth, async (req, res) => {
         } else if (role === 'subject_teacher') {
             const { data: stRows } = await supabase
                 .from('subject_teachers')
-                .select('class_id')
+                .select('class_id, subject_name')
                 .ilike('teacher_name', currentUser.full_name || '');
             const allowedIds = new Set((stRows || []).map(r => Number(r.class_id)).filter(Boolean));
             if (assignedClassId) allowedIds.add(assignedClassId);
             classes = classes.filter(c => allowedIds.has(Number(c.id)));
+
+            const names = (stRows || [])
+                .map(r => String(r.subject_name || '').trim().toLowerCase())
+                .filter(Boolean);
+            if (currentUser.subject_name) {
+                names.push(String(currentUser.subject_name).trim().toLowerCase());
+            }
+            if (names.length > 0) allowedSubjectNames = new Set(names);
         } else if (['monitor', 'student', 'parent'].includes(role)) {
             if (assignedClassId) {
                 classes = classes.filter(c => Number(c.id) === assignedClassId);
@@ -3822,7 +3817,6 @@ app.get('/api/scores', requireAuth, async (req, res) => {
                 classes = [];
             }
         }
-        // ចំណាំ៖ platform_admin និង school_admin នឹងទទួលបាន classes ទាំងអស់ក្នុងសាលា!
 
         const requestedClassId = Number(req.query.class_id) || null;
         const validClass = classes.find(c => Number(c.id) === requestedClassId);
@@ -3856,7 +3850,8 @@ app.get('/api/scores', requireAuth, async (req, res) => {
             const matchClass = !sub.class_id || Number(sub.class_id) === Number(selectedClassId);
             const appPeriods = Array.isArray(sub.applicable_periods) ? sub.applicable_periods : [];
             const matchPeriod = appPeriods.length === 0 || appPeriods.includes(periodLabel);
-            return matchClass && matchPeriod;
+            const matchTeacher = !allowedSubjectNames || allowedSubjectNames.has(String(sub.subject_name || '').trim().toLowerCase());
+            return matchClass && matchPeriod && matchTeacher;
         });
 
         res.json({
@@ -3914,13 +3909,35 @@ app.post('/api/scores/save-batch', async (req, res) => {
             return res.status(401).json({ error: 'សូមចូលប្រើប្រាស់ (Login) ជាមុនសិន!' });
         }
 
-        const { data: currentUser, error: userErr } = await supabase
-            .from('users')
-            .select('id, role, school_id, assigned_class_id, is_active')
-            .eq('id', currentUserId)
-            .maybeSingle();
+        let currentUser = null;
+        if (String(currentUserId).startsWith('subject_teacher:')) {
+            const stId = Number(String(currentUserId).split(':')[1]);
+            const { data: stRow } = await supabase
+                .from('subject_teachers')
+                .select('*')
+                .eq('id', stId)
+                .maybeSingle();
+            if (stRow) {
+                currentUser = {
+                    id: currentUserId,
+                    role: 'subject_teacher',
+                    school_id: stRow.school_id,
+                    assigned_class_id: stRow.class_id,
+                    is_active: true
+                };
+            }
+        } else {
+            const { data: uRow, error: userErr } = await supabase
+                .from('users')
+                .select('id, role, school_id, assigned_class_id, is_active')
+                .eq('id', currentUserId)
+                .maybeSingle();
+            if (!userErr && uRow) {
+                currentUser = uRow;
+            }
+        }
 
-        if (userErr || !currentUser) {
+        if (!currentUser) {
             return res.status(401).json({ error: 'គណនីមិនត្រឹមត្រូវ!' });
         }
 
@@ -3968,22 +3985,48 @@ app.post('/api/scores/save-batch', async (req, res) => {
         const academicYear = String(body.academic_year || cls.academic_year || '២០២៦-២០២៧').trim();
         const nowIso = new Date().toISOString();
 
-        // ករណីផ្ញើមកពី Flutter Mobile App (បញ្ចូលតាមមុខវិជ្ជាតែមួយ: body.entries)
+        // ករណីផ្ញើមកពី Flutter Mobile App (បញ្ចូលតាមមុខវិជ្ជាតែមួយ មានឬគ្មានផ្នែករង parts)
         if (Array.isArray(body.entries) && body.entries.length > 0 && body.subject_id) {
             const subjectKey = String(body.subject_id);
 
-            const { data: existingScores } = await supabase
-                .from('student_scores')
-                .select('*')
-                .eq('school_id', targetSchoolId)
-                .eq('class_id', classId)
-                .eq('period_label', periodLabel)
-                .eq('academic_year', academicYear);
+            const [{ data: allSubjects }, { data: gradeRules }, { data: existingScores }] = await Promise.all([
+                supabase
+                    .from('subjects')
+                    .select('id, class_id, coefficient, applicable_periods')
+                    .eq('school_id', targetSchoolId),
+                supabase
+                    .from('grade_rules')
+                    .select('*')
+                    .eq('school_id', targetSchoolId)
+                    .order('min_score', { ascending: false }),
+                supabase
+                    .from('student_scores')
+                    .select('*')
+                    .eq('school_id', targetSchoolId)
+                    .eq('class_id', classId)
+                    .eq('period_label', periodLabel)
+                    .eq('academic_year', academicYear)
+            ]);
+
+            const coeffMap = {};
+            for (const sub of allSubjects || []) {
+                coeffMap[String(sub.id)] = Number(sub.coefficient) || 1;
+            }
 
             const existingMap = {};
             for (const row of existingScores || []) {
                 existingMap[row.student_id] = row;
             }
+
+            const calcGradeLabel = (avg) => {
+                if (!Array.isArray(gradeRules) || gradeRules.length === 0 || avg <= 0) return null;
+                for (const r of gradeRules) {
+                    const min = Number(r.min_score ?? 0);
+                    const max = Number(r.max_score ?? 10);
+                    if (avg >= min && avg <= max) return r.grade_label || null;
+                }
+                return null;
+            };
 
             const rowsToUpsert = body.entries.map(item => {
                 const stId = Number(item.student_id);
@@ -3992,11 +4035,35 @@ app.post('/api/scores/save-batch', async (req, res) => {
                     ? JSON.parse(oldRow.scores_by_subject)
                     : { ...(oldRow.scores_by_subject || {}) };
 
-                oldBySubject[subjectKey] = Number(item.score) || 0;
+                // បើមានផ្នែករង (parts) រក្សាទុកទម្រង់ { parts: {...}, total: X } ដូច Web
+                if (item.parts && typeof item.parts === 'object' && Object.keys(item.parts).length > 0) {
+                    const cleanParts = {};
+                    let partSum = 0;
+                    for (const [k, v] of Object.entries(item.parts)) {
+                        const numVal = Number(v) || 0;
+                        cleanParts[k] = numVal;
+                        partSum += numVal;
+                    }
+                    oldBySubject[subjectKey] = {
+                        parts: cleanParts,
+                        total: Number(partSum.toFixed(2))
+                    };
+                } else {
+                    oldBySubject[subjectKey] = Number(item.score) || 0;
+                }
 
-                const values = Object.values(oldBySubject).map(v => Number(v?.total ?? v) || 0);
-                const total = values.reduce((a, b) => a + b, 0);
-                const avg = values.length > 0 ? Number((total / values.length).toFixed(2)) : 0;
+                // គណនាពិន្ទុសរុប និងមធ្យមភាគតាមមេគុណ (total_score / sum_coefficient)
+                let total = 0;
+                let totalCoeff = 0;
+                for (const [subId, val] of Object.entries(oldBySubject)) {
+                    const scVal = typeof val === 'object' && val !== null
+                        ? (Number(val.total) || 0)
+                        : (Number(val) || 0);
+                    total += scVal;
+                    totalCoeff += (coeffMap[subId] || 1);
+                }
+
+                const avg = totalCoeff > 0 ? Number((total / totalCoeff).toFixed(2)) : 0;
 
                 return {
                     school_id: targetSchoolId,
@@ -4004,9 +4071,9 @@ app.post('/api/scores/save-batch', async (req, res) => {
                     student_id: stId,
                     period_label: periodLabel,
                     scores_by_subject: oldBySubject,
-                    total_score: total,
+                    total_score: Number(total.toFixed(2)),
                     average_score: avg,
-                    grade_label: oldRow.grade_label || null,
+                    grade_label: calcGradeLabel(avg) || oldRow.grade_label || null,
                     rank_order: oldRow.rank_order || null,
                     academic_year: academicYear,
                     updated_at: nowIso
@@ -4021,6 +4088,30 @@ app.post('/api/scores/save-batch', async (req, res) => {
                 .select();
 
             if (error) return res.status(500).json({ error: error.message });
+
+            // គណនាចំណាត់ថ្នាក់ (rank_order) ឡើងវិញសម្រាប់សិស្សទាំងអស់ក្នុងថ្នាក់
+            const { data: allClassScores } = await supabase
+                .from('student_scores')
+                .select('id, average_score')
+                .eq('school_id', targetSchoolId)
+                .eq('class_id', classId)
+                .eq('period_label', periodLabel)
+                .eq('academic_year', academicYear)
+                .order('average_score', { ascending: false });
+
+            if (Array.isArray(allClassScores) && allClassScores.length > 0) {
+                let currentRank = 1;
+                for (let i = 0; i < allClassScores.length; i++) {
+                    if (i > 0 && Number(allClassScores[i].average_score) < Number(allClassScores[i - 1].average_score)) {
+                        currentRank = i + 1;
+                    }
+                    await supabase
+                        .from('student_scores')
+                        .update({ rank_order: currentRank })
+                        .eq('id', allClassScores[i].id);
+                }
+            }
+
             return res.json({ success: true, count: (data || []).length });
         }
 
