@@ -10,20 +10,79 @@ async function requireAuth(req, res, next) {
             return next();
         }
 
-        // ២. ពិនិត្យការចូលគណនីតាម Flutter Mobile App (Authorization: Bearer <user_id>)
+        // ២. ពិនិត្យការចូលគណនីតាម Flutter Mobile App (Authorization: Bearer <token>)
         const authHeader = req.headers.authorization || '';
         if (authHeader.startsWith('Bearer ')) {
-            const tokenUserId = authHeader.slice(7).trim();
-            if (tokenUserId) {
+            const rawToken = authHeader.slice(7).trim();
+            if (rawToken) {
+                // ករណី Token ជាប្រភេទ "student:5" (ប្រធានថ្នាក់ ឬ សិស្ស)
+                if (rawToken.startsWith('student:')) {
+                    const stuId = Number(rawToken.split(':')[1]);
+                    if (stuId) {
+                        const { data: stu } = await supabase
+                            .from('students')
+                            .select('*')
+                            .eq('id', stuId)
+                            .maybeSingle();
+
+                        if (stu) {
+                            const rawRole = String(stu.student_role || '').toLowerCase().trim();
+                            const role = ['monitor', 'class_monitor', 'ប្រធានថ្នាក់'].includes(rawRole)
+                                ? 'monitor'
+                                : 'student';
+                            req.user = {
+                                id: `student:${stu.id}`,
+                                student_id: stu.id,
+                                full_name: stu.full_name || stu.student_code,
+                                username: stu.student_code,
+                                role,
+                                school_id: stu.school_id,
+                                assigned_class_id: stu.class_id,
+                                is_active: true
+                            };
+                            return next();
+                        }
+                    }
+                }
+
+                // ករណី Token ជាលេខ ID ធម្មតា -> រកក្នុងតារាង users ជាមុន
                 const { data: user, error } = await supabase
                     .from('users')
                     .select('*')
-                    .eq('id', tokenUserId)
+                    .eq('id', rawToken)
                     .maybeSingle();
 
                 if (user && !error) {
                     req.user = user;
                     return next();
+                }
+
+                // Fallback: បើរកមិនឃើញក្នុង users ទេ សាករកក្នុងតារាង students តាម id
+                const numId = Number(rawToken);
+                if (numId) {
+                    const { data: stuFallback } = await supabase
+                        .from('students')
+                        .select('*')
+                        .eq('id', numId)
+                        .maybeSingle();
+
+                    if (stuFallback) {
+                        const rawRole = String(stuFallback.student_role || '').toLowerCase().trim();
+                        const role = ['monitor', 'class_monitor', 'ប្រធានថ្នាក់'].includes(rawRole)
+                            ? 'monitor'
+                            : 'student';
+                        req.user = {
+                            id: stuFallback.id,
+                            student_id: stuFallback.id,
+                            full_name: stuFallback.full_name || stuFallback.student_code,
+                            username: stuFallback.student_code,
+                            role,
+                            school_id: stuFallback.school_id,
+                            assigned_class_id: stuFallback.class_id,
+                            is_active: true
+                        };
+                        return next();
+                    }
                 }
             }
         }
