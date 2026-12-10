@@ -5519,6 +5519,16 @@ app.post('/api/teacher/score-edit-requests/create', async (req, res) => {
     }
 });
 
+app.get('/api/debug-student/:code', async (req, res) => {
+    const code = req.params.code;
+    const { data: u } = await supabase.from('users').select('*').ilike('username', code);
+    const { data: s } = await supabase.from('students').select('*').ilike('student_code', code);
+    const classId = s?.[0]?.class_id || u?.[0]?.assigned_class_id || null;
+    const { data: c } = classId ? await supabase.from('classes').select('*').eq('id', classId) : { data: null };
+    const { data: peers } = classId ? await supabase.from('students').select('id, full_name, class_id').eq('class_id', classId) : { data: [] };
+    res.json({ user_in_users: u, student_in_students: s, class_info: c, total_students_in_class: peers?.length || 0 });
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });;
