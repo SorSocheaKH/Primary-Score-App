@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+  <title>សំណើ និងសារជូនដំណឹង</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f8fafc; font-family: 'Battambang', 'Siemreap', sans-serif; color: #0F172A; }
+
+    .container { max-width: 1050px; margin: 0 auto; padding: 20px 18px 40px; }
+
+    .page-header { margin-bottom: 16px; }
+    .page-header h2 { margin: 0; font-size: 19px; color: #0F172A; }
+    .page-header p { margin: 4px 0 0; font-size: 13.5px; color: #64748B; }
+
+    /* Tabs Navigation */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #475569;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: 0.2s;
+    }
+    .tab-btn:hover { background: #F1F5F9; }
+    .tab-btn.active-leave { background: #E11D48; color: #fff; }
+    .tab-btn.active-score { background: #7C3AED; color: #fff; }
+    .tab-btn.active-notif { background: #0284C7; color: #fff; }
+
+    .badge-count {
+      background: #EF4444;
+      color: #fff;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid #E2E8F0;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .card.unread { background: #F0F9FF; border-color: #38BDF8; cursor: pointer; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      background: #F8FAFC;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #0284C7;
+      background: #fff;
+    }
+    .btn {
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    .btn-outline {
+      background: #fff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+    .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container" id="main-container">
+    <div class="page-header">
+      <h2>📩 សំណើសុំច្បាប់ សំណើសុំកែពិន្ទុ និងសារជូនដំណឹង</h2>
+      <p>គ្រប់គ្រងសំណើ និងទំនាក់ទំនងរវាងគ្រូបន្ទុកថ្នាក់ សិស្ស និងអាណាព្យាបាល</p>
+    </div>
+
+    <!-- របារថេបទាំង ៣ -->
+    <div class="tabs-bar">
+      <button type="button" id="tab-leave" class="tab-btn active-leave" onclick="switchTab('leave')">
+        📝 <span id="lbl-tab-leave">សំណើសុំច្បាប់</span>
+        <span id="badge-leave" class="badge-count" style="display:none;">0</span>
+      </button>
+      <button type="button" id="tab-score" class="tab-btn" onclick="switchTab('score')">
+        ✏️ <span id="lbl-tab-score">សំណើសុំកែពិន្ទុ</span>
+        <span id="badge-score" class="badge-count" style="display:none;">0</span>
+      </button>
+      <button type="button" id="tab-notif" class="tab-btn" onclick="switchTab('notif')">
+        🔔 សារជូនដំណឹង
+        <span id="badge-notif" class="badge-count" style="display:none;">0</span>
+      </button>
+    </div>
+
+    <!-- ═══ ថេបទី ១៖ សំណើសុំច្បាប់ ═══ -->
+    <div id="panel-leave">
+      <form id="form-leave" class="card" style="display:none;" onsubmit="submitLeave(event)">
+        <h3 style="margin:0 0 12px; font-size:15px; color:#E11D48;">+ បង្កើតសំណើសុំច្បាប់ឈប់សម្រាក</h3>
+        <div class="form-grid">
+          <input id="lr-student" placeholder="ឈ្មោះសិស្ស *" required />
+          <input id="lr-parent" placeholder="ឈ្មោះអាណាព្យាបាល" />
+          <input id="lr-phone" placeholder="លេខទូរស័ព្ទ" />
+          <input id="lr-date" type="date" required />
+          <input id="lr-days" type="number" step="0.5" min="0.5" value="1" placeholder="ចំនួនថ្ងៃ" />
+        </div>
+        <textarea id="lr-reason" rows="2" placeholder="មូលហេតុសុំច្បាប់ *" required style="margin-bottom:10px;"></textarea>
+        <button type="submit" class="btn" style="background:#E11D48;">ផ្ញើសំណើសុំច្បាប់</button>
+      </form>
+      <div id="list-leave"><p style="color:#64748B;">កំពុងផ្ទុកទិន្នន័យ...</p></div>
+    </div>
+
+    <!-- ═══ ថេបទី ២៖ សំណើសុំកែពិន្ទុ ═══ -->
+    <div id="panel-score" style="display:none;">
+      <form id="form-score" class="card" style="display:none;" onsubmit="submitScoreEdit(event)">
+        <h3 style="margin:0 0 12px; font-size:15px; color:#7C3AED;">+ ស្នើសុំពិនិត្យ និងកែប្រែពិន្ទុ</h3>
+        <div class="form-grid">
+          <input id="sr-student" placeholder="ឈ្មោះសិស្ស *" required />
+          <input id="sr-subject" placeholder="មុខវិជ្ជា * (ឧ. គណិតវិទ្យា)" required />
+          <select id="sr-period">
+            <option value="ខែតុលា">ខែតុលា</option>
+            <option value="ខែវិច្ឆិកា" selected>ខែវិច្ឆិកា</option>
+            <option value="ខែធ្នូ">ខែធ្នូ</option>
+            <option value="ខែមករា">ខែមករា</option>
+            <option value="ខែកុម្ភៈ">ខែកុម្ភៈ</option>
+            <option value="ខែមីនា">ខែមីនា</option>
+            <option value="ខែមេសា">ខែមេសា</option>
+            <option value="ខែឧសភា">ខែឧសភា</option>
+            <option value="ខែមិថុនា">ខែមិថុនា</option>
+            <option value="ឆមាសទី១">ឆមាសទី១</option>
+            <option value="ឆមាសទី២">ឆមាសទី២</option>
+          </select>
+          <input id="sr-curr" type="number" step="0.01" placeholder="ពិន្ទុបច្ចុប្បន្ន" />
+          <input id="sr-req" type="number" step="0.01" placeholder="ពិន្ទុស្នើសុំកែ" />
+        </div>
+        <textarea id="sr-reason" rows="2" placeholder="មូលហេតុស្នើសុំកែពិន្ទុ *" required style="margin-bottom:10px;"></textarea>
+        <button type="submit" class="btn" style="background:#7C3AED;">ផ្ញើសំណើសុំកែពិន្ទុ</button>
+      </form>
+      <div id="list-score"><p style="color:#64748B;">កំពុងផ្ទុកទិន្នន័យ...</p></div>
+    </div>
+
+    <!-- ═══ ថេបទី ៣៖ សារជូនដំណឹង ═══ -->
+    <div id="panel-notif" style="display:none;">
+      <form id="form-notif" class="card" style="display:none;" onsubmit="submitNotif(event)">
+        <h3 style="margin:0 0 12px; font-size:15px; color:#0284C7;">📢 ផ្ញើសារជូនដំណឹងទៅសិស្ស និងអាណាព្យាបាលក្នុងថ្នាក់</h3>
+        <input id="nf-title" placeholder="ចំណងជើងសេចក្តីជូនដំណឹង *" required style="margin-bottom:10px;" />
+        <textarea id="nf-msg" rows="3" placeholder="ខ្លឹមសារជូនដំណឹង *" required style="margin-bottom:10px;"></textarea>
+        <button type="submit" class="btn" style="background:#0284C7;">ផ្ញើសារជូនដំណឹង</button>
+      </form>
+      <div id="list-notif"><p style="color:#64748B;">កំពុងផ្ទុកសារជូនដំណឹង...</p></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.API_BASE_URL || '';
+    const session = JSON.parse(localStorage.getItem('user_session') || localStorage.getItem('session') || '{}');
+    const user = (window.parent && window.parent.currentUser) || session.user || session;
+    const token = (window.parent && window.parent.authToken) || session.token || '';
+    const role = (user.role || '').toLowerCase().trim();
+    const isHomeroom = role === 'homeroom_teacher';
+    const allowedRoles = ['homeroom_teacher', 'monitor', 'student', 'parent'];
+
+    if (!allowedRoles.includes(role)) {
+      document.getElementById('main-container').innerHTML =
+        '<div class="card" style="text-align:center; color:#DC2626; font-weight:bold;">⛔ គណនីរបស់អ្នកមិនមានសិទ្ធិប្រើប្រាស់ផ្នែកនេះទេ</div>';
+    } else {
+      initPage();
+    }
+
+    function initPage() {
+      document.getElementById('lbl-tab-leave').textContent = isHomeroom ? 'សំណើសុំច្បាប់សិស្ស' : 'សុំច្បាប់ឈប់សម្រាក';
+      document.getElementById('lbl-tab-score').textContent = isHomeroom ? 'សំណើសុំកែពិន្ទុ' : 'ស្នើសុំកែពិន្ទុ';
+
+      if (isHomeroom) {
+        document.getElementById('form-notif').style.display = 'block';
+      } else {
+        document.getElementById('form-leave').style.display = 'block';
+        document.getElementById('form-score').style.display = 'block';
+        document.getElementById('lr-date').value = new Date().toISOString().split('T')[0];
+
+        if (role === 'student') {
+          document.getElementById('lr-student').value = user.full_name || '';
+          document.getElementById('sr-student').value = user.full_name || '';
+        } else if (role === 'parent') {
+          document.getElementById('lr-parent').value = user.full_name || '';
+          document.getElementById('lr-phone').value = user.phone || '';
+        }
+      }
+      loadAllData();
+    }
+
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+
+    function switchTab(tab) {
+      ['leave', 'score', 'notif'].forEach((t) => {
+        document.getElementById(`panel-${t}`).style.display = (t === tab) ? 'block' : 'none';
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove('active-leave', 'active-score', 'active-notif');
+        if (t === tab) btn.classList.add(`active-${t}`);
+      });
+    }
+
+    function statusPill(st) {
+      const m = {
+        pending: ['រង់ចាំពិនិត្យ', '#FEF3C7', '#B45309'],
+        approved: ['បានអនុម័ត', '#D1FAE5', '#047857'],
+        rejected: ['បានបដិសេធ', '#FEE2E2', '#B91C1C'],
+      }[st] || ['រង់ចាំពិនិត្យ', '#FEF3C7', '#B45309'];
+      return `<span class="status-pill" style="background:${m[1]}; color:${m[2]};">${m[0]}</span>`;
+    }
+
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count && count > 0) {
+        el.textContent = count;
+        el.style.display = 'inline-block';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    async function loadAllData() {
+      const qs = new URLSearchParams();
+      const cid = user.assigned_class_id || user.class_id;
+      if (cid) qs.set('class_id', cid);
+      if (user.school_id) qs.set('school_id', user.school_id);
+      if (user.id) qs.set('user_id', user.id);
+
+      const authOnly = token ? { Authorization: `Bearer ${token}` } : {};
+
+      const [rLeave, rScore, rNotif] = await Promise.all([
+        fetch(`${API_BASE}/api/teacher/leave-requests?${qs}`, { headers: authOnly }),
+        fetch(`${API_BASE}/api/teacher/score-edit-requests?${qs}`, { headers: authOnly }),
+        fetch(`${API_BASE}/api/teacher/notifications?${qs}`, { headers: authOnly })
+      ]);
+
+      if (rLeave.ok) {
+        const d = await rLeave.json();
+        let list = d.requests || [];
+        if (role === 'student') {
+          const myName = (user.full_name || '').trim().toLowerCase();
+          list = list.filter(r => r.student_id === (user.student_id || user.id) || (r.student_name || '').trim().toLowerCase() === myName);
+        }
+        document.getElementById('list-leave').innerHTML = list.length === 0
+          ? '<div class="card" style="text-align:center; color:#64748B;">មិនមានសំណើសុំច្បាប់ទេ</div>'
+          : list.map(r => `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:15.5px;">${r.student_name || 'សិស្ស'}</strong>
+                ${statusPill(r.status)}
+              </div>
+              <div style="font-size:13px; color:#0369A1; margin-top:5px;">
+                📅 ថ្ងៃឈប់៖ ${r.leave_date} (${r.days_count || 1} ថ្ងៃ)
+                ${r.parent_name ? ` • 👤 អាណាព្យាបាល៖ ${r.parent_name} (${r.parent_phone || '-'})` : ''}
+              </div>
+              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${r.reason}</div>
+              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${r.teacher_note}</div>` : ''}
+              ${isHomeroom && r.status === 'pending' ? `
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                  <button class="btn" style="background:#059669;" onclick="respondReq('leave', ${r.id}, 'approved')">✅ យល់ព្រម</button>
+                  <button class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('leave', ${r.id}, 'rejected')">❌ បដិសេធ</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('');
+      }
+
+      if (rScore.ok) {
+        const d = await rScore.json();
+        let list = d.requests || [];
+        if (role === 'student') {
+          const myName = (user.full_name || '').trim().toLowerCase();
+          list = list.filter(r => r.student_id === (user.student_id || user.id) || (r.student_name || '').trim().toLowerCase() === myName);
+        }
+        document.getElementById('list-score').innerHTML = list.length === 0
+          ? '<div class="card" style="text-align:center; color:#64748B;">មិនមានសំណើសុំកែពិន្ទុទេ</div>'
+          : list.map(r => `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:15.5px;">${r.student_name || 'សិស្ស'}</strong>
+                ${statusPill(r.status)}
+              </div>
+              <div style="font-size:13px; color:#0284C7; margin-top:5px;">
+                📘 មុខវិជ្ជា៖ ${r.subject_name} (${r.period_label}) • ពិន្ទុ៖ <strong>${r.current_score ?? '-'} ➔ ${r.requested_score ?? '-'}</strong>
+              </div>
+              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${r.reason}</div>
+              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${r.teacher_note}</div>` : ''}
+              ${isHomeroom && r.status === 'pending' ? `
+                <div style="display:flex; gap:8px; margin-top:12px;">
+                  <button class="btn" style="background:#059669;" onclick="respondReq('score', ${r.id}, 'approved')">✅ យល់ព្រម</button>
+                  <button class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('score', ${r.id}, 'rejected')">❌ បដិសេធ</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('');
+      }
+
+      if (rNotif.ok) {
+        const d = await rNotif.json();
+        const notifs = d.notifications || [];
+        const b = d.badges || {};
+        setBadge('badge-leave', b.leave_pending);
+        setBadge('badge-score', b.score_edit_pending);
+        setBadge('badge-notif', b.unread_notifications);
+
+        // ផ្ញើចំនួន Badge ទៅ Sidebar នៃទំព័រមេ
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: 'REQUESTS_CENTER_BADGE',
+            total: (b.leave_pending || 0) + (b.score_edit_pending || 0) + (b.unread_notifications || 0)
+          }, '*');
+        }
+
+        document.getElementById('list-notif').innerHTML = notifs.length === 0
+          ? '<div class="card" style="text-align:center; color:#64748B;">មិនទាន់មានសារជូនដំណឹងទេ</div>'
+          : notifs.map(n => `
+            <div class="card ${n.is_read ? '' : 'unread'}" onclick="${n.is_read ? '' : `markRead(${n.id})`}">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="font-size:15px;">${n.title || 'សេចក្តីជូនដំណឹង'}</strong>
+                ${!n.is_read ? '<span style="background:#DC2626; color:#fff; font-size:11px; padding:2px 8px; border-radius:999px;">ថ្មី</span>' : ''}
+              </div>
+              <p style="margin:6px 0; font-size:14px; color:#334155;">${n.message || ''}</p>
+              <small style="color:#64748B;">ដោយ៖ ${n.sender_name || 'ប្រព័ន្ធ'}</small>
+            </div>
+          `).join('');
+      }
+    }
+
+    async function submitLeave(e) {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/api/teacher/leave-requests/create`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          school_id: user.school_id || null,
+          class_id: user.assigned_class_id || user.class_id || null,
+          student_id: user.student_id || user.id || null,
+          student_name: document.getElementById('lr-student').value.trim(),
+          parent_name: document.getElementById('lr-parent').value.trim(),
+          parent_phone: document.getElementById('lr-phone').value.trim(),
+          leave_date: document.getElementById('lr-date').value,
+          days_count: document.getElementById('lr-days').value || 1,
+          reason: document.getElementById('lr-reason').value.trim(),
+        })
+      });
+      if (res.ok) {
+        alert('✅ បានផ្ញើសំណើសុំច្បាប់រួចរាល់!');
+        document.getElementById('lr-reason').value = '';
+        loadAllData();
+      }
+    }
+
+    async function submitScoreEdit(e) {
+      e.preventDefault();
+      const sName = document.getElementById('sr-student').value.trim();
+      const res = await fetch(`${API_BASE}/api/teacher/score-edit-requests/create`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          school_id: user.school_id || null,
+          class_id: user.assigned_class_id || user.class_id || null,
+          student_id: user.student_id || user.id || null,
+          student_name: sName,
+          subject_name: document.getElementById('sr-subject').value.trim(),
+          period_label: document.getElementById('sr-period').value,
+          current_score: document.getElementById('sr-curr').value,
+          requested_score: document.getElementById('sr-req').value,
+          reason: document.getElementById('sr-reason').value.trim(),
+          requester_name: user.full_name || sName,
+        })
+      });
+      if (res.ok) {
+        alert('✅ បានផ្ញើសំណើសុំកែពិន្ទុរួចរាល់!');
+        document.getElementById('sr-subject').value = '';
+        document.getElementById('sr-curr').value = '';
+        document.getElementById('sr-req').value = '';
+        document.getElementById('sr-reason').value = '';
+        loadAllData();
+      }
+    }
+
+    async function respondReq(type, id, status) {
+      const note = prompt(status === 'approved' ? 'កំណត់សម្គាល់យល់ព្រម (ស្រេចចិត្ត)៖' : 'មូលហេតុបដិសេធ៖', '');
+      if (note === null) return;
+      const url = type === 'leave' ? '/api/teacher/leave-requests/respond' : '/api/teacher/score-edit-requests/respond';
+      const res = await fetch(`${API_BASE}${url}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ id, status, teacher_note: note, reviewed_by: user.id || null })
+      });
+      if (res.ok) loadAllData();
+    }
+
+    async function submitNotif(e) {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/api/teacher/notifications/send`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          school_id: user.school_id || null,
+          class_id: user.assigned_class_id || user.class_id || null,
+          sender_name: user.full_name || 'គ្រូបន្ទុកថ្នាក់',
+          title: document.getElementById('nf-title').value.trim(),
+          message: document.getElementById('nf-msg').value.trim(),
+        })
+      });
+      if (res.ok) {
+        alert('✅ បានផ្ញើសារជូនដំណឹងរួចរាល់!');
+        document.getElementById('nf-title').value = '';
+        document.getElementById('nf-msg').value = '';
+        loadAllData();
+      }
+    }
+
+    async function markRead(id) {
+      await fetch(`${API_BASE}/api/teacher/notifications/mark-read`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ id })
+      });
+      loadAllData();
+    }
+  </script>
+</body>
+</html>

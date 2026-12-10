@@ -446,6 +446,14 @@
                     </a>
                 </li>
 
+                <!-- 📩 សំណើសុំច្បាប់, សំណើសុំកែពិន្ទុ & សារជូនដំណឹង -->
+                <li class="nav-item" id="requestsCenterMenu" style="display: none;">
+                    <a class="nav-link" onclick="openPanel('requests-center', this); loadAllRequestsCenterData();">
+                        <span>📩 <span id="sidebarRequestsLabel">សំណើ និងសារជូនដំណឹង</span></span>
+                        <span id="sidebarRequestsBadge" style="display:none; background:#ef4444; color:#fff; font-size:11px; font-weight:bold; padding:2px 7px; border-radius:999px; box-shadow:0 0 0 2px rgba(239,68,68,0.3);">0</span>
+                    </a>
+                </li>
+
                 <!-- បង្ហាញសម្រាប់ Admin (platform_admin ឬ school_admin) -->
                 <li class="nav-item" id="adminAccessMenu" style="display: none;">
                     <a class="nav-link" onclick="openPanel('admin-subscription', this)">
@@ -586,6 +594,11 @@
             <!-- 1. ទំព័រដើម (WEB APP DASHBOARD + CHARTS) -->
             <div id="dashboard-home" class="panel active">
                 <div id="dashboard-home-app">កំពុងរៀបចំទិន្នន័យ និងក្រាហ្វិក...</div>
+            </div>
+
+            <!-- 📩 មជ្ឈមណ្ឌលសំណើសុំច្បាប់ សំណើសុំកែពិន្ទុ និងសារជូនដំណឹង -->
+            <div id="requests-center" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="requests-center-frame" src="/requests_center.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="សំណើ និងសារជូនដំណឹង"></iframe>
             </div>
 
             <!-- 💳 ផ្ទាំងកំណត់សិទ្ធិ តម្លៃ វិក្កយបត្រ និងកាលប្រើប្រាស់ -->
@@ -1611,6 +1624,32 @@
         if (schoolFrame) {
             schoolFrame.addEventListener('load', () => initDashboard());
         }
+
+        window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'REQUESTS_CENTER_BADGE') {
+      const badge = document.getElementById('requestsBadgeCount');
+      if (badge) {
+        if (event.data.total > 0) {
+          badge.textContent = event.data.total;
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const raw = JSON.parse(localStorage.getItem('user_session') || localStorage.getItem('session') || '{}');
+    const u = window.currentUser || raw.user || raw || {};
+    const role = (u.role || '').toLowerCase().trim();
+    const menu = document.getElementById('requestsCenterMenu');
+    if (menu && ['homeroom_teacher', 'monitor', 'student', 'parent'].includes(role)) {
+      menu.style.display = 'block';
+      document.getElementById('sidebarRequestsLabel').textContent =
+        role === 'homeroom_teacher' ? 'សំណើ & សារជូនដំណឹង' : 'សុំច្បាប់ & កែពិន្ទុ';
+    }
+  });
     </script>
 </body>
 </html>

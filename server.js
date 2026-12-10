@@ -4628,6 +4628,327 @@ app.delete('/api/homeworks/:id', async (req, res) => {
     }
 });
 
+// ═══════════════════════════════════════════════════════════════════
+// API សម្រាប់គ្រូបន្ទុកថ្នាក់៖ សំណើសុំច្បាប់, សំណើសុំកែពិន្ទុ និង សារជូនដំណឹង
+// ═══════════════════════════════════════════════════════════════════
+
+// ១. ទាញបញ្ជីសំណើសុំច្បាប់
+app.get('/api/teacher/leave-requests', async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id || 0);
+        const schoolId = Number(req.query.school_id || 0);
+        let query = supabase
+            .from('leave_requests')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (classId) query = query.eq('class_id', classId);
+        else if (schoolId) query = query.eq('school_id', schoolId);
+
+        const { data, error } = await query;
+        if (error) return res.status(400).json({ error: error.message });
+        return res.json({ requests: data || [] });
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការទាញសំណើសុំច្បាប់' });
+    }
+});
+
+// អនុម័ត ឬ បដិសេធសំណើសុំច្បាប់ (និងកត់ត្រាចូលវត្តមានស្វ័យប្រវត្តិបើអនុម័ត)
+app.post('/api/teacher/leave-requests/respond', async (req, res) => {
+    try {
+        const { id, status, teacher_note, reviewed_by } = req.body;
+        if (!id || !['approved', 'rejected'].includes(status)) {
+            return res.status(400).json({ error: 'ទិន្នន័យមិនត្រឹមត្រូវ' });
+        }
+
+        const { data: updated, error } = await supabase
+            .from('leave_requests')
+            .update({
+                status,
+                teacher_note: teacher_note || '',
+                reviewed_by: reviewed_by || null,
+                reviewed_at: new Date().toISOString()
+            })
+            .eq('id', Number(id))
+            .select('*')
+            .single();
+
+        if (error) return res.status(400).json({ error: error.message });
+
+        // បើគ្រូយល់ព្រម (approved) ឱ្យកត់ត្រាចូលតារាងវត្តមានថា "permission" ស្វ័យប្រវត្តិ
+        if (status === 'approved' && updated?.student_id && updated?.leave_date) {
+            await supabase.from('attendance').upsert({
+                school_id: updated.school_id,
+                class_id: updated.class_id,
+                student_id: updated.student_id,
+                attendance_date: updated.leave_date,
+                status: 'permission',
+                note: `សុំច្បាប់៖ ${updated.reason || ''}`
+            }, { onConflict: 'student_id,attendance_date' });
+        }
+
+        return res.json({ success: true, request: updated });
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេស' });
+    }
+});
+
+// ២. ទាញបញ្ជីសំណើសុំកែពិន្ទុ
+app.get('/api/teacher/score-edit-requests', async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id || 0);
+        const schoolId = Number(req.query.school_id || 0);
+        let query = supabase
+            .from('score_edit_requests')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (classId) query = query.eq('class_id', classId);
+        else if (schoolId) query = query.eq('school_id', schoolId);
+
+        const { data, error } = await query;
+        if (error) return res.status(400).json({ error: error.message });
+        return res.json({ requests: data || [] });
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការទាញសំណើសុំកែពិន្ទុ' });
+    }
+});
+
+// អនុម័ត ឬ បដិសេធសំណើសុំកែពិន្ទុ
+app.post('/api/teacher/score-edit-requests/respond', async (req, res) => {
+    try {
+        const { id, status, teacher_note, reviewed_by } = req.body;
+        if (!id || !['approved', 'rejected'].includes(status)) {
+            return res.status(400).json({ error: 'ទិន្នន័យមិនត្រឹមត្រូវ' });
+        }
+
+        const { data: updated, error } = await supabase
+            .from('score_edit_requests')
+            .update({
+                status,
+                teacher_note: teacher_note || '',
+                reviewed_by: reviewed_by || null,
+                reviewed_at: new Date().toISOString()
+            })
+            .eq('id', Number(id))
+            .select('*')
+            .single();
+
+        if (error) return res.status(400).json({ error: error.message });
+        return res.json({ success: true, request: updated });
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាបច្ចេកទេស' });
+    }
+});
+
+// ៣. សារជូនដំណឹង (Notifications) & ចំនួនសំណើមិនទាន់ពិនិត្យ (Badge Count)
+app.get('/api/teacher/notifications', async (req, res) => {
+    try {
+        const userId = Number(req.query.user_id || 0);
+        const classId = Number(req.query.class_id || 0);
+        const schoolId = Number(req.query.school_id || 0);
+
+        let query = supabase
+            .from('notifications')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(50);
+
+        if (userId) {
+            query = query.or(`recipient_user_id.eq.${userId},class_id.eq.${classId || 0},school_id.eq.${schoolId || 0}`);
+        } else if (classId) {
+            query = query.eq('class_id', classId);
+        }
+
+        const { data: notifs } = await query;
+
+        // រាប់ចំនួនសំណើរង់ចាំពិនិត្យ (Pending)
+        let leaveCount = 0;
+        let scoreCount = 0;
+        if (classId || schoolId) {
+            let lq = supabase.from('leave_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+            let sq = supabase.from('score_edit_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+            if (classId) {
+                lq = lq.eq('class_id', classId);
+                sq = sq.eq('class_id', classId);
+            } else {
+                lq = lq.eq('school_id', schoolId);
+                sq = sq.eq('school_id', schoolId);
+            }
+            const [lRes, sRes] = await Promise.all([lq, sq]);
+            leaveCount = lRes.count || 0;
+            scoreCount = sRes.count || 0;
+        }
+
+        const unreadNotifs = (notifs || []).filter(n => !n.is_read).length;
+
+        return res.json({
+            notifications: notifs || [],
+            badges: {
+                leave_pending: leaveCount,
+                score_edit_pending: scoreCount,
+                unread_notifications: unreadNotifs
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({ error: 'មានបញ្ហាក្នុងការទាញសារជូនដំណឹង' });
+    }
+});
+
+// ផ្ញើសារជូនដំណឹងថ្មីទៅកាន់សិស្ស/អាណាព្យាបាលក្នុងថ្នាក់
+app.post('/api/teacher/notifications/send', async (req, res) => {
+    try {
+        const { school_id, class_id, sender_name, title, message } = req.body;
+        if (!title || !message) {
+            return res.status(400).json({ error: 'សូមបំពេញចំណងជើង និងខ្លឹមសារជូនដំណឹង' });
+        }
+
+        const { data, error } = await supabase
+            .from('notifications')
+            .insert({
+                school_id: school_id || null,
+                class_id: class_id || null,
+                sender_name: sender_name || 'គ្រូបន្ទុកថ្នាក់',
+                title: title.trim(),
+                message: message.trim(),
+                type: 'announcement',
+                is_read: false
+            })
+            .select('*')
+            .single();
+
+        if (error) return res.status(400).json({ error: error.message });
+        return res.json({ success: true, notification: data });
+    } catch (err) {
+        return res.status(500).json({ error: 'មិនអាចផ្ញើសារជូនដំណឹងបានទេ' });
+    }
+});
+
+// សម្គាល់ថាបានអានសារជូនដំណឹងរួចរាល់
+app.post('/api/teacher/notifications/mark-read', async (req, res) => {
+    try {
+        const { id } = req.body;
+        if (id) {
+            await supabase.from('notifications').update({ is_read: true }).eq('id', Number(id));
+        }
+        return res.json({ success: true });
+    } catch (_) {
+        return res.json({ success: false });
+    }
+});
+
+// បង្កើតសំណើសុំច្បាប់ថ្មី (ពី សិស្ស / អាណាព្យាបាល / ប្រធានថ្នាក់)
+app.post('/api/teacher/leave-requests/create', async (req, res) => {
+    try {
+        const {
+            school_id,
+            class_id,
+            student_id,
+            student_name,
+            parent_name,
+            parent_phone,
+            leave_date,
+            days_count,
+            reason
+        } = req.body;
+
+        if (!student_name || !leave_date || !reason) {
+            return res.status(400).json({ error: 'សូមបំពេញឈ្មោះសិស្ស ថ្ងៃឈប់ និងមូលហេតុឱ្យបានគ្រប់គ្រាន់' });
+        }
+
+        const { data, error } = await supabase
+            .from('leave_requests')
+            .insert({
+                school_id: school_id || null,
+                class_id: class_id || null,
+                student_id: student_id || null,
+                student_name: String(student_name).trim(),
+                parent_name: String(parent_name || '').trim(),
+                parent_phone: String(parent_phone || '').trim(),
+                leave_date,
+                days_count: Number(days_count) || 1,
+                reason: String(reason).trim(),
+                status: 'pending'
+            })
+            .select('*')
+            .single();
+
+        if (error) return res.status(400).json({ error: error.message });
+
+        // បង្កើតសារជូនដំណឹងទៅគ្រូបន្ទុកថ្នាក់
+        await supabase.from('notifications').insert({
+            school_id: school_id || null,
+            class_id: class_id || null,
+            sender_name: parent_name || student_name,
+            title: `📝 សំណើសុំច្បាប់ថ្មី៖ ${student_name}`,
+            message: `ថ្ងៃឈប់៖ ${leave_date} (${Number(days_count) || 1} ថ្ងៃ) • មូលហេតុ៖ ${reason}`,
+            type: 'leave',
+            is_read: false
+        });
+
+        return res.json({ success: true, request: data });
+    } catch (err) {
+        return res.status(500).json({ error: 'មិនអាចផ្ញើសំណើសុំច្បាប់បានទេ' });
+    }
+});
+
+// បង្កើតសំណើសុំកែពិន្ទុថ្មី (ពី សិស្ស / អាណាព្យាបាល / ប្រធានថ្នាក់)
+app.post('/api/teacher/score-edit-requests/create', async (req, res) => {
+    try {
+        const {
+            school_id,
+            class_id,
+            student_id,
+            student_name,
+            subject_name,
+            period_label,
+            current_score,
+            requested_score,
+            reason,
+            requester_name
+        } = req.body;
+
+        if (!student_name || !subject_name || !reason) {
+            return res.status(400).json({ error: 'សូមបំពេញឈ្មោះសិស្ស មុខវិជ្ជា និងមូលហេតុឱ្យបានគ្រប់គ្រាន់' });
+        }
+
+        const { data, error } = await supabase
+            .from('score_edit_requests')
+            .insert({
+                school_id: school_id || null,
+                class_id: class_id || null,
+                student_id: student_id || null,
+                student_name: String(student_name).trim(),
+                subject_name: String(subject_name).trim(),
+                period_label: String(period_label || '').trim(),
+                current_score: current_score !== '' && current_score != null ? Number(current_score) : null,
+                requested_score: requested_score !== '' && requested_score != null ? Number(requested_score) : null,
+                reason: String(reason).trim(),
+                requester_name: String(requester_name || student_name).trim(),
+                status: 'pending'
+            })
+            .select('*')
+            .single();
+
+        if (error) return res.status(400).json({ error: error.message });
+
+        // បង្កើតសារជូនដំណឹងទៅគ្រូបន្ទុកថ្នាក់
+        await supabase.from('notifications').insert({
+            school_id: school_id || null,
+            class_id: class_id || null,
+            sender_name: requester_name || student_name,
+            title: `✏️ សំណើសុំកែពិន្ទុ៖ ${student_name}`,
+            message: `មុខវិជ្ជា៖ ${subject_name} (${period_label || ''}) • ពិន្ទុ ${current_score ?? '-'} ➔ ${requested_score ?? '-'} • មូលហេតុ៖ ${reason}`,
+            type: 'score_edit',
+            is_read: false
+        });
+
+        return res.json({ success: true, request: data });
+    } catch (err) {
+        return res.status(500).json({ error: 'មិនអាចផ្ញើសំណើសុំកែពិន្ទុបានទេ' });
+    }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });;
