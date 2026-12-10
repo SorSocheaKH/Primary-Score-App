@@ -4074,79 +4074,91 @@ app.get(['/student-record-book', '/Sekhakirik.html'], requireAuth, (req, res) =>
     res.sendFile(path.join(__dirname, 'public', 'Sekhakirik.html'));
 });
 
-app.get('/api/pri-class-stats', requireAuth, async (req, res) => {
+app.get('/api/pri-class-stats', async (req, res) => {
     try {
-        const user = req.session?.user || req.user || {};
-        const userId = user.id || req.session?.userId || req.session?.user_id || null;
+        let user = req.session?.user || req.user || {};
+        const authHeader = req.headers.authorization || '';
+        const tokenUserId = authHeader.replace('Bearer ', '').trim() || req.query.user_id;
+        let userId = user.id || req.session?.userId || req.session?.user_id || tokenUserId || null;
+
+        // ១. ទាញព័ត៌មានពេញលេញរបស់ User ពីតារាង users (សម្រាប់ Mobile App ដែលផ្ញើ Bearer Token)
+        if (userId && (!user.role || !user.school_id || !user.assigned_class_id)) {
+            const { data: uRow } = await supabase
+                .from('users')
+                .select('*')
+                .eq('id', userId)
+                .maybeSingle();
+            if (uRow) user = { ...user, ...uRow };
+        }
+
         const userEmail = String(user.email || req.session?.email || '').trim().toLowerCase();
+        const role = String(user.role || req.session?.role || '').trim();
         let schoolId = req.query.school_id || req.session?.school_id || user.school_id || null;
+        const assignedClassId = Number(user.assigned_class_id) || null;
 
-        // ប្រសិនបើ server.js របស់អ្នកប្រើ Supabase Client (supabase)
-        if (typeof supabase !== 'undefined') {
-            if (!schoolId && userId) {
-                const { data: uRow } = await supabase.from('users').select('school_id').eq('id', userId).maybeSingle();
-                schoolId = uRow?.school_id || null;
-            }
-            if (!schoolId && userId) {
-                const { data: cRow } = await supabase.from('classes').select('school_id').eq('homeroom_teacher_id', userId).limit(1).maybeSingle();
-                schoolId = cRow?.school_id || null;
-            }
-
-            const { data: school } = schoolId
-                ? await supabase.from('schools').select('*').eq('id', schoolId).maybeSingle()
-                : { data: null };
-
-            let classesQuery = supabase.from('classes').select('*').order('id', { ascending: true });
-            if (schoolId) classesQuery = classesQuery.eq('school_id', schoolId);
-            const { data: allSchoolClasses } = await classesQuery;
-
-            let classes = allSchoolClasses || [];
-            const role = String(user.role || req.session?.role || '').trim();
-            if ((role === 'homeroom_teacher' || role === 'teacher') && classes.length > 0) {
-                const mine = classes.filter(c =>
-                    (userId && Number(c.homeroom_teacher_id) === Number(userId)) ||
-                    (userEmail && String(c.homeroom_teacher_email || '').trim().toLowerCase() === userEmail)
-                );
-                if (mine.length > 0) classes = mine;
-            }
-
-            const selectedClassId = Number(req.query.class_id) || (classes[0]?.id ?? null);
-            const { data: students } = selectedClassId
-                ? await supabase.from('students').select('*').eq('class_id', selectedClassId).order('id', { ascending: true })
-                : { data: [] };
-
-            return res.json({ school: school || null, classes, students: students || [], selectedClassId });
-        }
-
-        // ប្រសិនបើ server.js របស់អ្នកប្រើ PostgreSQL Pool (pool)
-        if (!schoolId && userId) {
-            const uRes = await pool.query('SELECT school_id FROM public.users WHERE id = $1 LIMIT 1', [userId]);
-            schoolId = uRes.rows[0]?.school_id || null;
+        // ២. បើមិនទាន់មាន schoolId ទាញពីថ្នាក់របស់គ្រូ ឬ assigned_class_id
+        if (!schoolId && assignedClassId) {
+            const { data: cRow } = await supabase
+                .from('classes')
+                .select('school_id')
+                .eq('id', assignedClassId)
+                .maybeSingle();
+            schoolId = cRow?.school_id || null;
         }
         if (!schoolId && userId) {
-            const cRes = await pool.query('SELECT school_id FROM public.classes WHERE homeroom_teacher_id = $1 LIMIT 1', [userId]);
-            schoolId = cRes.rows[0]?.school_id || null;
+            const { data: cRow } = await supabase
+                .from('classes')
+                .select('school_id')
+                .eq('homeroom_teacher_id', userId)
+                .limit(1)
+                .maybeSingle();
+            schoolId = cRow?.school_id || null;
         }
 
-        const schoolRes = schoolId
-            ? await pool.query('SELECT * FROM public.schools WHERE id = $1 LIMIT 1', [schoolId])
-            : { rows: [] };
+        const { data: school } = schoolId
+            ? await supabase.from('schools').select('*').eq('id', schoolId).maybeSingle()
+            : { data: null };
 
-        const classesRes = schoolId
-            ? await pool.query('SELECT * FROM public.classes WHERE school_id = $1 ORDER BY id ASC', [schoolId])
-            : await pool.query('SELECT * FROM public.classes WHERE homeroom_teacher_id = $1 OR LOWER(COALESCE(homeroom_teacher_email, \'\')) = $2 ORDER BY id ASC', [userId, userEmail]);
+        let classesQuery = supabase.from('classes').select('*').order('id', { ascending: true });
+        if (schoolId) classesQuery = classesQuery.eq('school_id', schoolId);
+        const { data: allSchoolClasses } = await classesQuery;
 
-        const classes = classesRes.rows || [];
+        let classes = allSchoolClasses || [];
+
+        // ៣. ច្រោះថ្នាក់រៀនតាមតួនាទីនីមួយៗ (គ្រូបន្ទុកថ្នាក់, គ្រូមុខវិជ្ជា, ប្រធានថ្នាក់, សិស្ស)
+        if (role === 'homeroom_teacher' || role === 'teacher') {
+            const mine = classes.filter(c =>
+                (userId && Number(c.homeroom_teacher_id) === Number(userId)) ||
+                (assignedClassId && Number(c.id) === assignedClassId) ||
+                (userEmail && String(c.homeroom_teacher_email || '').trim().toLowerCase() === userEmail)
+            );
+            if (mine.length > 0) classes = mine;
+        } else if (role === 'subject_teacher') {
+            const { data: stRows } = await supabase
+                .from('subject_teachers')
+                .select('class_id')
+                .ilike('teacher_name', user.full_name || '');
+            const allowedIds = new Set((stRows || []).map(r => Number(r.class_id)).filter(Boolean));
+            if (assignedClassId) allowedIds.add(assignedClassId);
+
+            classes = classes.filter(c => allowedIds.has(Number(c.id)));
+        } else if (['monitor', 'student', 'parent'].includes(role)) {
+            if (assignedClassId) {
+                classes = classes.filter(c => Number(c.id) === assignedClassId);
+            } else {
+                classes = [];
+            }
+        }
+
         const selectedClassId = Number(req.query.class_id) || (classes[0]?.id ?? null);
-
-        const stuRes = selectedClassId
-            ? await pool.query('SELECT * FROM public.students WHERE class_id = $1 ORDER BY id ASC', [selectedClassId])
-            : { rows: [] };
+        const { data: students } = selectedClassId
+            ? await supabase.from('students').select('*').eq('class_id', selectedClassId).order('id', { ascending: true })
+            : { data: [] };
 
         return res.json({
-            school: schoolRes.rows[0] || null,
+            school: school || null,
             classes,
-            students: stuRes.rows || [],
+            students: students || [],
             selectedClassId
         });
     } catch (err) {
