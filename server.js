@@ -686,7 +686,6 @@ app.post('/api/mobile/login', async (req, res) => {
                     const stuCode = String(stu.student_code || stu.code || identifier).trim();
                     const stuName = stu.full_name || stu.name || stuCode;
 
-                    // អានតួនាទីពី Column student_role របស់តារាង students
                     const rawStuRole = String(stu.student_role || stu.role || '').toLowerCase().trim();
                     const stuRole = ['monitor', 'class_monitor', 'ប្រធានថ្នាក់'].includes(rawStuRole)
                         ? 'monitor'
@@ -706,7 +705,14 @@ app.post('/api/mobile/login', async (req, res) => {
                             .select('*')
                             .maybeSingle();
 
-                        user = updatedUser || { ...user, password_hash: hashed, role: stuRole };
+                        user = updatedUser || {
+                            ...user,
+                            password_hash: hashed,
+                            role: stuRole,
+                            assigned_class_id: stu.class_id || user.assigned_class_id,
+                            school_id: stu.school_id || user.school_id,
+                            student_id: stu.id
+                        };
                     } else {
                         const { data: createdUser, error: insErr } = await supabase
                             .from('users')
@@ -766,7 +772,12 @@ app.post('/api/mobile/login', async (req, res) => {
                     if (user) {
                         const { data: updatedTch } = await supabase
                             .from('users')
-                            .update({ password_hash: hashed, role: 'subject_teacher' })
+                            .update({
+                                password_hash: hashed,
+                                role: 'subject_teacher',
+                                school_id: tch.school_id || user.school_id,
+                                assigned_class_id: tch.class_id || user.assigned_class_id
+                            })
                             .eq('id', user.id)
                             .select('*')
                             .maybeSingle();
@@ -803,21 +814,60 @@ app.post('/api/mobile/login', async (req, res) => {
             }
         }
 
-        // ធ្វើបច្ចុប្បន្នភាព Role របស់ប្រធានថ្នាក់/សិស្ស ដោយស្វ័យប្រវត្តិតាម student_role
+        // ធ្វើបច្ចុប្បន្នភាព Role, class_id, school_id និង student_id ជានិច្ចពេល Login
         if (user && passwordValid && ['student', 'monitor'].includes(user.role)) {
-            const { data: stuCheck } = await supabase
-                .from('students')
-                .select('student_role')
-                .eq('id', user.student_id || 0)
-                .maybeSingle();
+            let stuCheck = null;
+            if (user.student_id) {
+                const { data } = await supabase
+                    .from('students')
+                    .select('id, class_id, school_id, student_role, photo_url')
+                    .eq('id', user.student_id)
+                    .maybeSingle();
+                stuCheck = data;
+            }
+            if (!stuCheck && user.username) {
+                const { data } = await supabase
+                    .from('students')
+                    .select('id, class_id, school_id, student_role, photo_url')
+                    .ilike('student_code', user.username)
+                    .limit(1)
+                    .maybeSingle();
+                stuCheck = data;
+            }
 
-            if (stuCheck && stuCheck.student_role) {
-                const latestRole = ['monitor', 'class_monitor', 'ប្រធានថ្នាក់'].includes(String(stuCheck.student_role).toLowerCase().trim())
+            if (stuCheck) {
+                const latestRole = ['monitor', 'class_monitor', 'ប្រធានថ្នាក់'].includes(
+                    String(stuCheck.student_role || '').toLowerCase().trim()
+                )
                     ? 'monitor'
                     : 'student';
-                if (latestRole !== user.role) {
+
+                const nextClassId = stuCheck.class_id || user.assigned_class_id || null;
+                const nextSchoolId = stuCheck.school_id || user.school_id || null;
+                const nextAvatar = stuCheck.photo_url || user.avatar_url || null;
+
+                if (
+                    latestRole !== user.role ||
+                    nextClassId !== user.assigned_class_id ||
+                    nextSchoolId !== user.school_id ||
+                    stuCheck.id !== user.student_id
+                ) {
                     user.role = latestRole;
-                    await supabase.from('users').update({ role: latestRole }).eq('id', user.id);
+                    user.assigned_class_id = nextClassId;
+                    user.school_id = nextSchoolId;
+                    user.student_id = stuCheck.id;
+                    user.avatar_url = nextAvatar;
+
+                    await supabase
+                        .from('users')
+                        .update({
+                            role: latestRole,
+                            assigned_class_id: nextClassId,
+                            school_id: nextSchoolId,
+                            student_id: stuCheck.id,
+                            avatar_url: nextAvatar
+                        })
+                        .eq('id', user.id);
                 }
             }
         }
@@ -874,28 +924,37 @@ app.post('/api/mobile/login', async (req, res) => {
             });
         }
 
-        // ទាញរូបភាពគ្រូបន្ទុកថ្នាក់ពីតារាង classes ជានិច្ច ប្រសិនបើ Admin បានកំណត់
-        if (user.role === 'homeroom_teacher' || !user.avatar_url) {
+        // ទាញរូបភាព និង assigned_class_id របស់គ្រូបន្ទុកថ្នាក់ពីតារាង classes
+        if (user.role === 'homeroom_teacher' || !user.avatar_url || !user.assigned_class_id) {
             const filters = [`homeroom_teacher_id.eq.${user.id}`];
             if (user.assigned_class_id) filters.push(`id.eq.${user.assigned_class_id}`);
             if (user.email) filters.push(`homeroom_teacher_email.ilike.${user.email}`);
 
             const { data: cls } = await supabase
                 .from('classes')
-                .select('id, teacher_photo_url')
+                .select('id, school_id, teacher_photo_url')
                 .or(filters.join(','))
-                .not('teacher_photo_url', 'is', null)
-                .neq('teacher_photo_url', '')
                 .order('id', { ascending: false })
                 .limit(1)
                 .maybeSingle();
 
-            if (cls?.teacher_photo_url && cls.teacher_photo_url !== user.avatar_url) {
-                user.avatar_url = cls.teacher_photo_url;
-                await supabase
-                    .from('users')
-                    .update({ avatar_url: cls.teacher_photo_url })
-                    .eq('id', user.id);
+            if (cls) {
+                const updates = {};
+                if (cls.teacher_photo_url && cls.teacher_photo_url !== user.avatar_url) {
+                    user.avatar_url = cls.teacher_photo_url;
+                    updates.avatar_url = cls.teacher_photo_url;
+                }
+                if (!user.assigned_class_id && cls.id) {
+                    user.assigned_class_id = cls.id;
+                    updates.assigned_class_id = cls.id;
+                }
+                if (!user.school_id && cls.school_id) {
+                    user.school_id = cls.school_id;
+                    updates.school_id = cls.school_id;
+                }
+                if (Object.keys(updates).length > 0) {
+                    await supabase.from('users').update(updates).eq('id', user.id);
+                }
             }
         }
 
@@ -916,6 +975,7 @@ app.post('/api/mobile/login', async (req, res) => {
             token: String(user.id),
             user: {
                 id: user.id,
+                student_id: user.student_id || null,
                 full_name: user.full_name || user.username,
                 username: user.username,
                 email: user.email,
