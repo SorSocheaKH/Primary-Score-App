@@ -5375,35 +5375,6 @@ app.post('/api/teacher/score-edit-requests/create', async (req, res) => {
     }
 });
 
-async function requireAuth(req, res, next) {
-    // ១. សម្រាប់ Web App (Session)
-    if (req.session && req.session.user) {
-        return next();
-    }
-
-    // ២. សម្រាប់ Mobile App (Authorization: Bearer <userId> ឬ ?user_id=...)
-    const authHeader = req.headers.authorization || '';
-    const tokenUserId = authHeader.replace('Bearer ', '').trim() || req.query.user_id || req.body?.user_id;
-
-    if (tokenUserId) {
-        const { data: mobileUser } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', tokenUserId)
-            .maybeSingle();
-
-        if (mobileUser) {
-            req.user = mobileUser;
-            return next();
-        }
-    }
-
-    if (req.originalUrl.startsWith('/api/')) {
-        return res.status(401).json({ error: 'សូមចូលប្រើប្រាស់ (Login) ជាមុនសិន!' });
-    }
-    return res.redirect('/login');
-}
-
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });;
