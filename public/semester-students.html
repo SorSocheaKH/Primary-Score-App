@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #F1F5F9; font-family: 'Battambang', 'Siemreap', sans-serif; color: #0F172A; }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 22px 18px 45px; }
+    .container { max-width: 1150px; margin: 0 auto; padding: 22px 18px 45px; }
 
     .header-card {
       background: #fff;
@@ -95,10 +95,40 @@
       background: #F8FAFC;
     }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #E2E8F0; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #E2E8F0; font-size: 13.5px; vertical-align: middle; }
     th { background: #F1F5F9; font-weight: 700; color: #334155; }
     tr:hover td { background: #F8FAFC; }
+
+    /* Student Profile Avatar */
+    .stu-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stu-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid #CBD5E1;
+      flex-shrink: 0;
+      background: #E0F2FE;
+    }
+    .stu-avatar-fallback {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #E0F2FE;
+      color: #0369A1;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #BAE6FD;
+      flex-shrink: 0;
+    }
 
     /* Modal */
     .modal-backdrop {
@@ -118,10 +148,39 @@
       border-radius: 16px;
       padding: 20px;
       box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+      max-height: 92vh;
+      overflow-y: auto;
     }
     .modal-box h3 { margin: 0 0 14px; font-size: 16.5px; }
     .modal-field { margin-bottom: 11px; }
     .modal-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+
+    .photo-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #F8FAFC;
+      border: 1px dashed #94A3B8;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .photo-preview {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0284C7;
+      background: #E0F2FE;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #0369A1;
+      font-size: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
 
     .del-option-card {
       border: 1.5px solid #CBD5E1;
@@ -182,11 +241,11 @@
           <thead>
             <tr>
               <th style="width:55px;">ល.រ</th>
-              <th style="width:110px;">អត្តលេខ</th>
-              <th>គោត្តនាម និងនាម</th>
-              <th style="width:85px;">ភេទ</th>
-              <th style="width:130px;">ថ្ងៃខែឆ្នាំកំណើត</th>
-              <th style="width:130px;">លេខទូរស័ព្ទ</th>
+              <th style="width:105px;">អត្តលេខ</th>
+              <th>គោត្តនាម និងនាម (ប្រូហ្វាល់)</th>
+              <th style="width:80px;">ភេទ</th>
+              <th style="width:125px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+              <th style="width:125px;">លេខទូរស័ព្ទ</th>
               <th style="width:170px; text-align:center;">សកម្មភាព</th>
             </tr>
           </thead>
@@ -204,6 +263,16 @@
       <h3 id="stu-modal-title">➕ បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស</h3>
       <form onsubmit="saveSemesterStudent(event)">
         <input type="hidden" id="m-stu-id" />
+
+        <!-- រូបថតប្រូហ្វាល់ -->
+        <div class="photo-upload-box">
+          <div id="m-photo-preview" class="photo-preview">👤</div>
+          <div style="flex:1;">
+            <label style="display:block; font-size:12.5px; font-weight:700; margin-bottom:4px; color:#334155;">រូបថតប្រូហ្វាល់សិស្ស</label>
+            <input type="file" id="m-stu-photo-file" accept="image/*" onchange="handlePhotoSelect(event)" style="padding:5px; font-size:12px; background:#fff;" />
+          </div>
+        </div>
+
         <div class="modal-field">
           <label>អត្តលេខសិស្ស (បើមាន)</label>
           <input id="m-stu-code" placeholder="ឧ. St_045" />
@@ -273,7 +342,8 @@
     let currentUser = null;
     let classesList = [];
     let studentsList = [];
-    let deletingStudent = null; // { id, name }
+    let deletingStudent = null;
+    let selectedPhotoDataUrl = null;
 
     function escHtml(s) {
       return String(s ?? '')
@@ -281,6 +351,26 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function getClassLabel(c) {
+      const name = c.class_name || ('ថ្នាក់ ID ' + c.id);
+      return c.academic_year ? `${name} (${c.academic_year})` : name;
+    }
+
+    function renderStudentAvatar(s) {
+      const name = String(s.full_name || 'ស').trim();
+      const firstChar = escHtml(name.charAt(0) || 'ស');
+      const rawUrl = String(s.photo_url || s.avatar_url || '').trim();
+      const isValid = rawUrl.length > 0 &&
+        rawUrl.toLowerCase() !== 'null' &&
+        rawUrl.toLowerCase() !== 'undefined' &&
+        !rawUrl.includes('"');
+
+      if (isValid) {
+        return `<img class="stu-avatar" src="${escHtml(rawUrl)}" alt="${escHtml(name)}" onerror="this.outerHTML='<span class=\\'stu-avatar-fallback\\'>${firstChar}</span>'" />`;
+      }
+      return `<span class="stu-avatar-fallback">${firstChar}</span>`;
     }
 
     function resolveUserFromStorage() {
@@ -318,27 +408,48 @@
         if (res.ok) {
           const data = await res.json();
           if (data.currentUser) currentUser = data.currentUser;
-          classesList = data.classes || [];
+          if (Array.isArray(data.classes) && data.classes.length > 0) {
+            classesList = data.classes;
+          }
         }
       } catch (e) {
-        console.error('Init error:', e);
+        console.error('Init dashboard-data error:', e);
+      }
+
+      const assignedId = currentUser?.assigned_class_id || currentUser?.class_id;
+
+      try {
+        const qs = new URLSearchParams();
+        if (currentUser?.school_id) qs.set('school_id', currentUser.school_id);
+        if (assignedId) qs.set('class_id', assignedId);
+
+        const cRes = await fetch(`${API_BASE}/api/semester/classes?${qs}`, { credentials: 'include' });
+        if (cRes.ok) {
+          const cData = await cRes.json();
+          if (Array.isArray(cData.classes) && cData.classes.length > 0) {
+            classesList = cData.classes;
+          }
+        }
+      } catch (e) {
+        console.error('Fetch semester classes error:', e);
       }
 
       const selClass = document.getElementById('sel-class');
       const role = String(currentUser?.role || '').toLowerCase();
-      const assignedId = currentUser?.assigned_class_id || currentUser?.class_id;
 
       let availableClasses = classesList;
       if (role === 'homeroom_teacher' && assignedId) {
-        availableClasses = classesList.filter(c => Number(c.id) === Number(assignedId));
+        const matched = classesList.filter(c => Number(c.id) === Number(assignedId));
+        if (matched.length > 0) availableClasses = matched;
       }
 
       if (availableClasses.length > 0) {
         selClass.innerHTML = availableClasses
-          .map(c => `<option value="${c.id}">${escHtml(c.class_name || ('ថ្នាក់ ID ' + c.id))}</option>`)
+          .map(c => `<option value="${c.id}" ${Number(c.id) === Number(assignedId) ? 'selected' : ''}>${escHtml(getClassLabel(c))}</option>`)
           .join('');
       } else if (assignedId) {
-        selClass.innerHTML = `<option value="${assignedId}">ថ្នាក់បន្ទុក (${assignedId})</option>`;
+        const fallbackName = currentUser?.assigned_class_name || currentUser?.class_name || `ថ្នាក់បន្ទុក (${assignedId})`;
+        selClass.innerHTML = `<option value="${assignedId}">${escHtml(fallbackName)}</option>`;
       } else {
         selClass.innerHTML = `<option value="">-- មិនមានថ្នាក់ --</option>`;
       }
@@ -391,7 +502,12 @@
         <tr>
           <td>${idx + 1}</td>
           <td><strong>${escHtml(s.student_code || '-')}</strong></td>
-          <td><strong>${escHtml(s.full_name || '-')}</strong></td>
+          <td>
+            <div class="stu-cell">
+              ${renderStudentAvatar(s)}
+              <strong>${escHtml(s.full_name || '-')}</strong>
+            </div>
+          </td>
           <td>${escHtml(s.gender || '-')}</td>
           <td>${s.date_of_birth ? escHtml(String(s.date_of_birth).slice(0, 10)) : '-'}</td>
           <td>${escHtml(s.phone || '-')}</td>
@@ -403,8 +519,37 @@
       `).join('');
     }
 
+    function handlePhotoSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 260;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
+          else if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          selectedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          document.getElementById('m-photo-preview').innerHTML = `<img src="${selectedPhotoDataUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function openStudentModal(stuId = null) {
       const title = document.getElementById('stu-modal-title');
+      const previewEl = document.getElementById('m-photo-preview');
+      document.getElementById('m-stu-photo-file').value = '';
+      selectedPhotoDataUrl = null;
+
       if (stuId) {
         const s = studentsList.find(x => Number(x.id) === Number(stuId));
         if (!s) return;
@@ -415,6 +560,13 @@
         document.getElementById('m-stu-gender').value = s.gender || 'ប្រុស';
         document.getElementById('m-stu-dob').value = s.date_of_birth ? String(s.date_of_birth).slice(0, 10) : '';
         document.getElementById('m-stu-phone').value = s.phone || '';
+
+        const existingPhoto = String(s.photo_url || '').trim();
+        if (existingPhoto && existingPhoto.toLowerCase() !== 'null') {
+          previewEl.innerHTML = `<img src="${escHtml(existingPhoto)}" style="width:100%;height:100%;object-fit:cover;" />`;
+        } else {
+          previewEl.textContent = (s.full_name || '👤').charAt(0);
+        }
       } else {
         title.textContent = '➕ បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស';
         document.getElementById('m-stu-id').value = '';
@@ -423,6 +575,7 @@
         document.getElementById('m-stu-gender').value = 'ប្រុស';
         document.getElementById('m-stu-dob').value = '';
         document.getElementById('m-stu-phone').value = '';
+        previewEl.textContent = '👤';
       }
       document.getElementById('stu-modal').style.display = 'flex';
     }
@@ -452,6 +605,7 @@
         gender: document.getElementById('m-stu-gender').value,
         date_of_birth: document.getElementById('m-stu-dob').value || null,
         phone: document.getElementById('m-stu-phone').value.trim() || null,
+        photo_url: selectedPhotoDataUrl || undefined,
       };
 
       const url = id ? '/api/semester/students/update' : '/api/semester/students/add';
