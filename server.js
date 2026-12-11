@@ -5957,6 +5957,7 @@ app.get('/api/debug-student/:code', async (req, res) => {
 });
 
 // ១. ទាញបញ្ជីសិស្សក្នុងថ្នាក់ (បង្ហាញស្ថានភាពថាមានរូបថតស្រាប់ ឬនៅ)
+// ១. ទាញបញ្ជីសិស្សក្នុងថ្នាក់
 app.get('/api/teacher/students-photos', requireAuth, async (req, res) => {
     try {
         const classId = Number(req.query.class_id || req.user?.assigned_class_id || 0);
@@ -5966,7 +5967,7 @@ app.get('/api/teacher/students-photos', requireAuth, async (req, res) => {
 
         const { data, error } = await supabase
             .from('students')
-            .select('id, student_code, full_name, gender, photo_url, avatar_url')
+            .select('id, student_code, full_name, gender, photo_url')
             .eq('class_id', classId)
             .order('id', { ascending: true });
 
@@ -5975,8 +5976,12 @@ app.get('/api/teacher/students-photos', requireAuth, async (req, res) => {
         }
 
         const students = (data || []).map((s) => {
-            const existingPhoto = String(s.photo_url || s.avatar_url || '').trim();
-            const hasPhoto = existingPhoto.length > 0 && existingPhoto.toLowerCase() !== 'null';
+            const existingPhoto = String(s.photo_url || '').trim();
+            const hasPhoto =
+                existingPhoto.length > 0 &&
+                existingPhoto.toLowerCase() !== 'null' &&
+                existingPhoto.toLowerCase() !== 'undefined' &&
+                !existingPhoto.includes('"');
             return {
                 ...s,
                 current_photo: hasPhoto ? existingPhoto : null,
@@ -5991,7 +5996,7 @@ app.get('/api/teacher/students-photos', requireAuth, async (req, res) => {
     }
 });
 
-// ២. រក្សាទុករូបថតកាតសិស្ស (បញ្ចូលបានតែពេលក្នុង Web App ពុំមានរូបថតស្រាប់)
+// ២. រក្សាទុករូបថតកាតសិស្ស (បញ្ចូលបានតែពេលពុំមានរូបថតស្រាប់)
 app.post('/api/teacher/students/upload-card-photo', requireAuth, async (req, res) => {
     try {
         const body = req.body || {};
@@ -6002,10 +6007,9 @@ app.post('/api/teacher/students/upload-card-photo', requireAuth, async (req, res
             return res.status(400).json({ error: 'សូមផ្តល់ទិន្នន័យសិស្ស និងរូបថតឱ្យបានត្រឹមត្រូវ' });
         }
 
-        // ពិនិត្យក្នុង Database ជាមុន៖ តើសិស្សនេះមានរូបថតស្រាប់ហើយឬនៅ?
         const { data: stu, error: fetchErr } = await supabase
             .from('students')
-            .select('id, full_name, photo_url, avatar_url')
+            .select('id, full_name, photo_url')
             .eq('id', studentId)
             .maybeSingle();
 
@@ -6013,19 +6017,22 @@ app.post('/api/teacher/students/upload-card-photo', requireAuth, async (req, res
             return res.status(404).json({ error: 'រកមិនឃើញទិន្នន័យសិស្សនេះទេ' });
         }
 
-        const existingPhoto = String(stu.photo_url || stu.avatar_url || '').trim();
-        if (existingPhoto.length > 0 && existingPhoto.toLowerCase() !== 'null') {
+        const existingPhoto = String(stu.photo_url || '').trim();
+        const hasValidExisting =
+            existingPhoto.length > 0 &&
+            existingPhoto.toLowerCase() !== 'null' &&
+            existingPhoto.toLowerCase() !== 'undefined' &&
+            !existingPhoto.includes('"');
+
+        if (hasValidExisting) {
             return res.status(409).json({
                 error: `សិស្ស "${stu.full_name}" មានរូបថតស្រាប់ក្នុងប្រព័ន្ធហើយ មិនអាចបញ្ចូលជាន់លើបានទេ!`
             });
         }
 
-        // រក្សាទុករូបថតកាតចូលក្នុងតារាង students
         const { data: updated, error: updErr } = await supabase
             .from('students')
-            .update({
-                photo_url: photoDataUrl
-            })
+            .update({ photo_url: photoDataUrl })
             .eq('id', studentId)
             .select()
             .maybeSingle();
