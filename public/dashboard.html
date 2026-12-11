@@ -442,7 +442,7 @@
             <ul>
                 <li class="nav-item">
                     <a class="nav-link active" onclick="openPanel('dashboard-home', this)">
-                        <span>🏠 ទំព័រដើម (Dashboard)</span>
+                        <span>🏠 ទំព័រដើម</span>
                     </a>
                 </li>
 
@@ -483,7 +483,14 @@
 
                 <li class="nav-item">
                     <a class="nav-link" onclick="openPanel('students-info', this)">
-                        <span>👨‍🎓 គ្រប់គ្រងព័ត៌មានសិស្ស</span>
+                        <span>🧑 គ្រប់គ្រងព័ត៌មានសិស្ស</span>
+                    </a>
+                </li>
+
+                <!-- 🎓 គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស -->
+                <li class="nav-item" id="semesterStudentsMenu">
+                    <a class="nav-link" onclick="openPanel('semester-students', this); syncSemesterStudentsUser();">
+                        <span>🎓 បញ្ជីសិស្សប្រចាំឆមាស</span>
                     </a>
                 </li>
 
@@ -663,6 +670,11 @@
             <!-- 4. គ្រប់គ្រងព័ត៌មានសិស្ស -->
             <div id="students-info" class="panel" style="padding: 0; overflow: hidden;">
                 <iframe id="student-info-frame" src="/student_infor.html" style="width: 100%; min-height: 860px; height: 88vh; border: none; display: block; background: #f8fafc;" title="គ្រប់គ្រងព័ត៌មានសិស្ស"></iframe>
+            </div>
+
+            <!-- 🎓 ផ្ទាំងគ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស -->
+            <div id="semester-students" class="panel" style="padding: 0; overflow: hidden;">
+                <iframe id="semester-students-frame" src="/semester-students.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f1f5f9;" title="គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស"></iframe>
             </div>
 
             <!-- 5. បំណែចែកប្រធានថ្នាក់ -->

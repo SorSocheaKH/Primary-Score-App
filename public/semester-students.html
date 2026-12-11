@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+  <title>គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F1F5F9; font-family: 'Battambang', 'Siemreap', sans-serif; color: #0F172A; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 22px 18px 45px; }
+
+    .header-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px 20px;
+      border: 1px solid #E2E8F0;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .header-card h2 { margin: 0; font-size: 19px; color: #0F172A; }
+    .header-card p { margin: 4px 0 0; font-size: 13.5px; color: #64748B; }
+
+    .filter-bar {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1px solid #E2E8F0;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .field-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13.5px;
+      background: #F8FAFC;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #0284C7;
+      background: #fff;
+    }
+
+    .btn {
+      border: none;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-success { background: #059669; }
+    .btn-danger { background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; padding: 6px 12px; font-size: 12.5px; }
+    .btn-edit { background: #F0F9FF; color: #0284C7; border: 1px solid #BAE6FD; padding: 6px 12px; font-size: 12.5px; }
+
+    .table-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #E2E8F0;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .table-top {
+      padding: 12px 16px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #F8FAFC;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid #E2E8F0; font-size: 13.5px; }
+    th { background: #F1F5F9; font-weight: 700; color: #334155; }
+    tr:hover td { background: #F8FAFC; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 490px;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { margin: 0 0 14px; font-size: 16.5px; }
+    .modal-field { margin-bottom: 11px; }
+    .modal-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+
+    .del-option-card {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      transition: 0.15s;
+    }
+    .del-option-card:hover { background: #F8FAFC; }
+    .del-option-card input[type="radio"] { width: auto; margin-top: 4px; accent-color: #DC2626; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-card">
+      <div>
+        <h2>🎓 គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស</h2>
+        <p>បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស ឬដកឈ្មោះសិស្សចេញតាមលក្ខខណ្ឌ</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-success" onclick="openStudentModal()">
+          ➕ បន្ថែមសិស្សថ្មីក្នុងឆមាស
+        </button>
+      </div>
+    </div>
+
+    <!-- របារតម្រងថ្នាក់ និងឆមាស -->
+    <div class="filter-bar">
+      <div class="field-group">
+        <label>ជ្រើសរើសថ្នាក់រៀន</label>
+        <select id="sel-class" onchange="loadSemesterStudents()"></select>
+      </div>
+      <div class="field-group">
+        <label>ជ្រើសរើសឆមាស</label>
+        <select id="sel-semester" onchange="loadSemesterStudents()">
+          <option value="ឆមាសទី១">ឆមាសទី១</option>
+          <option value="ឆមាសទី២">ឆមាសទី២</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>ស្វែងរកសិស្ស</label>
+        <input id="inp-search" placeholder="វាយឈ្មោះ ឬអត្តលេខ..." oninput="renderTable()" />
+      </div>
+    </div>
+
+    <!-- តារាងបញ្ជីសិស្ស -->
+    <div class="table-card">
+      <div class="table-top">
+        <strong id="lbl-summary" style="font-size:14px; color:#0F172A;">សិស្សសរុប៖ 0 នាក់</strong>
+        <span id="lbl-sem-tag" style="background:#E0F2FE; color:#0369A1; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700;">ឆមាសទី១</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:55px;">ល.រ</th>
+              <th style="width:110px;">អត្តលេខ</th>
+              <th>គោត្តនាម និងនាម</th>
+              <th style="width:85px;">ភេទ</th>
+              <th style="width:130px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+              <th style="width:130px;">លេខទូរស័ព្ទ</th>
+              <th style="width:170px; text-align:center;">សកម្មភាព</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-sem-students">
+            <tr><td colspan="7" style="text-align:center; color:#64748B;">កំពុងផ្ទុកទិន្នន័យ...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal បន្ថែម / កែប្រែសិស្ស -->
+  <div id="stu-modal" class="modal-backdrop" onclick="if(event.target===this) closeStudentModal()">
+    <div class="modal-box">
+      <h3 id="stu-modal-title">➕ បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស</h3>
+      <form onsubmit="saveSemesterStudent(event)">
+        <input type="hidden" id="m-stu-id" />
+        <div class="modal-field">
+          <label>អត្តលេខសិស្ស (បើមាន)</label>
+          <input id="m-stu-code" placeholder="ឧ. St_045" />
+        </div>
+        <div class="modal-field">
+          <label>គោត្តនាម និងនាម *</label>
+          <input id="m-stu-name" placeholder="បញ្ចូលឈ្មោះពេញរបស់សិស្ស *" required />
+        </div>
+        <div class="modal-field">
+          <label>ភេទ *</label>
+          <select id="m-stu-gender">
+            <option value="ប្រុស">ប្រុស</option>
+            <option value="ស្រី">ស្រី</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label>ថ្ងៃខែឆ្នាំកំណើត</label>
+          <input id="m-stu-dob" type="date" />
+        </div>
+        <div class="modal-field">
+          <label>លេខទូរស័ព្ទ</label>
+          <input id="m-stu-phone" placeholder="ឧ. 012 345 678" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn" style="background:#fff; color:#475569; border:1px solid #CBD5E1;" onclick="closeStudentModal()">បោះបង់</button>
+          <button type="submit" class="btn btn-success">💾 រក្សាទុក</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal ជ្រើសរើសលក្ខខណ្ឌលុបសិស្ស -->
+  <div id="del-modal" class="modal-backdrop" onclick="if(event.target===this) closeDeleteModal()">
+    <div class="modal-box">
+      <h3 style="color:#DC2626;">🗑️ ជ្រើសរើសលក្ខខណ្ឌលុបសិស្ស</h3>
+      <p id="del-stu-label" style="font-size:14px; color:#334155; margin:0 0 12px;"></p>
+
+      <label class="del-option-card">
+        <input type="radio" name="del-mode" value="semester_only" checked />
+        <div>
+          <strong style="font-size:14px; color:#0F172A;">១. ដកឈ្មោះចេញតែពី <span id="del-sem-name">ឆមាសនេះ</span> ប៉ុណ្ណោះ</strong>
+          <div style="font-size:12.5px; color:#64748B; margin-top:2px;">
+            រក្សាទុកឈ្មោះ និងពិន្ទុនៅឆមាសមុនដដែល (សម្រាប់សិស្សឈប់រៀន ឬផ្លាស់ប្តូរសាលានៅពាក់កណ្តាលឆ្នាំ)។
+          </div>
+        </div>
+      </label>
+
+      <label class="del-option-card">
+        <input type="radio" name="del-mode" value="permanent" />
+        <div>
+          <strong style="font-size:14px; color:#DC2626;">២. លុបឈ្មោះសិស្សចេញពីប្រព័ន្ធទាំងស្រុង</strong>
+          <div style="font-size:12.5px; color:#64748B; margin-top:2px;">
+            លុបឈ្មោះ និងពិន្ទុទាំងអស់ចេញពីគ្រប់តារាងទាំង Web និង Mobile App (សម្រាប់ករណីបញ្ចូលឈ្មោះខុស ឬលើស)។
+          </div>
+        </div>
+      </label>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" class="btn" style="background:#fff; color:#475569; border:1px solid #CBD5E1;" onclick="closeDeleteModal()">បោះបង់</button>
+        <button type="button" class="btn" style="background:#DC2626;" onclick="confirmDeleteStudent()">🗑️ បញ្ជាក់ការលុប</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.API_BASE_URL || window.location.origin;
+    let currentUser = null;
+    let classesList = [];
+    let studentsList = [];
+    let deletingStudent = null; // { id, name }
+
+    function escHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function resolveUserFromStorage() {
+      try {
+        if (window.parent && window.parent.currentUser && window.parent.currentUser.role) {
+          return window.parent.currentUser;
+        }
+      } catch (_) {}
+
+      for (const k of ['rc_current_user', 'user_session', 'session', 'user', 'currentUser']) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (parsed && (parsed.role || parsed.user?.role)) {
+            return parsed.user || parsed;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'SET_RC_USER' && event.data.user) {
+        currentUser = event.data.user;
+        init();
+      }
+    });
+
+    async function init() {
+      if (!currentUser) {
+        currentUser = resolveUserFromStorage();
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard-data`, { cache: 'no-store', credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.currentUser) currentUser = data.currentUser;
+          classesList = data.classes || [];
+        }
+      } catch (e) {
+        console.error('Init error:', e);
+      }
+
+      const selClass = document.getElementById('sel-class');
+      const role = String(currentUser?.role || '').toLowerCase();
+      const assignedId = currentUser?.assigned_class_id || currentUser?.class_id;
+
+      let availableClasses = classesList;
+      if (role === 'homeroom_teacher' && assignedId) {
+        availableClasses = classesList.filter(c => Number(c.id) === Number(assignedId));
+      }
+
+      if (availableClasses.length > 0) {
+        selClass.innerHTML = availableClasses
+          .map(c => `<option value="${c.id}">${escHtml(c.class_name || ('ថ្នាក់ ID ' + c.id))}</option>`)
+          .join('');
+      } else if (assignedId) {
+        selClass.innerHTML = `<option value="${assignedId}">ថ្នាក់បន្ទុក (${assignedId})</option>`;
+      } else {
+        selClass.innerHTML = `<option value="">-- មិនមានថ្នាក់ --</option>`;
+      }
+
+      await loadSemesterStudents();
+    }
+
+    async function loadSemesterStudents() {
+      const classId = document.getElementById('sel-class').value;
+      const semester = document.getElementById('sel-semester').value;
+      document.getElementById('lbl-sem-tag').textContent = semester;
+
+      if (!classId) {
+        studentsList = [];
+        renderTable();
+        return;
+      }
+
+      const qs = new URLSearchParams({ class_id: classId, semester });
+      const res = await fetch(`${API_BASE}/api/semester/students?${qs}`, { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        studentsList = data.students || [];
+      } else {
+        studentsList = [];
+      }
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('inp-search').value.trim().toLowerCase();
+      const filtered = studentsList.filter(s =>
+        !q ||
+        String(s.full_name || '').toLowerCase().includes(q) ||
+        String(s.student_code || '').toLowerCase().includes(q)
+      );
+
+      const males = filtered.filter(s => s.gender === 'ប្រុស').length;
+      const females = filtered.filter(s => s.gender === 'ស្រី').length;
+      document.getElementById('lbl-summary').textContent =
+        `សិស្សសរុប៖ ${filtered.length} នាក់ (ប្រុស ${males} នាក់ • ស្រី ${females} នាក់)`;
+
+      const tbody = document.getElementById('tbody-sem-students');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748B;">មិនមានទិន្នន័យសិស្សក្នុងឆមាសនេះទេ</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escHtml(s.student_code || '-')}</strong></td>
+          <td><strong>${escHtml(s.full_name || '-')}</strong></td>
+          <td>${escHtml(s.gender || '-')}</td>
+          <td>${s.date_of_birth ? escHtml(String(s.date_of_birth).slice(0, 10)) : '-'}</td>
+          <td>${escHtml(s.phone || '-')}</td>
+          <td style="text-align:center; white-space:nowrap;">
+            <button type="button" class="btn btn-edit" onclick="openStudentModal(${s.id})">✏️ កែប្រែ</button>
+            <button type="button" class="btn btn-danger" onclick="openDeleteModal(${s.id}, '${escHtml(s.full_name).replace(/'/g, "\\'")}')">🗑️ លុប</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openStudentModal(stuId = null) {
+      const title = document.getElementById('stu-modal-title');
+      if (stuId) {
+        const s = studentsList.find(x => Number(x.id) === Number(stuId));
+        if (!s) return;
+        title.textContent = '✏️ កែប្រែព័ត៌មានសិស្ស';
+        document.getElementById('m-stu-id').value = s.id;
+        document.getElementById('m-stu-code').value = s.student_code || '';
+        document.getElementById('m-stu-name').value = s.full_name || '';
+        document.getElementById('m-stu-gender').value = s.gender || 'ប្រុស';
+        document.getElementById('m-stu-dob').value = s.date_of_birth ? String(s.date_of_birth).slice(0, 10) : '';
+        document.getElementById('m-stu-phone').value = s.phone || '';
+      } else {
+        title.textContent = '➕ បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស';
+        document.getElementById('m-stu-id').value = '';
+        document.getElementById('m-stu-code').value = '';
+        document.getElementById('m-stu-name').value = '';
+        document.getElementById('m-stu-gender').value = 'ប្រុស';
+        document.getElementById('m-stu-dob').value = '';
+        document.getElementById('m-stu-phone').value = '';
+      }
+      document.getElementById('stu-modal').style.display = 'flex';
+    }
+
+    function closeStudentModal() {
+      document.getElementById('stu-modal').style.display = 'none';
+    }
+
+    async function saveSemesterStudent(e) {
+      e.preventDefault();
+      const id = document.getElementById('m-stu-id').value;
+      const classId = document.getElementById('sel-class').value;
+      const semester = document.getElementById('sel-semester').value;
+
+      if (!classId) {
+        alert('⚠️ សូមជ្រើសរើសថ្នាក់រៀនជាមុនសិន!');
+        return;
+      }
+
+      const payload = {
+        id: id ? Number(id) : null,
+        class_id: Number(classId),
+        school_id: currentUser?.school_id || null,
+        semester,
+        student_code: document.getElementById('m-stu-code').value.trim(),
+        full_name: document.getElementById('m-stu-name').value.trim(),
+        gender: document.getElementById('m-stu-gender').value,
+        date_of_birth: document.getElementById('m-stu-dob').value || null,
+        phone: document.getElementById('m-stu-phone').value.trim() || null,
+      };
+
+      const url = id ? '/api/semester/students/update' : '/api/semester/students/add';
+      const res = await fetch(`${API_BASE}${url}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        closeStudentModal();
+        alert(id ? '✅ បានកែប្រែព័ត៌មានសិស្សរួចរាល់!' : '✅ បានបន្ថែមសិស្សថ្មីចូលក្នុងឆមាសរួចរាល់!');
+        loadSemesterStudents();
+      } else {
+        alert('❌ ប្រតិបត្តិការបរាជ័យ៖ ' + (data.error || res.status));
+      }
+    }
+
+    function openDeleteModal(studentId, studentName) {
+      deletingStudent = { id: Number(studentId), name: studentName };
+      const semester = document.getElementById('sel-semester').value;
+      document.getElementById('del-stu-label').innerHTML = `សិស្ស៖ <strong>${escHtml(studentName)}</strong>`;
+      document.getElementById('del-sem-name').textContent = semester;
+      document.querySelector('input[name="del-mode"][value="semester_only"]').checked = true;
+      document.getElementById('del-modal').style.display = 'flex';
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('del-modal').style.display = 'none';
+      deletingStudent = null;
+    }
+
+    async function confirmDeleteStudent() {
+      if (!deletingStudent) return;
+      const semester = document.getElementById('sel-semester').value;
+      const mode = document.querySelector('input[name="del-mode"]:checked')?.value || 'semester_only';
+
+      const res = await fetch(`${API_BASE}/api/semester/students/remove`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          student_id: deletingStudent.id,
+          semester,
+          mode
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const msg = mode === 'permanent'
+          ? `✅ បានលុបឈ្មោះសិស្ស "${deletingStudent.name}" ចេញពីប្រព័ន្ធទាំងស្រុងរួចរាល់!`
+          : `✅ បានដកឈ្មោះសិស្ស "${deletingStudent.name}" ចេញពី${semester} រួចរាល់ (ទិន្នន័យឆមាសមុននៅរក្សាទុកដដែល)!`;
+        closeDeleteModal();
+        alert(msg);
+        loadSemesterStudents();
+      } else {
+        alert('❌ លុបមិនបានសម្រេច៖ ' + (data.error || res.status));
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

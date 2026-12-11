@@ -6139,6 +6139,125 @@ app.post('/api/teacher/students/upload-card-photo', requireAuth, async (req, res
     }
 });
 
+// ១. ទាញបញ្ជីសិស្សក្នុងថ្នាក់/ឆមាស (ច្រោះចេញសិស្សដែលបានដកឈ្មោះចេញពីឆមាសនោះ)
+app.get('/api/semester/students', async (req, res) => {
+    try {
+        const classId = Number(req.query.class_id || 0);
+        const semester = String(req.query.semester || '').trim();
+        if (!classId) return res.json({ students: [] });
+
+        const { data, error } = await supabase
+            .from('students')
+            .select('*')
+            .eq('class_id', classId)
+            .order('id', { ascending: true });
+
+        if (error) return res.status(500).json({ error: error.message });
+
+        const filtered = (data || []).filter((s) => {
+            if (!semester || !s.dropped_semester) return true;
+            // បើសិស្សឈប់នៅឆមាសទី១ នោះបាត់ទាំងឆមាសទី១ និងទី២; បើឈប់នៅឆមាសទី២ បាត់តែឆមាសទី២
+            if (s.dropped_semester === 'ឆមាសទី១') return false;
+            if (s.dropped_semester === semester) return false;
+            return true;
+        });
+
+        return res.json({ success: true, students: filtered });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ២. បន្ថែមសិស្សថ្មីចូលក្នុងឆមាស
+app.post('/api/semester/students/add', async (req, res) => {
+    try {
+        const { class_id, school_id, student_code, full_name, gender, date_of_birth, phone } = req.body || {};
+        if (!class_id || !full_name) {
+            return res.status(400).json({ error: 'សូមបញ្ចូលថ្នាក់រៀន និងឈ្មោះសិស្ស!' });
+        }
+
+        const { data, error } = await supabase
+            .from('students')
+            .insert([{
+                class_id: Number(class_id),
+                school_id: school_id ? Number(school_id) : null,
+                student_code: student_code || null,
+                full_name: String(full_name).trim(),
+                gender: gender || 'ប្រុស',
+                date_of_birth: date_of_birth || null,
+                phone: phone || null,
+                dropped_semester: null
+            }])
+            .select()
+            .single();
+
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true, student: data });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ៣. កែប្រែព័ត៌មានសិស្ស
+app.post('/api/semester/students/update', async (req, res) => {
+    try {
+        const { id, student_code, full_name, gender, date_of_birth, phone } = req.body || {};
+        if (!id || !full_name) return res.status(400).json({ error: 'ទិន្នន័យមិនគ្រប់គ្រាន់' });
+
+        const { error } = await supabase
+            .from('students')
+            .update({
+                student_code: student_code || null,
+                full_name: String(full_name).trim(),
+                gender: gender || 'ប្រុស',
+                date_of_birth: date_of_birth || null,
+                phone: phone || null
+            })
+            .eq('id', Number(id));
+
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ៤. លុបឈ្មោះសិស្សតាមលក្ខខណ្ឌទាំង ២ ('semester_only' ឬ 'permanent')
+app.post('/api/semester/students/remove', async (req, res) => {
+    try {
+        const studentId = Number(req.body?.student_id);
+        const semester = String(req.body?.semester || '').trim();
+        const mode = String(req.body?.mode || 'semester_only').trim();
+
+        if (!studentId) return res.status(400).json({ error: 'មិនមានលេខសម្គាល់សិស្ស' });
+
+        if (mode === 'permanent') {
+            // លក្ខខណ្ឌទី ២៖ លុបចេញពីប្រព័ន្ធទាំងស្រុង
+            await supabase.from('scores').delete().eq('student_id', studentId);
+            const { error } = await supabase.from('students').delete().eq('id', studentId);
+            if (error) return res.status(500).json({ error: error.message });
+        } else {
+            // លក្ខខណ្ឌទី ១៖ ដកឈ្មោះចេញតែពីឆមាសនេះ រក្សាទុកឆមាសមុនដដែល
+            if (semester) {
+                await supabase
+                    .from('scores')
+                    .delete()
+                    .eq('student_id', studentId)
+                    .ilike('period_label', `%${semester}%`);
+            }
+            const { error } = await supabase
+                .from('students')
+                .update({ dropped_semester: semester || 'ឆមាសទី២' })
+                .eq('id', studentId);
+            if (error) return res.status(500).json({ error: error.message });
+        }
+
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });;
