@@ -5946,6 +5946,97 @@ app.post('/api/teacher/score-edit-requests/create', requireAuth, async (req, res
     }
 });
 
+// ═══ កែប្រែ និង លុប សំណើសុំច្បាប់ ═══
+app.post('/api/teacher/leave-requests/update', async (req, res) => {
+    try {
+        const { id, student_name, parent_name, parent_phone, leave_date, days_count, reason } = req.body || {};
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase
+            .from('leave_requests')
+            .update({ student_name, parent_name, parent_phone, leave_date, days_count: Number(days_count) || 1, reason })
+            .eq('id', Number(id));
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/teacher/leave-requests/delete', async (req, res) => {
+    try {
+        const id = Number(req.body?.id);
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase.from('leave_requests').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ═══ កែប្រែ និង លុប សំណើសុំកែពិន្ទុ ═══
+app.post('/api/teacher/score-edit-requests/update', async (req, res) => {
+    try {
+        const { id, student_name, subject_name, period_label, current_score, requested_score, reason } = req.body || {};
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase
+            .from('score_edit_requests')
+            .update({
+                student_name,
+                subject_name,
+                period_label,
+                current_score: current_score !== '' && current_score != null ? Number(current_score) : null,
+                requested_score: requested_score !== '' && requested_score != null ? Number(requested_score) : null,
+                reason
+            })
+            .eq('id', Number(id));
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/teacher/score-edit-requests/delete', async (req, res) => {
+    try {
+        const id = Number(req.body?.id);
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase.from('score_edit_requests').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+// ═══ កែប្រែ និង លុប សារជូនដំណឹង ═══
+app.post('/api/teacher/notifications/update', async (req, res) => {
+    try {
+        const { id, title, message } = req.body || {};
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase
+            .from('notifications')
+            .update({ title, message })
+            .eq('id', Number(id));
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/teacher/notifications/delete', async (req, res) => {
+    try {
+        const id = Number(req.body?.id);
+        if (!id) return res.status(400).json({ error: 'មិនមាន ID' });
+        const { error } = await supabase.from('notifications').delete().eq('id', id);
+        if (error) return res.status(500).json({ error: error.message });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
 app.get('/api/debug-student/:code', async (req, res) => {
     const code = req.params.code;
     const { data: u } = await supabase.from('users').select('*').ilike('username', code);

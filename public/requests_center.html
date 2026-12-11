@@ -91,24 +91,56 @@
     }
     .btn {
       border: none;
-      padding: 9px 18px;
+      padding: 8px 16px;
       border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
       color: #fff;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
     }
     .btn-outline {
       background: #fff;
-      padding: 8px 16px;
+      padding: 7px 14px;
       border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
+    }
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
     }
     .status-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+
+    /* Modal Edit */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h3 { margin: 0 0 14px; font-size: 16px; }
+    .modal-field { margin-bottom: 10px; }
+    .modal-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: #334155; }
   </style>
 </head>
 <body>
@@ -192,12 +224,31 @@
     </div>
   </div>
 
+  <!-- ═══ Modal សម្រាប់កែប្រែទិន្នន័យ ═══ -->
+  <div id="edit-modal" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal-box">
+      <h3 id="edit-modal-title">✏️ កែប្រែព័ត៌មាន</h3>
+      <form id="edit-modal-form" onsubmit="saveEditModal(event)">
+        <div id="edit-modal-fields"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="btn-outline" style="border:1px solid #CBD5E1; color:#475569;" onclick="closeEditModal()">បោះបង់</button>
+          <button type="submit" class="btn" style="background:#0284C7;">💾 រក្សាទុកការកែប្រែ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const API_BASE = window.API_BASE_URL || window.location.origin;
     let user = null;
     let role = '';
     let isHomeroom = false;
     let isInitialized = false;
+
+    let cachedLeaves = [];
+    let cachedScores = [];
+    let cachedNotifs = [];
+    let editingContext = null; // { type: 'leave'|'score'|'notif', id: number }
 
     function resolveUserFromStorage() {
       try {
@@ -329,6 +380,14 @@
       }
     }
 
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     async function loadAllData() {
       const qs = new URLSearchParams();
       const cid = user.assigned_class_id || user.class_id;
@@ -349,28 +408,36 @@
           const myName = (user.full_name || '').trim().toLowerCase();
           list = list.filter(r => r.student_id === (user.student_id || user.id) || (r.student_name || '').trim().toLowerCase() === myName);
         }
+        cachedLeaves = list;
         document.getElementById('list-leave').innerHTML = list.length === 0
           ? '<div class="card" style="text-align:center; color:#64748B;">មិនមានសំណើសុំច្បាប់ទេ</div>'
-          : list.map(r => `
+          : list.map(r => {
+            const canEditDel = isHomeroom || r.status === 'pending';
+            return `
             <div class="card">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:15.5px;">${r.student_name || 'សិស្ស'}</strong>
+                <strong style="font-size:15.5px;">${escHtml(r.student_name || 'សិស្ស')}</strong>
                 ${statusPill(r.status)}
               </div>
               <div style="font-size:13px; color:#0369A1; margin-top:5px;">
-                📅 ថ្ងៃឈប់៖ ${r.leave_date} (${r.days_count || 1} ថ្ងៃ)
-                ${r.parent_name ? ` • 👤 អាណាព្យាបាល៖ ${r.parent_name} (${r.parent_phone || '-'})` : ''}
+                📅 ថ្ងៃឈប់៖ ${escHtml(r.leave_date)} (${r.days_count || 1} ថ្ងៃ)
+                ${r.parent_name ? ` • 👤 អាណាព្យាបាល៖ ${escHtml(r.parent_name)} (${escHtml(r.parent_phone || '-')})` : ''}
               </div>
-              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${r.reason}</div>
-              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${r.teacher_note}</div>` : ''}
-              ${isHomeroom && r.status === 'pending' ? `
-                <div style="display:flex; gap:8px; margin-top:12px;">
-                  <button class="btn" style="background:#059669;" onclick="respondReq('leave', ${r.id}, 'approved')">✅ យល់ព្រម</button>
-                  <button class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('leave', ${r.id}, 'rejected')">❌ បដិសេធ</button>
-                </div>
-              ` : ''}
+              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${escHtml(r.reason)}</div>
+              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${escHtml(r.teacher_note)}</div>` : ''}
+              <div class="action-row">
+                ${isHomeroom && r.status === 'pending' ? `
+                  <button type="button" class="btn" style="background:#059669;" onclick="respondReq('leave', ${r.id}, 'approved')">✅ យល់ព្រម</button>
+                  <button type="button" class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('leave', ${r.id}, 'rejected')">❌ បដិសេធ</button>
+                ` : ''}
+                ${canEditDel ? `
+                  <button type="button" class="btn-outline" style="color:#0284C7; border:1px solid #0284C7;" onclick="openEditModal('leave', ${r.id})">✏️ កែប្រែ</button>
+                  <button type="button" class="btn-outline" style="color:#DC2626; border:1px solid #FCA5A5; background:#FEF2F2;" onclick="deleteItem('leave', ${r.id})">🗑️ លុប</button>
+                ` : ''}
+              </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
       }
 
       if (rScore.ok) {
@@ -380,32 +447,41 @@
           const myName = (user.full_name || '').trim().toLowerCase();
           list = list.filter(r => r.student_id === (user.student_id || user.id) || (r.student_name || '').trim().toLowerCase() === myName);
         }
+        cachedScores = list;
         document.getElementById('list-score').innerHTML = list.length === 0
           ? '<div class="card" style="text-align:center; color:#64748B;">មិនមានសំណើសុំកែពិន្ទុទេ</div>'
-          : list.map(r => `
+          : list.map(r => {
+            const canEditDel = isHomeroom || r.status === 'pending';
+            return `
             <div class="card">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:15.5px;">${r.student_name || 'សិស្ស'}</strong>
+                <strong style="font-size:15.5px;">${escHtml(r.student_name || 'សិស្ស')}</strong>
                 ${statusPill(r.status)}
               </div>
               <div style="font-size:13px; color:#0284C7; margin-top:5px;">
-                📘 មុខវិជ្ជា៖ ${r.subject_name} (${r.period_label}) • ពិន្ទុ៖ <strong>${r.current_score ?? '-'} ➔ ${r.requested_score ?? '-'}</strong>
+                📘 មុខវិជ្ជា៖ ${escHtml(r.subject_name)} (${escHtml(r.period_label)}) • ពិន្ទុ៖ <strong>${r.current_score ?? '-'} ➔ ${r.requested_score ?? '-'}</strong>
               </div>
-              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${r.reason}</div>
-              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${r.teacher_note}</div>` : ''}
-              ${isHomeroom && r.status === 'pending' ? `
-                <div style="display:flex; gap:8px; margin-top:12px;">
-                  <button class="btn" style="background:#059669;" onclick="respondReq('score', ${r.id}, 'approved')">✅ យល់ព្រម</button>
-                  <button class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('score', ${r.id}, 'rejected')">❌ បដិសេធ</button>
-                </div>
-              ` : ''}
+              <div style="margin-top:6px; font-size:14px; color:#334155;">មូលហេតុ៖ ${escHtml(r.reason)}</div>
+              ${r.teacher_note ? `<div style="margin-top:5px; font-size:13px; color:#0F766E;">💬 មតិគ្រូ៖ ${escHtml(r.teacher_note)}</div>` : ''}
+              <div class="action-row">
+                ${isHomeroom && r.status === 'pending' ? `
+                  <button type="button" class="btn" style="background:#059669;" onclick="respondReq('score', ${r.id}, 'approved')">✅ យល់ព្រម</button>
+                  <button type="button" class="btn-outline" style="color:#DC2626; border:1px solid #DC2626;" onclick="respondReq('score', ${r.id}, 'rejected')">❌ បដិសេធ</button>
+                ` : ''}
+                ${canEditDel ? `
+                  <button type="button" class="btn-outline" style="color:#0284C7; border:1px solid #0284C7;" onclick="openEditModal('score', ${r.id})">✏️ កែប្រែ</button>
+                  <button type="button" class="btn-outline" style="color:#DC2626; border:1px solid #FCA5A5; background:#FEF2F2;" onclick="deleteItem('score', ${r.id})">🗑️ លុប</button>
+                ` : ''}
+              </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
       }
 
       if (rNotif.ok) {
         const d = await rNotif.json();
         const notifs = d.notifications || [];
+        cachedNotifs = notifs;
         const b = d.badges || {};
         setBadge('badge-leave', b.leave_pending);
         setBadge('badge-score', b.score_edit_pending);
@@ -423,13 +499,154 @@
           : notifs.map(n => `
             <div class="card ${n.is_read ? '' : 'unread'}" onclick="${n.is_read ? '' : `markRead(${n.id})`}">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:15px;">${n.title || 'សេចក្តីជូនដំណឹង'}</strong>
+                <strong style="font-size:15px;">${escHtml(n.title || 'សេចក្តីជូនដំណឹង')}</strong>
                 ${!n.is_read ? '<span style="background:#DC2626; color:#fff; font-size:11px; padding:2px 8px; border-radius:999px;">ថ្មី</span>' : ''}
               </div>
-              <p style="margin:6px 0; font-size:14px; color:#334155;">${n.message || ''}</p>
-              <small style="color:#64748B;">ដោយ៖ ${n.sender_name || 'ប្រព័ន្ធ'}</small>
+              <p style="margin:6px 0; font-size:14px; color:#334155;">${escHtml(n.message || '')}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;">
+                <small style="color:#64748B;">ដោយ៖ ${escHtml(n.sender_name || 'ប្រព័ន្ធ')}</small>
+                ${isHomeroom ? `
+                  <div style="display:flex; gap:8px;" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-outline" style="color:#0284C7; border:1px solid #0284C7; padding:4px 10px; font-size:12px;" onclick="openEditModal('notif', ${n.id})">✏️ កែប្រែ</button>
+                    <button type="button" class="btn-outline" style="color:#DC2626; border:1px solid #FCA5A5; background:#FEF2F2; padding:4px 10px; font-size:12px;" onclick="deleteItem('notif', ${n.id})">🗑️ លុប</button>
+                  </div>
+                ` : ''}
+              </div>
             </div>
           `).join('');
+      }
+    }
+
+    function openEditModal(type, id) {
+      editingContext = { type, id };
+      const titleEl = document.getElementById('edit-modal-title');
+      const fieldsEl = document.getElementById('edit-modal-fields');
+
+      if (type === 'leave') {
+        const item = cachedLeaves.find(x => Number(x.id) === Number(id));
+        if (!item) return;
+        titleEl.textContent = '✏️ កែប្រែសំណើសុំច្បាប់';
+        fieldsEl.innerHTML = `
+          <div class="modal-field"><label>ឈ្មោះសិស្ស *</label><input id="ed-lr-student" value="${escHtml(item.student_name)}" required /></div>
+          <div class="modal-field"><label>ឈ្មោះអាណាព្យាបាល</label><input id="ed-lr-parent" value="${escHtml(item.parent_name || '')}" /></div>
+          <div class="modal-field"><label>លេខទូរស័ព្ទ</label><input id="ed-lr-phone" value="${escHtml(item.parent_phone || '')}" /></div>
+          <div class="modal-field"><label>ថ្ងៃឈប់សម្រាក *</label><input id="ed-lr-date" type="date" value="${escHtml(String(item.leave_date || '').slice(0, 10))}" required /></div>
+          <div class="modal-field"><label>ចំនួនថ្ងៃ</label><input id="ed-lr-days" type="number" step="0.5" min="0.5" value="${escHtml(item.days_count || 1)}" /></div>
+          <div class="modal-field"><label>មូលហេតុ *</label><textarea id="ed-lr-reason" rows="3" required>${escHtml(item.reason || '')}</textarea></div>
+        `;
+      } else if (type === 'score') {
+        const item = cachedScores.find(x => Number(x.id) === Number(id));
+        if (!item) return;
+        const periods = ['ខែតុលា','ខែវិច្ឆិកា','ខែធ្នូ','ខែមករា','ខែកុម្ភៈ','ខែមីនា','ខែមេសា','ខែឧសភា','ខែមិថុនា','ឆមាសទី១','ឆមាសទី២'];
+        titleEl.textContent = '✏️ កែប្រែសំណើសុំកែពិន្ទុ';
+        fieldsEl.innerHTML = `
+          <div class="modal-field"><label>ឈ្មោះសិស្ស *</label><input id="ed-sr-student" value="${escHtml(item.student_name)}" required /></div>
+          <div class="modal-field"><label>មុខវិជ្ជា *</label><input id="ed-sr-subject" value="${escHtml(item.subject_name)}" required /></div>
+          <div class="modal-field"><label>ខែ / ឆមាស</label>
+            <select id="ed-sr-period">
+              ${periods.map(p => `<option value="${p}" ${item.period_label === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="modal-field"><label>ពិន្ទុបច្ចុប្បន្ន</label><input id="ed-sr-curr" type="number" step="0.01" value="${escHtml(item.current_score ?? '')}" /></div>
+          <div class="modal-field"><label>ពិន្ទុស្នើសុំកែ</label><input id="ed-sr-req" type="number" step="0.01" value="${escHtml(item.requested_score ?? '')}" /></div>
+          <div class="modal-field"><label>មូលហេតុ *</label><textarea id="ed-sr-reason" rows="3" required>${escHtml(item.reason || '')}</textarea></div>
+        `;
+      } else if (type === 'notif') {
+        const item = cachedNotifs.find(x => Number(x.id) === Number(id));
+        if (!item) return;
+        titleEl.textContent = '✏️ កែប្រែសារជូនដំណឹង';
+        fieldsEl.innerHTML = `
+          <div class="modal-field"><label>ចំណងជើង *</label><input id="ed-nf-title" value="${escHtml(item.title || '')}" required /></div>
+          <div class="modal-field"><label>ខ្លឹមសារជូនដំណឹង *</label><textarea id="ed-nf-msg" rows="4" required>${escHtml(item.message || '')}</textarea></div>
+        `;
+      }
+
+      document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').style.display = 'none';
+      editingContext = null;
+    }
+
+    async function saveEditModal(e) {
+      e.preventDefault();
+      if (!editingContext) return;
+      const { type, id } = editingContext;
+
+      let url = '';
+      let payload = { id };
+
+      if (type === 'leave') {
+        url = '/api/teacher/leave-requests/update';
+        payload = {
+          id,
+          student_name: document.getElementById('ed-lr-student').value.trim(),
+          parent_name: document.getElementById('ed-lr-parent').value.trim(),
+          parent_phone: document.getElementById('ed-lr-phone').value.trim(),
+          leave_date: document.getElementById('ed-lr-date').value,
+          days_count: document.getElementById('ed-lr-days').value || 1,
+          reason: document.getElementById('ed-lr-reason').value.trim(),
+        };
+      } else if (type === 'score') {
+        url = '/api/teacher/score-edit-requests/update';
+        payload = {
+          id,
+          student_name: document.getElementById('ed-sr-student').value.trim(),
+          subject_name: document.getElementById('ed-sr-subject').value.trim(),
+          period_label: document.getElementById('ed-sr-period').value,
+          current_score: document.getElementById('ed-sr-curr').value,
+          requested_score: document.getElementById('ed-sr-req').value,
+          reason: document.getElementById('ed-sr-reason').value.trim(),
+        };
+      } else if (type === 'notif') {
+        url = '/api/teacher/notifications/update';
+        payload = {
+          id,
+          title: document.getElementById('ed-nf-title').value.trim(),
+          message: document.getElementById('ed-nf-msg').value.trim(),
+        };
+      }
+
+      const res = await fetch(`${API_BASE}${url}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeEditModal();
+        alert('✅ បានរក្សាទុកការកែប្រែរួចរាល់!');
+        loadAllData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert('❌ កែប្រែមិនបានសម្រេច៖ ' + (err.error || res.status));
+      }
+    }
+
+    async function deleteItem(type, id) {
+      if (!confirm('តើអ្នកពិតជាចង់លុបទិន្នន័យនេះមែនទេ?')) return;
+
+      const urlMap = {
+        leave: '/api/teacher/leave-requests/delete',
+        score: '/api/teacher/score-edit-requests/delete',
+        notif: '/api/teacher/notifications/delete',
+      };
+
+      const res = await fetch(`${API_BASE}${urlMap[type]}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id })
+      });
+
+      if (res.ok) {
+        alert('✅ បានលុបរួចរាល់!');
+        loadAllData();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert('❌ លុបមិនបានសម្រេច៖ ' + (err.error || res.status));
       }
     }
 
