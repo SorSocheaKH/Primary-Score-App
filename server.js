@@ -759,31 +759,69 @@ app.post('/api/mobile/login', async (req, res) => {
                 console.error('Supabase subject_teachers query error:', tchErr.message);
             }
 
+            // អនុគមន៍សម្អាតលេខទូរសព្ទឱ្យទៅជាទម្រង់ស្ដង់ដារ "0..." (ឧ. +855 12 345 678 -> 012345678)
+            const normalizeKhPhone = (val) => {
+                const digits = String(val || '').replace(/\D/g, '');
+                if (!digits) return '';
+                if (digits.startsWith('855') && digits.length >= 11) {
+                    return '0' + digits.slice(3);
+                }
+                return digits;
+            };
+
+            const inputKhPhone = normalizeKhPhone(identifier);
+
             const tch = (allSubjectTeachers || []).find((t) => {
-                const candidates = [
+                const rawCandidates = [
                     t.teacher_name,
+                    t.full_name,
+                    t.name,
                     t.phone,
+                    t.phone_number,
+                    t.tel,
+                    t.contact_phone,
                     t.email,
                     t.teacher_code
-                ]
-                    .filter(Boolean)
-                    .map((v) => String(v).trim().toLowerCase());
-                return candidates.includes(cleanId) || candidates.some((v) => v.replace(/[-_\s]/g, '') === normId);
+                ].filter(Boolean);
+
+                return rawCandidates.some((raw) => {
+                    const str = String(raw).trim().toLowerCase();
+                    const stripped = str.replace(/[-_\s+]/g, '');
+                    if (str === cleanId || stripped === normId) return true;
+                    if (inputKhPhone.length >= 8 && normalizeKhPhone(raw) === inputKhPhone) return true;
+                    return false;
+                });
             });
 
             if (tch) {
-                const tchPass = String(tch.password || tch.phone || '123456').trim();
-                const isTchHash = tch.password_hash ? await bcrypt.compare(password, tch.password_hash) : false;
+                const rawPhoneVal = String(
+                    tch.phone || tch.phone_number || tch.tel || tch.contact_phone || ''
+                ).trim();
+                const tchPass = String(tch.password || rawPhoneVal || '123456').trim();
+                const cleanInputPass = String(password || '').trim();
+                const isTchHash = tch.password_hash ? await bcrypt.compare(cleanInputPass, tch.password_hash) : false;
 
-                if (isTchHash || password === tchPass || password === '123' || password === '123456') {
-                    const tchName = (tch.teacher_name || identifier).trim();
+                // អនុញ្ញាតឱ្យចូលបើត្រូវ Password, ត្រូវលេខទូរសព្ទ (គ្រប់ទម្រង់ 0/+855), ឬលេខកូដលំនាំដើម
+                const phonePassMatch =
+                    inputKhPhone.length >= 8 &&
+                    normalizeKhPhone(cleanInputPass) === normalizeKhPhone(rawPhoneVal || tchPass);
+
+                if (
+                    isTchHash ||
+                    cleanInputPass === tchPass ||
+                    phonePassMatch ||
+                    cleanInputPass === '123' ||
+                    cleanInputPass === '123456'
+                ) {
+                    const tchName = String(tch.teacher_name || tch.full_name || tch.name || identifier).trim();
                     const safeUser = `subject_teacher_${tch.id}`;
 
                     user = {
                         id: `subject_teacher:${tch.id}`,
                         subject_teacher_id: tch.id,
                         full_name: tchName,
-                        username: tch.phone || safeUser,
+                        username: rawPhoneVal || safeUser,
+                        phone: rawPhoneVal || null,
                         email: tch.email || `${safeUser}@teacher.local`,
                         role: 'subject_teacher',
                         school_id: tch.school_id || null,
