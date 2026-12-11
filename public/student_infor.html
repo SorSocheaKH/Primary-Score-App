@@ -917,13 +917,29 @@
                 return;
             }
 
+            const noPhotoBox = `<div class="avatar-sm" style="display:inline-flex;align-items:center;justify-content:center;background:#f1f5f9;border:1px solid #cbd5e1;color:#94a3b8;font-size:18px;" title="មិនទាន់មានរូបថត">👤</div>`;
+
             tbody.innerHTML = rows.map((s, idx) => {
                 const cls = classesList.find(c => Number(c.id) === Number(s.class_id));
-                const photoSrc = s.photo_url ? s.photo_url : DEFAULT_AVATAR;
+                const rawPhoto = String(s.photo_url || '').trim();
+                const hasValidPhoto =
+                    rawPhoto &&
+                    rawPhoto.toLowerCase() !== 'null' &&
+                    rawPhoto.toLowerCase() !== 'undefined' &&
+                    !rawPhoto.includes('"') &&
+                    (rawPhoto.startsWith('data:image/') ||
+                     rawPhoto.startsWith('http://') ||
+                     rawPhoto.startsWith('https://') ||
+                     rawPhoto.startsWith('/'));
+
+                const avatarHtml = hasValidPhoto
+                    ? `<img src="${rawPhoto}" class="avatar-sm" alt="រូបថតសិស្ស" onerror="this.outerHTML='${noPhotoBox.replace(/"/g, '&quot;')}'">`
+                    : noPhotoBox;
+
                 return `
                     <tr>
                         <td>${idx + 1}</td>
-                        <td><img src="${photoSrc}" class="avatar-sm" alt="រូបថតសិស្ស"></td>
+                        <td>${avatarHtml}</td>
                         <td><strong>${s.student_code || '-'}</strong></td>
                         <td><strong>${s.full_name || '-'}</strong></td>
                         <td>${s.gender || '-'}</td>
