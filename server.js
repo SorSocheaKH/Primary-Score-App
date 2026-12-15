@@ -6286,6 +6286,41 @@ app.post('/api/semester/students/remove', async (req, res) => {
     }
 });
 
+// ១. Route /api/me សម្រាប់ពិនិត្យ Session អ្នកប្រើប្រាស់
+app.get('/api/me', (req, res) => {
+  const currentUser = req.user || req.session?.user;
+  if (!currentUser) return res.status(401).json({ error: 'Unauthorized' });
+  res.json({ user: currentUser, currentUser });
+});
+
+// ២. Route /api/schools
+app.get('/api/schools', async (req, res) => {
+  const currentUser = req.user || req.session?.user;
+  if (!currentUser) return res.status(401).json({ error: 'Unauthorized' });
+
+  let query = supabase.from('schools').select('*').order('id', { ascending: false });
+  if (currentUser.role !== 'platform_admin' && currentUser.school_id) {
+    query = query.eq('id', currentUser.school_id);
+  }
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+// ៣. Route /api/classes
+app.get('/api/classes', async (req, res) => {
+  const currentUser = req.user || req.session?.user;
+  if (!currentUser) return res.status(401).json({ error: 'Unauthorized' });
+
+  const schoolId = req.query.school_id || currentUser.school_id;
+  let query = supabase.from('classes').select('*').order('id', { ascending: false });
+  if (schoolId) query = query.eq('school_id', Number(schoolId));
+
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
 });;

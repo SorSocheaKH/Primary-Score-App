@@ -8,18 +8,40 @@
     <style>
         :root {
             --board-zoom: 1;
+            --board-offset-x: 0px;
+            --board-offset-y: 0px;
+
             --paper-border-color: #cbd5e1;
             --paper-bg: #ffffff;
+            --paper-frame-scale: 1;
+            --paper-frame-x: 0px;
+            --paper-frame-y: 0px;
+
             --photo-frame-color: #64748b;
             --photo-radius: 0px;
+            --photo-frame-scale: 1;
+            --photo-frame-x: 0px;
+            --photo-frame-y: 0px;
+
             --name-frame-color: #0f172a;
             --name-bg: #ffffff;
             --badge-color: #0284c7;
+            --name-frame-scale: 1;
+            --name-frame-x: 0px;
+            --name-frame-y: 0px;
+
             --student-font: 'Battambang', 'Siemreap', sans-serif;
             --student-name-color: #0f172a;
+            --student-name-size: 15.5px;
             --student-avg-color: #475569;
             --rank-text-color: #ffffff;
+            --top-rank-color: #dc2626;
             --title-main-color: #0f172a;
+            --title-main-size: 24px;
+            --sub-title-color: #991b1b;
+            --class-line-color: #0f172a;
+            --sig-text-color: #0f172a;
+            --sig-space-height: 60px;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,6 +88,18 @@
             flex-wrap: wrap;
             align-items: center;
         }
+        .header-select {
+            width: auto !important;
+            min-width: 155px;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: bold;
+            background: #fff;
+            color: #0f172a;
+        }
 
         .btn {
             padding: 8px 13px;
@@ -79,9 +113,13 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
+            transition: background 0.15s, transform 0.1s;
         }
+        .btn:active { transform: scale(0.98); }
         .btn-blue { background: #0284c7; }
         .btn-blue:hover { background: #0369a1; }
+        .btn-teal { background: #0f766e; }
+        .btn-teal:hover { background: #115e59; }
         .btn-amber { background: #d97706; }
         .btn-amber:hover { background: #b45309; }
         .btn-slate { background: #475569; }
@@ -93,31 +131,113 @@
         }
         .btn-light:hover { background: #f8fafc; }
 
-        .control-panel {
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
+        /* Modal Popup លោតបង្ហាញផ្ទាំងកំណត់រចនាប័ទ្ម */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
             padding: 16px;
-            margin-bottom: 16px;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            overflow-y: auto;
         }
-        .control-panel h3 {
-            font-size: 14.5px;
+        .modal-backdrop.open {
+            display: flex;
+            animation: modalFadeIn 0.16s ease-out;
+        }
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 1050px;
+            max-height: 92vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalSlideUp 0.18s ease-out;
+        }
+        .modal-header {
+            padding: 14px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .modal-header h3 {
+            font-size: 15px;
             color: #0284c7;
-            margin-bottom: 12px;
+            margin: 0;
         }
+        .modal-close-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close-btn:hover {
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+        .modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+        }
+        .modal-footer {
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(14px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         .filter-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
             gap: 12px;
             margin-bottom: 14px;
         }
         .frames-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(3, 1fr);
             gap: 12px;
             padding-top: 12px;
             border-top: 1px dashed #cbd5e1;
+        }
+        @media (max-width: 860px) {
+            .frames-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 560px) {
+            .frames-grid {
+                grid-template-columns: 1fr;
+            }
         }
         .frame-card {
             background: #f8fafc;
@@ -135,6 +255,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 4px;
         }
         .field-group {
             display: flex;
@@ -156,8 +277,8 @@
             background: #fff;
         }
         input[type="color"] {
-            width: 38px;
-            height: 28px;
+            width: 34px;
+            height: 26px;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             padding: 2px;
@@ -170,39 +291,94 @@
         }
         .inline-row {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
             flex-wrap: wrap;
+        }
+
+        /* ប្រអប់កែទំហំ និងទីតាំង X/Y សម្រាប់ស៊ុមនីមួយៗ */
+        .transform-box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 7px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 2px;
+        }
+        .transform-box-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            font-weight: bold;
+            color: #0369a1;
+        }
+        .mini-reset-btn {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: none;
+            border-radius: 5px;
+            padding: 2px 6px;
+            font-size: 10.5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .mini-reset-btn:hover {
+            background: #bae6fd;
+        }
+        .slider-row {
+            display: grid;
+            grid-template-columns: 68px 1fr 42px;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #334155;
+        }
+        .slider-row input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #0284c7;
+        }
+        .slider-val {
+            text-align: right;
+            font-weight: bold;
+            color: #0f172a;
+            font-size: 11px;
         }
 
         .zoom-bar {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             flex-wrap: wrap;
-            padding-top: 12px;
+            padding: 12px;
             margin-top: 12px;
-            border-top: 1px dashed #cbd5e1;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
         }
         .zoom-bar input[type="range"] {
-            width: 180px;
+            width: 130px;
             cursor: pointer;
         }
         .zoom-label {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: bold;
             color: #0284c7;
-            min-width: 52px;
+            min-width: 44px;
         }
 
         .board-viewport {
-            overflow-x: auto;
+            overflow: auto;
             padding: 6px 0;
         }
         .honor-board-outer {
-            transform: scale(var(--board-zoom));
+            transform: translate(var(--board-offset-x), var(--board-offset-y)) scale(var(--board-zoom));
             transform-origin: top center;
-            transition: transform 0.15s ease;
+            transition: transform 0.12s ease;
             margin: 0 auto;
             max-width: 980px;
         }
@@ -240,6 +416,8 @@
             object-fit: fill;
             pointer-events: none;
             z-index: 2;
+            transform: translate(var(--paper-frame-x), var(--paper-frame-y)) scale(var(--paper-frame-scale));
+            transform-origin: center center;
         }
         .honor-paper-content {
             position: relative;
@@ -290,7 +468,7 @@
         }
         .template-main-title {
             font-family: 'Moul', 'Battambang', serif;
-            font-size: 24px;
+            font-size: var(--title-main-size);
             font-weight: normal;
             line-height: 1.5;
             margin-bottom: 4px;
@@ -300,6 +478,10 @@
             color: var(--title-main-color);
             text-shadow: 2px 2px 0 #0f172a, 3px 3px 0 #f97316;
         }
+        .template-main-title.style-gold {
+            color: var(--title-main-color);
+            text-shadow: 1px 1px 0 #fef08a, 2px 2px 4px rgba(180, 83, 9, 0.35);
+        }
         .template-main-title.style-clean {
             color: var(--title-main-color);
         }
@@ -307,14 +489,14 @@
             font-family: 'Moul', 'Battambang', serif;
             font-size: 15px;
             font-weight: normal;
-            color: #991b1b;
+            color: var(--sub-title-color);
             line-height: 1.65;
         }
         .template-class-line {
             font-family: 'Moul', 'Battambang', serif;
             font-size: 14.5px;
             font-weight: normal;
-            color: #0f172a;
+            color: var(--class-line-color);
             line-height: 1.6;
         }
 
@@ -356,7 +538,7 @@
             font-family: 'Moul', 'Battambang', serif;
             font-size: 20px;
             font-weight: normal;
-            color: #dc2626;
+            color: var(--top-rank-color);
             line-height: 1.2;
         }
 
@@ -409,6 +591,8 @@
             object-fit: fill;
             pointer-events: none;
             z-index: 1;
+            transform: translate(var(--photo-frame-x), var(--photo-frame-y)) scale(var(--photo-frame-scale));
+            transform-origin: center center;
         }
         .photo-frame-wrap.frame-mode-multiply .photo-custom-frame-img {
             z-index: 3;
@@ -472,7 +656,7 @@
             text-align: center;
             font-family: var(--student-font);
             font-weight: bold;
-            font-size: 15.5px;
+            font-size: var(--student-name-size);
             color: var(--student-name-color);
             position: relative;
             z-index: 2;
@@ -494,6 +678,8 @@
             object-fit: fill;
             pointer-events: none;
             z-index: 1;
+            transform: translate(var(--name-frame-x), var(--name-frame-y)) scale(var(--name-frame-scale));
+            transform-origin: center center;
         }
         .name-capsule-wrap.name-frame-multiply .name-custom-frame-img {
             z-index: 3;
@@ -511,9 +697,10 @@
             text-align: center;
             font-size: 13px;
             line-height: 1.8;
+            color: var(--sig-text-color);
         }
         .sig-bold { font-weight: bold; }
-        .sig-space { height: 60px; }
+        .sig-space { height: var(--sig-space-height); }
 
         .notice {
             padding: 16px;
@@ -526,14 +713,47 @@
         .debug-status {
             font-size: 11.5px;
             color: #475569;
-            margin-top: 4px;
+            margin-top: 2px;
         }
 
         @media print {
-            .sticky-header, .control-panel { display: none !important; }
-            body { background: #fff; padding: 0; }
-            .honor-board-outer { transform: scale(var(--board-zoom)); max-width: 100%; }
-            .honor-paper { box-shadow: none; }
+            @page {
+                size: A4 portrait;
+                margin: 5mm !important;
+            }
+            * {
+                box-sizing: border-box !important;
+            }
+            .sticky-header,
+            .modal-backdrop {
+                display: none !important;
+            }
+            html,
+            body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+            }
+            .honor-board-outer {
+                transform: translate(var(--board-offset-x), var(--board-offset-y)) !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 auto !important;
+            }
+            .honor-paper {
+                zoom: 0.82 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                height: auto !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
             .photo-frame-wrap.frame-mode-multiply .photo-custom-frame-img,
             .name-capsule-wrap.name-frame-multiply .name-custom-frame-img {
                 mix-blend-mode: multiply;
@@ -563,36 +783,82 @@
             '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#e0f2fe"/><text x="32" y="40" text-anchor="middle" font-size="26">🏫</text></svg>'
         );
 
-        let honorConfig = {
+        const DEFAULT_HONOR_CONFIG = {
             photoMode: 'with_photo',
             topLimit: '5',
             titleStyle: 'style-clean',
             titleColor: '#0f172a',
+            titleMainSize: '24',
+            subTitleColor: '#991b1b',
+            classLineColor: '#0f172a',
             studentFont: "'Battambang', 'Siemreap', sans-serif",
             studentNameColor: '#0f172a',
+            studentNameSize: '15.5',
             studentAvgColor: '#475569',
             rankTextColor: '#ffffff',
+            topRankColor: '#dc2626',
             showAvgScore: 'yes',
+
             paperStyle: 'paper-modern',
             paperColor: '#cbd5e1',
             paperBg: '#ffffff',
             customPaperFrameUrl: '',
+            paperFrameScale: 100,
+            paperFrameX: 0,
+            paperFrameY: 0,
+
             photoShape: 'rect',
             photoColor: '#94a3b8',
             photoFrameMode: 'border_around',
             customPhotoFrameUrl: '',
+            photoFrameScale: 100,
+            photoFrameX: 0,
+            photoFrameY: 0,
+
             nameStyle: 'capsule',
             nameColor: '#0f172a',
             nameBg: '#ffffff',
             badgeColor: '#0284c7',
             nameFrameMode: 'border_around',
             customNameFrameUrl: '',
-            zoom: 100
+            nameFrameScale: 100,
+            nameFrameX: 0,
+            nameFrameY: 0,
+
+            sigTextColor: '#0f172a',
+            sigSpaceHeight: '60',
+            showLunarLine: 'yes',
+
+            zoom: 100,
+            boardOffsetX: 0,
+            boardOffsetY: 0
         };
 
-        const HONOR_STORAGE_KEY = 'honor_roll_template_config_v9';
+        let honorConfig = { ...DEFAULT_HONOR_CONFIG };
+
+        const HONOR_STORAGE_KEY = 'honor_roll_template_config_v11';
         const LOCAL_STUDENT_PHOTOS_KEY = 'honor_roll_student_photos_v1';
         const KHMER_DIGITS = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+        function openHonorSettingsModal() {
+            const modal = document.getElementById('honor-settings-modal');
+            if (modal) {
+                modal.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeHonorSettingsModal() {
+            const modal = document.getElementById('honor-settings-modal');
+            if (modal) {
+                modal.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeHonorSettingsModal();
+        });
 
         function toKhmerDigits(num) {
             return String(num ?? '').replace(/\d/g, d => KHMER_DIGITS[Number(d)] ?? d);
@@ -657,7 +923,7 @@
             try {
                 const raw = localStorage.getItem(HONOR_STORAGE_KEY);
                 if (raw) {
-                    honorConfig = { ...honorConfig, ...JSON.parse(raw) };
+                    honorConfig = { ...DEFAULT_HONOR_CONFIG, ...JSON.parse(raw) };
                 }
             } catch (_) {}
         }
@@ -668,28 +934,115 @@
             } catch (_) {}
         }
 
+        function resetHonorConfigToDefault() {
+            honorConfig = { ...DEFAULT_HONOR_CONFIG };
+            saveHonorConfig();
+            loadHonorRollPage();
+        }
+
+        function updateTransformSetting(prefix, prop, value) {
+            const key = `${prefix}${prop}`;
+            honorConfig[key] = Number(value) || 0;
+            saveHonorConfig();
+            applyVisualVariables();
+        }
+
+        function resetTransformGroup(prefix) {
+            honorConfig[`${prefix}Scale`] = 100;
+            honorConfig[`${prefix}X`] = 0;
+            honorConfig[`${prefix}Y`] = 0;
+            saveHonorConfig();
+            applyVisualVariables();
+        }
+
+        function resetBoardTransform() {
+            honorConfig.zoom = 100;
+            honorConfig.boardOffsetX = 0;
+            honorConfig.boardOffsetY = 0;
+            saveHonorConfig();
+            applyVisualVariables();
+        }
+
         function applyVisualVariables() {
             const root = document.documentElement;
+
+            // ផ្ទៃតារាងទាំងមូល
             const z = Math.min(140, Math.max(60, Number(honorConfig.zoom) || 100));
+            const bx = Number(honorConfig.boardOffsetX) || 0;
+            const by = Number(honorConfig.boardOffsetY) || 0;
             honorConfig.zoom = z;
             root.style.setProperty('--board-zoom', String(z / 100));
+            root.style.setProperty('--board-offset-x', `${bx}px`);
+            root.style.setProperty('--board-offset-y', `${by}px`);
+
+            // ស៊ុមក្រដាស
+            const pScale = Number(honorConfig.paperFrameScale) || 100;
+            const pX = Number(honorConfig.paperFrameX) || 0;
+            const pY = Number(honorConfig.paperFrameY) || 0;
             root.style.setProperty('--paper-border-color', honorConfig.paperColor || '#cbd5e1');
             root.style.setProperty('--paper-bg', honorConfig.paperBg || '#ffffff');
+            root.style.setProperty('--paper-frame-scale', String(pScale / 100));
+            root.style.setProperty('--paper-frame-x', `${pX}px`);
+            root.style.setProperty('--paper-frame-y', `${pY}px`);
+
+            // ស៊ុមរូបថត
+            const phScale = Number(honorConfig.photoFrameScale) || 100;
+            const phX = Number(honorConfig.photoFrameX) || 0;
+            const phY = Number(honorConfig.photoFrameY) || 0;
             root.style.setProperty('--photo-frame-color', honorConfig.photoColor || '#94a3b8');
             root.style.setProperty('--photo-radius', honorConfig.photoShape === 'circle' ? '50%' : '0px');
+            root.style.setProperty('--photo-frame-scale', String(phScale / 100));
+            root.style.setProperty('--photo-frame-x', `${phX}px`);
+            root.style.setProperty('--photo-frame-y', `${phY}px`);
+
+            // ស៊ុមឈ្មោះ
+            const nScale = Number(honorConfig.nameFrameScale) || 100;
+            const nX = Number(honorConfig.nameFrameX) || 0;
+            const nY = Number(honorConfig.nameFrameY) || 0;
             root.style.setProperty('--name-frame-color', honorConfig.nameColor || '#0f172a');
             root.style.setProperty('--name-bg', honorConfig.nameBg || '#ffffff');
             root.style.setProperty('--badge-color', honorConfig.badgeColor || '#0284c7');
+            root.style.setProperty('--name-frame-scale', String(nScale / 100));
+            root.style.setProperty('--name-frame-x', `${nX}px`);
+            root.style.setProperty('--name-frame-y', `${nY}px`);
+
+            // អត្ថបទ & ក្បាលទំព័រ
             root.style.setProperty('--student-font', honorConfig.studentFont || "'Battambang', 'Siemreap', sans-serif");
             root.style.setProperty('--student-name-color', honorConfig.studentNameColor || '#0f172a');
+            root.style.setProperty('--student-name-size', (honorConfig.studentNameSize || '15.5') + 'px');
             root.style.setProperty('--student-avg-color', honorConfig.studentAvgColor || '#475569');
             root.style.setProperty('--rank-text-color', honorConfig.rankTextColor || '#ffffff');
+            root.style.setProperty('--top-rank-color', honorConfig.topRankColor || '#dc2626');
             root.style.setProperty('--title-main-color', honorConfig.titleColor || '#0f172a');
+            root.style.setProperty('--title-main-size', (honorConfig.titleMainSize || '24') + 'px');
+            root.style.setProperty('--sub-title-color', honorConfig.subTitleColor || '#991b1b');
+            root.style.setProperty('--class-line-color', honorConfig.classLineColor || '#0f172a');
+            root.style.setProperty('--sig-text-color', honorConfig.sigTextColor || '#0f172a');
+            root.style.setProperty('--sig-space-height', (honorConfig.sigSpaceHeight || '60') + 'px');
 
-            const zoomRange = document.getElementById('zoom_range_input');
-            const zoomText = document.getElementById('zoom_percent_text');
-            if (zoomRange) zoomRange.value = String(z);
-            if (zoomText) zoomText.textContent = `${z}%`;
+            // ធ្វើបច្ចុប្បន្នភាពតម្លៃលើ Slider UI
+            const syncSlider = (inputId, labelId, val, suffix) => {
+                const inp = document.getElementById(inputId);
+                const lbl = document.getElementById(labelId);
+                if (inp) inp.value = String(val);
+                if (lbl) lbl.textContent = `${val}${suffix}`;
+            };
+
+            syncSlider('zoom_range_input', 'zoom_percent_text', z, '%');
+            syncSlider('board_x_input', 'board_x_val', bx, 'px');
+            syncSlider('board_y_input', 'board_y_val', by, 'px');
+
+            syncSlider('paper_scale_input', 'paper_scale_val', pScale, '%');
+            syncSlider('paper_x_input', 'paper_x_val', pX, 'px');
+            syncSlider('paper_y_input', 'paper_y_val', pY, 'px');
+
+            syncSlider('photo_scale_input', 'photo_scale_val', phScale, '%');
+            syncSlider('photo_x_input', 'photo_x_val', phX, 'px');
+            syncSlider('photo_y_input', 'photo_y_val', phY, 'px');
+
+            syncSlider('name_scale_input', 'name_scale_val', nScale, '%');
+            syncSlider('name_x_input', 'name_x_val', nX, 'px');
+            syncSlider('name_y_input', 'name_y_val', nY, 'px');
         }
 
         function setZoomLevel(newPercent) {
@@ -700,6 +1053,13 @@
 
         function stepZoom(delta) {
             setZoomLevel((Number(honorConfig.zoom) || 100) + delta);
+        }
+
+        function setBoardOffset(axis, value) {
+            if (axis === 'x') honorConfig.boardOffsetX = Number(value) || 0;
+            if (axis === 'y') honorConfig.boardOffsetY = Number(value) || 0;
+            saveHonorConfig();
+            applyVisualVariables();
         }
 
         function handleCustomFrameUpload(event, targetKey) {
@@ -725,10 +1085,15 @@
             honorConfig.topLimit = document.getElementById('cfg_top_limit')?.value || '5';
             honorConfig.titleStyle = document.getElementById('cfg_title_style')?.value || 'style-clean';
             honorConfig.titleColor = document.getElementById('cfg_title_color')?.value || '#0f172a';
+            honorConfig.titleMainSize = document.getElementById('cfg_title_main_size')?.value || '24';
+            honorConfig.subTitleColor = document.getElementById('cfg_sub_title_color')?.value || '#991b1b';
+            honorConfig.classLineColor = document.getElementById('cfg_class_line_color')?.value || '#0f172a';
             honorConfig.studentFont = document.getElementById('cfg_student_font')?.value || "'Battambang', 'Siemreap', sans-serif";
             honorConfig.studentNameColor = document.getElementById('cfg_student_name_color')?.value || '#0f172a';
+            honorConfig.studentNameSize = document.getElementById('cfg_student_name_size')?.value || '15.5';
             honorConfig.studentAvgColor = document.getElementById('cfg_student_avg_color')?.value || '#475569';
             honorConfig.rankTextColor = document.getElementById('cfg_rank_text_color')?.value || '#ffffff';
+            honorConfig.topRankColor = document.getElementById('cfg_top_rank_color')?.value || '#dc2626';
             honorConfig.showAvgScore = document.getElementById('cfg_show_avg_score')?.value || 'yes';
             honorConfig.paperStyle = document.getElementById('cfg_paper_style')?.value || 'paper-modern';
             honorConfig.paperColor = document.getElementById('cfg_paper_color')?.value || '#cbd5e1';
@@ -741,6 +1106,9 @@
             honorConfig.nameBg = document.getElementById('cfg_name_bg')?.value || '#ffffff';
             honorConfig.badgeColor = document.getElementById('cfg_badge_color')?.value || '#0284c7';
             honorConfig.nameFrameMode = document.getElementById('cfg_name_frame_mode')?.value || 'border_around';
+            honorConfig.sigTextColor = document.getElementById('cfg_sig_text_color')?.value || '#0f172a';
+            honorConfig.sigSpaceHeight = document.getElementById('cfg_sig_space_height')?.value || '60';
+            honorConfig.showLunarLine = document.getElementById('cfg_show_lunar_line')?.value || 'yes';
             saveHonorConfig();
             applyVisualVariables();
             renderHonorBoard();
@@ -1016,10 +1384,16 @@
                 ? `<img src="${escapeHtml(honorConfig.customPaperFrameUrl)}" alt="" class="custom-paper-overlay">`
                 : '';
 
-            const titleCls = honorConfig.titleStyle === 'style-3d' ? 'style-3d' : 'style-clean';
+            const titleCls = honorConfig.titleStyle === 'style-3d'
+                ? 'style-3d'
+                : (honorConfig.titleStyle === 'style-gold' ? 'style-gold' : 'style-clean');
             const periodHeadingText = selectedPeriod === 'ប្រចាំឆ្នាំ'
                 ? 'ប្រចាំឆ្នាំ'
                 : `ប្រចាំ${selectedPeriod}`;
+
+            const lunarLineHtml = honorConfig.showLunarLine !== 'no'
+                ? `<div>ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥...</div>`
+                : '';
 
             container.innerHTML = `
                 <div class="${paperClasses}">
@@ -1046,14 +1420,14 @@
                         ${renderPodiumLayout(ranked)}
 
                         <div class="signatures-grid">
-                            <div>
+                            <div style="margin-top: 4.5em;">
                                 <div class="sig-bold">បានឃើញ និងឯកភាព</div>
                                 <div class="sig-bold">${escapeHtml(mgmtRoleText)}</div>
                                 <div class="sig-space"></div>
                                 ${principalNameText ? `<div class="sig-bold">${escapeHtml(principalNameText)}</div>` : ''}
                             </div>
                             <div>
-                                <div>ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥...</div>
+                                ${lunarLineHtml}
                                 <div>${escapeHtml(issuedLocationLine)}</div>
                                 <div class="sig-bold">គ្រូបន្ទុកថ្នាក់</div>
                                 <div class="sig-space"></div>
@@ -1181,176 +1555,326 @@
                 ).join('');
 
                 app.innerHTML = `
+                    <!-- របារក្បាលខាងលើ -->
                     <div class="sticky-header">
                         <div class="header-left">
                             <span style="font-weight:bold; font-size:15px;">🏅 តារាងកិត្តិយស</span>
                             <span class="school-pill">សាលា៖ ${escapeHtml(currentSchool?.school_name || '-')}</span>
                         </div>
                         <div class="toolbar">
+                            <select id="filter_class_id" class="header-select" onchange="onFilterChange()" title="ជ្រើសរើសថ្នាក់រៀន">
+                                ${classOptionsHtml}
+                            </select>
+                            <select id="filter_period_label" class="header-select" onchange="onFilterChange()" title="ជ្រើសរើសខែ ឬឆមាស">
+                                ${periodOptionsHtml}
+                            </select>
+                            <button type="button" class="btn btn-teal" onclick="openHonorSettingsModal()">⚙️ កំណត់រចនាប័ទ្ម</button>
                             <button type="button" class="btn btn-blue" onclick="loadHonorRollPage()">🔄 ផ្ទុកឡើងវិញ</button>
                             <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ព</button>
                         </div>
                     </div>
 
-                    <div class="control-panel">
-                        <h3>⚙️ កំណត់ទម្រង់ Font ពណ៌អក្សរ ស៊ុម និងទំហំពង្រីក/បង្រួម</h3>
-                        <div class="filter-grid">
-                            <div class="field-group">
-                                <label>ថ្នាក់រៀន</label>
-                                <select id="filter_class_id" onchange="onFilterChange()">
-                                    ${classOptionsHtml}
-                                </select>
-                            </div>
-                            <div class="field-group">
-                                <label>ខែ / ឆមាស / ប្រចាំឆ្នាំ</label>
-                                <select id="filter_period_label" onchange="onFilterChange()">
-                                    ${periodOptionsHtml}
-                                </select>
-                            </div>
-                            <div class="field-group">
-                                <label>ជម្រើសរូបថត</label>
-                                <select id="cfg_photo_mode" onchange="onConfigInputChange()">
-                                    <option value="with_photo" ${honorConfig.photoMode === 'with_photo' ? 'selected' : ''}>🖼️ មានរូបថត</option>
-                                    <option value="without_photo" ${honorConfig.photoMode === 'without_photo' ? 'selected' : ''}>📄 គ្មានរូបថត</option>
-                                </select>
-                            </div>
-                            <div class="field-group">
-                                <label>ចំនួនសិស្សបង្ហាញ</label>
-                                <select id="cfg_top_limit" onchange="onConfigInputChange()">
-                                    <option value="5" ${honorConfig.topLimit === '5' ? 'selected' : ''}>Top 5 (១ / ២-៣ / ៤-៥)</option>
-                                    <option value="3" ${honorConfig.topLimit === '3' ? 'selected' : ''}>Top 3 (១ / ២-៣)</option>
-                                    <option value="10" ${honorConfig.topLimit === '10' ? 'selected' : ''}>Top 10</option>
-                                    <option value="all" ${honorConfig.topLimit === 'all' ? 'selected' : ''}>ទាំងអស់ក្នុងថ្នាក់</option>
-                                </select>
-                            </div>
-                            <div class="field-group">
-                                <label>រចនាប័ទ្មចំណងជើង</label>
-                                <select id="cfg_title_style" onchange="onConfigInputChange()">
-                                    <option value="style-clean" ${honorConfig.titleStyle === 'style-clean' ? 'selected' : ''}>អក្សរស្អាត</option>
-                                    <option value="style-3d" ${honorConfig.titleStyle === 'style-3d' ? 'selected' : ''}>អក្សរ 3D</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="frames-grid">
-                            <div class="frame-card">
-                                <div class="frame-card-title">
-                                    <span>🔤 Font និងពណ៌អក្សរ</span>
-                                </div>
-                                <select id="cfg_student_font" onchange="onConfigInputChange()">
-                                    ${fontOptionsHtml}
-                                </select>
-                                <select id="cfg_show_avg_score" onchange="onConfigInputChange()">
-                                    <option value="yes" ${honorConfig.showAvgScore !== 'no' ? 'selected' : ''}>បង្ហាញពិន្ទុមធ្យមភាគ (9.00)</option>
-                                    <option value="no" ${honorConfig.showAvgScore === 'no' ? 'selected' : ''}>លាក់ពិន្ទុមធ្យមភាគ</option>
-                                </select>
-                                <div class="inline-row">
-                                    <span style="font-size:12px;">ឈ្មោះសិស្ស៖</span>
-                                    <input type="color" id="cfg_student_name_color" value="${escapeHtml(honorConfig.studentNameColor)}" onchange="onConfigInputChange()">
-                                    <span style="font-size:12px;">ពិន្ទុ៖</span>
-                                    <input type="color" id="cfg_student_avg_color" value="${escapeHtml(honorConfig.studentAvgColor)}" onchange="onConfigInputChange()">
-                                </div>
-                                <div class="inline-row">
-                                    <span style="font-size:12px;">ចំណងជើង៖</span>
-                                    <input type="color" id="cfg_title_color" value="${escapeHtml(honorConfig.titleColor)}" onchange="onConfigInputChange()">
-                                    <span style="font-size:12px;">លេខរៀង៖</span>
-                                    <input type="color" id="cfg_rank_text_color" value="${escapeHtml(honorConfig.rankTextColor)}" onchange="onConfigInputChange()">
-                                </div>
-                            </div>
-
-                            <div class="frame-card">
-                                <div class="frame-card-title">
-                                    <span>📜 ស៊ុមក្រដាស</span>
-                                    ${honorConfig.customPaperFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPaperFrameUrl')">លុបរូបស៊ុម</button>` : ''}
-                                </div>
-                                <select id="cfg_paper_style" onchange="onConfigInputChange()">
-                                    <option value="paper-modern" ${honorConfig.paperStyle === 'paper-modern' ? 'selected' : ''}>ស៊ុមក្រដាសសាមញ្ញ (Modern)</option>
-                                    <option value="paper-royal" ${honorConfig.paperStyle === 'paper-royal' ? 'selected' : ''}>ស៊ុមក្រដាសគែមទ្វេ (Royal)</option>
-                                    <option value="paper-classic" ${honorConfig.paperStyle === 'paper-classic' ? 'selected' : ''}>ស៊ុមក្រដាសបុរាណ (Classic)</option>
-                                </select>
-                                <div class="inline-row">
-                                    <span style="font-size:12px;">គែម៖</span>
-                                    <input type="color" id="cfg_paper_color" value="${escapeHtml(honorConfig.paperColor)}" onchange="onConfigInputChange()">
-                                    <span style="font-size:12px;">ផ្ទៃ៖</span>
-                                    <input type="color" id="cfg_paper_bg" value="${escapeHtml(honorConfig.paperBg)}" onchange="onConfigInputChange()">
-                                </div>
-                                <div class="field-group">
-                                    <label>បញ្ចូលរូបស៊ុមក្រដាសផ្ទាល់ខ្លួន</label>
-                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPaperFrameUrl')">
-                                </div>
-                            </div>
-
-                            <div class="frame-card">
-                                <div class="frame-card-title">
-                                    <span>🖼️ ស៊ុមរូបថត</span>
-                                    <div class="inline-row" style="gap:4px;">
-                                        ${Object.keys(localStudentPhotoMap).length > 0 ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearAllLocalStudentPhotos()">កំណត់រូបសិស្សឡើងវិញ</button>` : ''}
-                                        ${honorConfig.customPhotoFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPhotoFrameUrl')">លុបរូបស៊ុម</button>` : ''}
-                                    </div>
-                                </div>
-                                <select id="cfg_photo_shape" onchange="onConfigInputChange()">
-                                    <option value="rect" ${honorConfig.photoShape === 'rect' ? 'selected' : ''}>រូបថតការ៉េ/ចតុកោណ</option>
-                                    <option value="circle" ${honorConfig.photoShape === 'circle' ? 'selected' : ''}>រូបថតរង្វង់ (Circle)</option>
-                                </select>
-                                <select id="cfg_photo_frame_mode" onchange="onConfigInputChange()">
-                                    <option value="border_around" ${honorConfig.photoFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញរូបថត (មិនបាំងរូប)</option>
-                                    <option value="multiply" ${honorConfig.photoFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
-                                    <option value="overlay" ${honorConfig.photoFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើរូបថត (PNG ថ្លា)</option>
-                                </select>
-                                <div class="inline-row">
-                                    <span style="font-size:12px;">ពណ៌ស៊ុមរូបថត៖</span>
-                                    <input type="color" id="cfg_photo_color" value="${escapeHtml(honorConfig.photoColor)}" onchange="onConfigInputChange()">
-                                </div>
-                                <div class="field-group">
-                                    <label>បញ្ចូលរូបស៊ុមរូបថតផ្ទាល់ខ្លួន</label>
-                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPhotoFrameUrl')">
-                                </div>
-                                <div id="photo-debug-status" class="debug-status"></div>
-                            </div>
-
-                            <div class="frame-card">
-                                <div class="frame-card-title">
-                                    <span>🏷️ ស៊ុមឈ្មោះ</span>
-                                    ${honorConfig.customNameFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customNameFrameUrl')">លុបរូបស៊ុម</button>` : ''}
-                                </div>
-                                <select id="cfg_name_style" onchange="onConfigInputChange()">
-                                    <option value="capsule" ${honorConfig.nameStyle === 'capsule' ? 'selected' : ''}>បន្ទះឈ្មោះមានរង្វង់លេខ</option>
-                                    <option value="ornate" ${honorConfig.nameStyle === 'ornate' ? 'selected' : ''}>ស៊ុមឈ្មោះចតុកោណ</option>
-                                    <option value="double" ${honorConfig.nameStyle === 'double' ? 'selected' : ''}>ស៊ុមឈ្មោះគែមទ្វេ (Double)</option>
-                                </select>
-                                <select id="cfg_name_frame_mode" onchange="onConfigInputChange()">
-                                    <option value="border_around" ${honorConfig.nameFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញឈ្មោះ (មិនបាំងអក្សរ)</option>
-                                    <option value="multiply" ${honorConfig.nameFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
-                                    <option value="overlay" ${honorConfig.nameFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើឈ្មោះ (PNG ថ្លា)</option>
-                                </select>
-                                <div class="inline-row">
-                                    <span style="font-size:12px;">គែម៖</span>
-                                    <input type="color" id="cfg_name_color" value="${escapeHtml(honorConfig.nameColor)}" onchange="onConfigInputChange()">
-                                    <span style="font-size:12px;">ផ្ទៃ៖</span>
-                                    <input type="color" id="cfg_name_bg" value="${escapeHtml(honorConfig.nameBg)}" onchange="onConfigInputChange()">
-                                    <span style="font-size:12px;">រង្វង់លេខ៖</span>
-                                    <input type="color" id="cfg_badge_color" value="${escapeHtml(honorConfig.badgeColor)}" onchange="onConfigInputChange()">
-                                </div>
-                                <div class="field-group">
-                                    <label>បញ្ចូលរូបស៊ុមឈ្មោះផ្ទាល់ខ្លួន</label>
-                                    <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customNameFrameUrl')">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="zoom-bar">
-                            <span style="font-size:12.5px; font-weight:bold; color:#334155;">🔍 ពង្រីក / បង្រួម៖</span>
-                            <button type="button" class="btn btn-light" onclick="stepZoom(-10)">➖ បង្រួម</button>
-                            <input id="zoom_range_input" type="range" min="60" max="140" step="5" value="${honorConfig.zoom}" oninput="setZoomLevel(this.value)">
-                            <button type="button" class="btn btn-light" onclick="stepZoom(10)">➕ ពង្រីក</button>
-                            <span id="zoom_percent_text" class="zoom-label">${honorConfig.zoom}%</span>
-                            <button type="button" class="btn btn-slate" onclick="setZoomLevel(100)">↺ 100%</button>
-                        </div>
-                    </div>
-
+                    <!-- ផ្ទាំងតារាងកិត្តិយស -->
                     <div class="board-viewport">
                         <div class="honor-board-outer">
                             <div id="honor-board-container"></div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Popup លោតបង្ហាញហ្វមកំណត់ទម្រង់ Font ពណ៌អក្សរ ស៊ុម និងពង្រីក/បង្រួម ឆ្វេង-ស្តាំ លើ-ក្រោម -->
+                    <div id="honor-settings-modal" class="modal-backdrop" onclick="if(event.target===this) closeHonorSettingsModal()">
+                        <div class="modal-card">
+                            <div class="modal-header">
+                                <h3>⚙️ កំណត់ទម្រង់ ស៊ុមក្រដាស ស៊ុមរូបថត ស៊ុមឈ្មោះ ផ្ទៃ & ទីតាំង ឆ្វេង-ស្តាំ លើ-ក្រោម</h3>
+                                <button type="button" class="modal-close-btn" onclick="closeHonorSettingsModal()" title="បិទ">✕</button>
+                            </div>
+
+                            <div class="modal-body">
+                                <div class="filter-grid">
+                                    <div class="field-group">
+                                        <label>ជម្រើសរូបថត</label>
+                                        <select id="cfg_photo_mode" onchange="onConfigInputChange()">
+                                            <option value="with_photo" ${honorConfig.photoMode === 'with_photo' ? 'selected' : ''}>🖼️ មានរូបថត</option>
+                                            <option value="without_photo" ${honorConfig.photoMode === 'without_photo' ? 'selected' : ''}>📄 គ្មានរូបថត</option>
+                                        </select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label>ចំនួនសិស្សបង្ហាញ</label>
+                                        <select id="cfg_top_limit" onchange="onConfigInputChange()">
+                                            <option value="5" ${honorConfig.topLimit === '5' ? 'selected' : ''}>Top 5 (១ / ២-៣ / ៤-៥)</option>
+                                            <option value="3" ${honorConfig.topLimit === '3' ? 'selected' : ''}>Top 3 (១ / ២-៣)</option>
+                                            <option value="10" ${honorConfig.topLimit === '10' ? 'selected' : ''}>Top 10</option>
+                                            <option value="all" ${honorConfig.topLimit === 'all' ? 'selected' : ''}>ទាំងអស់ក្នុងថ្នាក់</option>
+                                        </select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label>រចនាប័ទ្មចំណងជើង</label>
+                                        <select id="cfg_title_style" onchange="onConfigInputChange()">
+                                            <option value="style-clean" ${honorConfig.titleStyle === 'style-clean' ? 'selected' : ''}>អក្សរស្អាត</option>
+                                            <option value="style-3d" ${honorConfig.titleStyle === 'style-3d' ? 'selected' : ''}>អក្សរ 3D</option>
+                                            <option value="style-gold" ${honorConfig.titleStyle === 'style-gold' ? 'selected' : ''}>អក្សរមាសភ្លឺ (Gold)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="frames-grid">
+                                    <!-- កាតទី ១៖ Font និងពណ៌អក្សរ -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>🔤 ១. Font និងពណ៌អក្សរ</span>
+                                        </div>
+                                        <select id="cfg_student_font" onchange="onConfigInputChange()">
+                                            ${fontOptionsHtml}
+                                        </select>
+                                        <select id="cfg_show_avg_score" onchange="onConfigInputChange()">
+                                            <option value="yes" ${honorConfig.showAvgScore !== 'no' ? 'selected' : ''}>បង្ហាញពិន្ទុមធ្យមភាគ (9.00)</option>
+                                            <option value="no" ${honorConfig.showAvgScore === 'no' ? 'selected' : ''}>លាក់ពិន្ទុមធ្យមភាគ</option>
+                                        </select>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ឈ្មោះសិស្ស៖</span>
+                                            <input type="color" id="cfg_student_name_color" value="${escapeHtml(honorConfig.studentNameColor)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">ពិន្ទុ៖</span>
+                                            <input type="color" id="cfg_student_avg_color" value="${escapeHtml(honorConfig.studentAvgColor)}" onchange="onConfigInputChange()">
+                                        </div>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ចំណងជើង៖</span>
+                                            <input type="color" id="cfg_title_color" value="${escapeHtml(honorConfig.titleColor)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">លេខរៀង៖</span>
+                                            <input type="color" id="cfg_rank_text_color" value="${escapeHtml(honorConfig.rankTextColor)}" onchange="onConfigInputChange()">
+                                        </div>
+                                    </div>
+
+                                    <!-- កាតទី ២៖ ស៊ុមក្រដាស -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>📜 ២. ស៊ុមក្រដាស</span>
+                                            ${honorConfig.customPaperFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPaperFrameUrl')">លុបរូបស៊ុម</button>` : ''}
+                                        </div>
+                                        <select id="cfg_paper_style" onchange="onConfigInputChange()">
+                                            <option value="paper-modern" ${honorConfig.paperStyle === 'paper-modern' ? 'selected' : ''}>ស៊ុមក្រដាសសាមញ្ញ (Modern)</option>
+                                            <option value="paper-royal" ${honorConfig.paperStyle === 'paper-royal' ? 'selected' : ''}>ស៊ុមក្រដាសគែមទ្វេ (Royal)</option>
+                                            <option value="paper-classic" ${honorConfig.paperStyle === 'paper-classic' ? 'selected' : ''}>ស៊ុមក្រដាសបុរាណ (Classic)</option>
+                                        </select>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">គែម៖</span>
+                                            <input type="color" id="cfg_paper_color" value="${escapeHtml(honorConfig.paperColor)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">ផ្ទៃ៖</span>
+                                            <input type="color" id="cfg_paper_bg" value="${escapeHtml(honorConfig.paperBg)}" onchange="onConfigInputChange()">
+                                        </div>
+                                        <div class="field-group">
+                                            <label>បញ្ចូលរូបស៊ុមក្រដាសផ្ទាល់ខ្លួន</label>
+                                            <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPaperFrameUrl')">
+                                        </div>
+                                        <div class="transform-box">
+                                            <div class="transform-box-head">
+                                                <span>📐 ទំហំ & ទីតាំងស៊ុមក្រដាស</span>
+                                                <button type="button" class="mini-reset-btn" onclick="resetTransformGroup('paperFrame')">↺ ដើម</button>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ពង្រីក/បង្រួម</span>
+                                                <input type="range" id="paper_scale_input" min="70" max="140" step="1" value="${honorConfig.paperFrameScale}" oninput="updateTransformSetting('paperFrame','Scale',this.value)">
+                                                <span id="paper_scale_val" class="slider-val">${honorConfig.paperFrameScale}%</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ឆ្វេង / ស្តាំ</span>
+                                                <input type="range" id="paper_x_input" min="-80" max="80" step="1" value="${honorConfig.paperFrameX}" oninput="updateTransformSetting('paperFrame','X',this.value)">
+                                                <span id="paper_x_val" class="slider-val">${honorConfig.paperFrameX}px</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>លើ / ក្រោម</span>
+                                                <input type="range" id="paper_y_input" min="-80" max="80" step="1" value="${honorConfig.paperFrameY}" oninput="updateTransformSetting('paperFrame','Y',this.value)">
+                                                <span id="paper_y_val" class="slider-val">${honorConfig.paperFrameY}px</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- កាតទី ៣៖ ស៊ុមរូបថត -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>🖼️ ៣. ស៊ុមរូបថត</span>
+                                            <div class="inline-row" style="gap:4px;">
+                                                ${Object.keys(localStudentPhotoMap).length > 0 ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearAllLocalStudentPhotos()">កំណត់រូបឡើងវិញ</button>` : ''}
+                                                ${honorConfig.customPhotoFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customPhotoFrameUrl')">លុបស៊ុម</button>` : ''}
+                                            </div>
+                                        </div>
+                                        <select id="cfg_photo_shape" onchange="onConfigInputChange()">
+                                            <option value="rect" ${honorConfig.photoShape === 'rect' ? 'selected' : ''}>រូបថតការ៉េ/ចតុកោណ</option>
+                                            <option value="circle" ${honorConfig.photoShape === 'circle' ? 'selected' : ''}>រូបថតរង្វង់ (Circle)</option>
+                                        </select>
+                                        <select id="cfg_photo_frame_mode" onchange="onConfigInputChange()">
+                                            <option value="border_around" ${honorConfig.photoFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញរូបថត (មិនបាំងរូប)</option>
+                                            <option value="multiply" ${honorConfig.photoFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
+                                            <option value="overlay" ${honorConfig.photoFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើរូបថត (PNG ថ្លា)</option>
+                                        </select>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ពណ៌ស៊ុម៖</span>
+                                            <input type="color" id="cfg_photo_color" value="${escapeHtml(honorConfig.photoColor)}" onchange="onConfigInputChange()">
+                                            <span id="photo-debug-status" class="debug-status"></span>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>បញ្ចូលរូបស៊ុមរូបថតផ្ទាល់ខ្លួន</label>
+                                            <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customPhotoFrameUrl')">
+                                        </div>
+                                        <div class="transform-box">
+                                            <div class="transform-box-head">
+                                                <span>📐 ទំហំ & ទីតាំងស៊ុមរូបថត</span>
+                                                <button type="button" class="mini-reset-btn" onclick="resetTransformGroup('photoFrame')">↺ ដើម</button>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ពង្រីក/បង្រួម</span>
+                                                <input type="range" id="photo_scale_input" min="60" max="160" step="1" value="${honorConfig.photoFrameScale}" oninput="updateTransformSetting('photoFrame','Scale',this.value)">
+                                                <span id="photo_scale_val" class="slider-val">${honorConfig.photoFrameScale}%</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ឆ្វេង / ស្តាំ</span>
+                                                <input type="range" id="photo_x_input" min="-50" max="50" step="1" value="${honorConfig.photoFrameX}" oninput="updateTransformSetting('photoFrame','X',this.value)">
+                                                <span id="photo_x_val" class="slider-val">${honorConfig.photoFrameX}px</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>លើ / ក្រោម</span>
+                                                <input type="range" id="photo_y_input" min="-50" max="50" step="1" value="${honorConfig.photoFrameY}" oninput="updateTransformSetting('photoFrame','Y',this.value)">
+                                                <span id="photo_y_val" class="slider-val">${honorConfig.photoFrameY}px</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- កាតទី ៤៖ ស៊ុមឈ្មោះ -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>🏷️ ៤. ស៊ុមឈ្មោះ</span>
+                                            ${honorConfig.customNameFrameUrl ? `<button type="button" class="btn btn-light" style="padding:3px 8px;font-size:11px;" onclick="clearCustomFrame('customNameFrameUrl')">លុបស៊ុម</button>` : ''}
+                                        </div>
+                                        <select id="cfg_name_style" onchange="onConfigInputChange()">
+                                            <option value="capsule" ${honorConfig.nameStyle === 'capsule' ? 'selected' : ''}>បន្ទះឈ្មោះមានរង្វង់លេខ</option>
+                                            <option value="ornate" ${honorConfig.nameStyle === 'ornate' ? 'selected' : ''}>ស៊ុមឈ្មោះចតុកោណ</option>
+                                            <option value="double" ${honorConfig.nameStyle === 'double' ? 'selected' : ''}>ស៊ុមឈ្មោះគែមទ្វេ (Double)</option>
+                                        </select>
+                                        <select id="cfg_name_frame_mode" onchange="onConfigInputChange()">
+                                            <option value="border_around" ${honorConfig.nameFrameMode === 'border_around' ? 'selected' : ''}>ដាក់ព័ទ្ធជុំវិញឈ្មោះ (មិនបាំងអក្សរ)</option>
+                                            <option value="multiply" ${honorConfig.nameFrameMode === 'multiply' ? 'selected' : ''}>បំបាត់ផ្ទៃសស៊ុម (Multiply)</option>
+                                            <option value="overlay" ${honorConfig.nameFrameMode === 'overlay' ? 'selected' : ''}>គ្របពីលើឈ្មោះ (PNG ថ្លា)</option>
+                                        </select>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">គែម៖</span>
+                                            <input type="color" id="cfg_name_color" value="${escapeHtml(honorConfig.nameColor)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">ផ្ទៃ៖</span>
+                                            <input type="color" id="cfg_name_bg" value="${escapeHtml(honorConfig.nameBg)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">រង្វង់៖</span>
+                                            <input type="color" id="cfg_badge_color" value="${escapeHtml(honorConfig.badgeColor)}" onchange="onConfigInputChange()">
+                                        </div>
+                                        <div class="field-group">
+                                            <label>បញ្ចូលរូបស៊ុមឈ្មោះផ្ទាល់ខ្លួន</label>
+                                            <input type="file" accept="image/*" onchange="handleCustomFrameUpload(event, 'customNameFrameUrl')">
+                                        </div>
+                                        <div class="transform-box">
+                                            <div class="transform-box-head">
+                                                <span>📐 ទំហំ & ទីតាំងស៊ុមឈ្មោះ</span>
+                                                <button type="button" class="mini-reset-btn" onclick="resetTransformGroup('nameFrame')">↺ ដើម</button>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ពង្រីក/បង្រួម</span>
+                                                <input type="range" id="name_scale_input" min="60" max="160" step="1" value="${honorConfig.nameFrameScale}" oninput="updateTransformSetting('nameFrame','Scale',this.value)">
+                                                <span id="name_scale_val" class="slider-val">${honorConfig.nameFrameScale}%</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>ឆ្វេង / ស្តាំ</span>
+                                                <input type="range" id="name_x_input" min="-60" max="60" step="1" value="${honorConfig.nameFrameX}" oninput="updateTransformSetting('nameFrame','X',this.value)">
+                                                <span id="name_x_val" class="slider-val">${honorConfig.nameFrameX}px</span>
+                                            </div>
+                                            <div class="slider-row">
+                                                <span>លើ / ក្រោម</span>
+                                                <input type="range" id="name_y_input" min="-50" max="50" step="1" value="${honorConfig.nameFrameY}" oninput="updateTransformSetting('nameFrame','Y',this.value)">
+                                                <span id="name_y_val" class="slider-val">${honorConfig.nameFrameY}px</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- កាតទី ៥៖ ក្បាលទំព័រ & ចំណងជើង -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>👑 ៥. ក្បាលទំព័រ & ចំណងជើង</span>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>ទំហំអក្សរ «តារាងកិត្តិយស»</label>
+                                            <select id="cfg_title_main_size" onchange="onConfigInputChange()">
+                                                <option value="20" ${honorConfig.titleMainSize === '20' ? 'selected' : ''}>តូចល្មម (20px)</option>
+                                                <option value="24" ${honorConfig.titleMainSize === '24' ? 'selected' : ''}>ស្តង់ដារ (24px)</option>
+                                                <option value="28" ${honorConfig.titleMainSize === '28' ? 'selected' : ''}>ធំ (28px)</option>
+                                                <option value="32" ${honorConfig.titleMainSize === '32' ? 'selected' : ''}>ធំណាស់ (32px)</option>
+                                            </select>
+                                        </div>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ពណ៌ខែ/ឆ្នាំ៖</span>
+                                            <input type="color" id="cfg_sub_title_color" value="${escapeHtml(honorConfig.subTitleColor)}" onchange="onConfigInputChange()">
+                                            <span style="font-size:12px;">ពណ៌ថ្នាក់៖</span>
+                                            <input type="color" id="cfg_class_line_color" value="${escapeHtml(honorConfig.classLineColor)}" onchange="onConfigInputChange()">
+                                        </div>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ពណ៌លេខលើរូប (១,២...)៖</span>
+                                            <input type="color" id="cfg_top_rank_color" value="${escapeHtml(honorConfig.topRankColor)}" onchange="onConfigInputChange()">
+                                        </div>
+                                    </div>
+
+                                    <!-- កាតទី ៦៖ ទំហំឈ្មោះ & ហត្ថលេខា -->
+                                    <div class="frame-card">
+                                        <div class="frame-card-title">
+                                            <span>✍️ ៦. ទំហំឈ្មោះ & ហត្ថលេខា</span>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>ទំហំអក្សរឈ្មោះសិស្ស</label>
+                                            <select id="cfg_student_name_size" onchange="onConfigInputChange()">
+                                                <option value="13.5" ${honorConfig.studentNameSize === '13.5' ? 'selected' : ''}>តូច (13.5px)</option>
+                                                <option value="15.5" ${honorConfig.studentNameSize === '15.5' ? 'selected' : ''}>ស្តង់ដារ (15.5px)</option>
+                                                <option value="17.5" ${honorConfig.studentNameSize === '17.5' ? 'selected' : ''}>ធំ (17.5px)</option>
+                                                <option value="19.5" ${honorConfig.studentNameSize === '19.5' ? 'selected' : ''}>ធំច្បាស់ (19.5px)</option>
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>គម្លាតប្រអប់ហត្ថលេខា</label>
+                                            <select id="cfg_sig_space_height" onchange="onConfigInputChange()">
+                                                <option value="40" ${honorConfig.sigSpaceHeight === '40' ? 'selected' : ''}>តូច (40px)</option>
+                                                <option value="60" ${honorConfig.sigSpaceHeight === '60' ? 'selected' : ''}>ស្តង់ដារ (60px)</option>
+                                                <option value="80" ${honorConfig.sigSpaceHeight === '80' ? 'selected' : ''}>ធំទូលាយ (80px)</option>
+                                            </select>
+                                        </div>
+                                        <div class="inline-row">
+                                            <span style="font-size:12px;">ពណ៌ហត្ថលេខា៖</span>
+                                            <input type="color" id="cfg_sig_text_color" value="${escapeHtml(honorConfig.sigTextColor)}" onchange="onConfigInputChange()">
+                                            <select id="cfg_show_lunar_line" onchange="onConfigInputChange()" style="width:auto; flex:1;">
+                                                <option value="yes" ${honorConfig.showLunarLine !== 'no' ? 'selected' : ''}>បង្ហាញថ្ងៃចន្ទគតិ</option>
+                                                <option value="no" ${honorConfig.showLunarLine === 'no' ? 'selected' : ''}>លាក់ថ្ងៃចន្ទគតិ</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- របារពង្រីក/បង្រួម និងរំកិលផ្ទៃតារាងទាំងមូល (ឆ្វេង-ស្តាំ លើ-ក្រោម) -->
+                                <div class="zoom-bar">
+                                    <span style="font-size:12.5px; font-weight:bold; color:#0284c7;">📄 ផ្ទៃតារាងទាំងមូល៖</span>
+                                    <div class="inline-row">
+                                        <button type="button" class="btn btn-light" style="padding:4px 8px;" onclick="stepZoom(-5)">➖</button>
+                                        <input id="zoom_range_input" type="range" min="60" max="140" step="5" value="${honorConfig.zoom}" oninput="setZoomLevel(this.value)">
+                                        <button type="button" class="btn btn-light" style="padding:4px 8px;" onclick="stepZoom(5)">➕</button>
+                                        <span id="zoom_percent_text" class="zoom-label">${honorConfig.zoom}%</span>
+                                    </div>
+                                    <div class="inline-row">
+                                        <span style="font-size:12px; font-weight:bold; color:#334155;">ឆ្វេង/ស្តាំ៖</span>
+                                        <input id="board_x_input" type="range" min="-150" max="150" step="2" value="${honorConfig.boardOffsetX}" oninput="setBoardOffset('x', this.value)">
+                                        <span id="board_x_val" class="zoom-label">${honorConfig.boardOffsetX}px</span>
+                                    </div>
+                                    <div class="inline-row">
+                                        <span style="font-size:12px; font-weight:bold; color:#334155;">លើ/ក្រោម៖</span>
+                                        <input id="board_y_input" type="range" min="-150" max="150" step="2" value="${honorConfig.boardOffsetY}" oninput="setBoardOffset('y', this.value)">
+                                        <span id="board_y_val" class="zoom-label">${honorConfig.boardOffsetY}px</span>
+                                    </div>
+                                    <button type="button" class="btn btn-slate" style="padding:5px 10px;" onclick="resetBoardTransform()">↺ 100% / 0px</button>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-light" onclick="resetHonorConfigToDefault()">♻️ កំណត់ដើមវិញទាំងអស់</button>
+                                <button type="button" class="btn btn-teal" onclick="closeHonorSettingsModal()">✓ រួចរាល់</button>
+                            </div>
                         </div>
                     </div>
                 `;

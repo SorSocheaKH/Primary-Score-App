@@ -14,12 +14,14 @@
             display: flex;
             min-height: 100vh;
             color: #1e293b;
+            font-size: 13.5px;
+            overflow-x: hidden;
         }
 
-        /* ─── SIDEBAR ─── */
+        /* ─── SIDEBAR (បង្រួមឱ្យតូចស្អាត 255px) ─── */
         .sidebar {
-            width: 300px;
-            min-width: 300px;
+            width: 255px;
+            min-width: 255px;
             background: #0f172a;
             color: #e2e8f0;
             display: flex;
@@ -28,32 +30,54 @@
             height: 100vh;
             position: sticky;
             top: 0;
-            z-index: 110;
+            z-index: 120;
             border-right: 1px solid #1e293b;
+            transition: transform 0.25s ease;
         }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 115;
+            backdrop-filter: blur(2px);
+        }
+        .sidebar-backdrop.show { display: block; }
+
         .brand {
-            padding: 15px 20px;
-            min-height: 70px;
+            padding: 12px 16px;
+            min-height: 58px;
             display: flex;
-            flex-direction: column;
-            justify-content: center;
+            align-items: center;
+            justify-content: space-between;
             border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .brand h2 { font-size: 17px; color: #38bdf8; line-height: 1.3; }
-        .brand p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+        .brand h2 { font-size: 15px; color: #38bdf8; line-height: 1.3; }
+        .brand p { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+        .close-sidebar-btn {
+            display: none;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
 
-        .nav-scroll { overflow-y: auto; flex: 1; padding: 10px 0; }
+        .nav-scroll { overflow-y: auto; flex: 1; padding: 6px 0; }
         .nav-item { list-style: none; }
         .nav-link {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 11px 18px;
+            padding: 8px 14px;
             color: #cbd5e1;
             text-decoration: none;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
-            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+            transition: all 0.15s ease;
             border-left: 3px solid transparent;
         }
         .nav-link:hover, .nav-link.active {
@@ -67,7 +91,7 @@
             display: none;
         }
         .sub-menu.open { display: block; }
-        .sub-menu .nav-link { padding: 9px 18px 9px 38px; font-size: 13px; color: #94a3b8; }
+        .sub-menu .nav-link { padding: 7px 14px 7px 30px; font-size: 12.2px; color: #94a3b8; }
         .sub-menu .nav-link:hover, .sub-menu .nav-link.active {
             color: #38bdf8;
             background: #0f172a;
@@ -75,7 +99,7 @@
         }
 
         .logout-box {
-            padding: 14px 18px;
+            padding: 10px 14px;
             border-top: 1px solid rgba(255,255,255,0.1);
             background: #0f172a;
         }
@@ -85,10 +109,10 @@
             background: #ef4444;
             color: #fff;
             text-decoration: none;
-            padding: 9px;
-            border-radius: 8px;
+            padding: 7px;
+            border-radius: 7px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13px;
         }
         .logout-btn:hover { background: #dc2626; }
 
@@ -101,37 +125,54 @@
             padding: 0;
         }
 
-        /* ─── HEADER ─── */
+        /* ─── HEADER (Compact Topbar) ─── */
         .topbar {
             position: sticky;
             top: 0;
             z-index: 100;
             width: 100%;
-            min-height: 70px;
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            padding: 12px 24px;
+            min-height: 58px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 8px 18px;
             border-bottom: 1px solid #e2e8f0;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
+        }
+        .mobile-menu-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
         }
 
         .content-body {
-            padding: 20px 24px 28px 24px;
+            padding: 14px 18px 22px 18px;
             flex: 1;
+            max-width: 1560px;
+            width: 100%;
+            margin: 0 auto;
         }
 
-        .user-badge { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px; }
-        .user-badge img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #38bdf8; }
+        .user-badge { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 13px; }
+        .user-badge img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #38bdf8; }
         .expiry-pill {
-            padding: 6px 12px;
+            padding: 4px 10px;
             border-radius: 999px;
-            font-size: 12.5px;
+            font-size: 11.5px;
             font-weight: bold;
             background: #f1f5f9;
             color: #475569;
@@ -141,80 +182,84 @@
         .school-switcher-box {
             display: none;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             background: #e0f2fe;
-            padding: 5px 12px;
+            padding: 4px 10px;
             border-radius: 999px;
             border: 1px solid #7dd3fc;
         }
         .school-switcher-box span {
-            font-size: 12.5px;
+            font-size: 11.5px;
             font-weight: bold;
             color: #0369a1;
             white-space: nowrap;
         }
         .school-switcher-box select {
-            padding: 4px 10px;
+            padding: 3px 8px;
             border-radius: 999px;
             border: 1px solid #38bdf8;
-            font-size: 12.5px;
+            font-size: 11.5px;
             font-weight: bold;
             color: #0f172a;
             background: #ffffff;
             cursor: pointer;
             outline: none;
-            max-width: 240px;
-        }
-        .school-switcher-box select:focus {
-            border-color: #0284c7;
-            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+            max-width: 200px;
         }
 
         .panel {
             background: #fff;
-            padding: 24px;
+            padding: 18px;
             border-radius: 12px;
             border: 1px solid #e2e8f0;
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
             display: none;
         }
         .panel.active { display: block; }
-        .panel h2 { font-size: 19px; color: #0f172a; margin-bottom: 10px; }
-        .panel p.desc { font-size: 14px; color: #475569; margin-bottom: 16px; }
+        .panel iframe {
+            width: 100% !important;
+            height: calc(100vh - 86px) !important;
+            min-height: 620px !important;
+            border: none !important;
+            display: block !important;
+        }
+        .panel h2 { font-size: 17px; color: #0f172a; margin-bottom: 8px; }
+        .panel p.desc { font-size: 13px; color: #475569; margin-bottom: 14px; }
         .form-box {
-            margin-bottom: 22px;
-            padding: 18px;
+            margin-bottom: 16px;
+            padding: 14px;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
         }
         .grid-inputs {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 10px;
         }
         input, select {
-            padding: 10px;
+            padding: 8px 10px;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             font-family: inherit;
-            font-size: 14px;
+            font-size: 13px;
         }
         .btn-submit {
-            margin-top: 12px;
-            padding: 10px 18px;
+            margin-top: 10px;
+            padding: 8px 16px;
             color: #fff;
             border: none;
             border-radius: 6px;
             cursor: pointer;
             font-weight: bold;
             font-family: inherit;
+            font-size: 13px;
         }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; font-size: 13px; }
         th { background: #f8fafc; font-weight: bold; }
 
         /* ═══════════════════════════════════════════════════════════
-           DASHBOARD HOME WEB APP & CHARTS STYLES
+           COMPACT & RESPONSIVE DASHBOARD HOME STYLES
            ═══════════════════════════════════════════════════════════ */
         #dashboard-home.panel {
             background: transparent;
@@ -224,55 +269,56 @@
         }
         .dash-hero {
             background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0284c7 100%);
-            border-radius: 18px;
-            padding: 22px 26px;
+            border-radius: 14px;
+            padding: 14px 18px;
             color: #fff;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+            gap: 12px;
             flex-wrap: wrap;
-            box-shadow: 0 10px 25px rgba(30, 58, 138, 0.16);
-            margin-bottom: 18px;
+            box-shadow: 0 6px 18px rgba(30, 58, 138, 0.14);
+            margin-bottom: 12px;
             position: relative;
             overflow: hidden;
         }
         .dash-hero::after {
             content: "";
             position: absolute;
-            right: -30px;
-            top: -30px;
-            width: 220px;
-            height: 220px;
+            right: -25px;
+            top: -25px;
+            width: 170px;
+            height: 170px;
             background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
             border-radius: 50%;
             pointer-events: none;
         }
-        .dash-hero-left { display: flex; align-items: center; gap: 16px; z-index: 2; }
+        .dash-hero-left { display: flex; align-items: center; gap: 12px; z-index: 2; }
         .dash-school-logo {
-            width: 64px;
-            height: 64px;
-            border-radius: 14px;
+            width: 48px;
+            height: 48px;
+            border-radius: 11px;
             background: #fff;
-            padding: 5px;
+            padding: 4px;
             object-fit: contain;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.16);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 22px;
+            flex-shrink: 0;
         }
-        .dash-greeting { font-size: 18px; font-weight: bold; margin-bottom: 3px; }
-        .dash-sub { font-size: 13px; color: #bae6fd; }
-        .dash-hero-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; z-index: 2; }
+        .dash-greeting { font-size: clamp(15px, 2vw, 17px); font-weight: bold; margin-bottom: 2px; }
+        .dash-sub { font-size: 12px; color: #bae6fd; }
+        .dash-hero-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 2; }
         .dash-class-select {
-            padding: 9px 14px;
-            border-radius: 10px;
+            padding: 6px 11px;
+            border-radius: 8px;
             border: 1px solid rgba(255,255,255,0.35);
-            background: rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.15);
             color: #fff;
             font-family: inherit;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: bold;
             outline: none;
             cursor: pointer;
@@ -280,123 +326,124 @@
         }
         .dash-class-select option { background: #0f172a; color: #fff; }
 
-        /* Quick Action Shortcuts */
+        /* Quick Action Shortcuts (Compact) */
         .quick-actions-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-            gap: 10px;
-            margin-bottom: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
         }
         .qa-card-btn {
             background: #fff;
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 11px 13px;
+            border-radius: 10px;
+            padding: 8px 10px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             font-family: inherit;
-            font-size: 13px;
+            font-size: 12.2px;
             font-weight: bold;
             color: #1e293b;
             cursor: pointer;
-            transition: all 0.16s ease;
-            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.03);
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
             text-align: left;
         }
         .qa-card-btn:hover {
-            transform: translateY(-2px);
+            transform: translateY(-1px);
             border-color: #0284c7;
             background: #f0f9ff;
             color: #0369a1;
-            box-shadow: 0 6px 14px rgba(2, 132, 199, 0.12);
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.1);
         }
         .qa-badge-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 17px;
+            font-size: 14px;
             flex-shrink: 0;
         }
 
-        /* KPI Cards */
+        /* KPI Cards (Compact) */
         .kpi-cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 14px;
-            margin-bottom: 18px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
         }
         .kpi-card {
             background: #fff;
             border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 16px 18px;
+            border-radius: 12px;
+            padding: 12px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
         }
-        .kpi-title { font-size: 12.5px; color: #64748b; font-weight: bold; margin-bottom: 4px; }
-        .kpi-num { font-size: 24px; font-weight: bold; color: #0f172a; line-height: 1.2; }
-        .kpi-sub { font-size: 11.5px; font-weight: bold; margin-top: 4px; }
+        .kpi-title { font-size: 11.5px; color: #64748b; font-weight: bold; margin-bottom: 2px; }
+        .kpi-num { font-size: clamp(18px, 2.2vw, 21px); font-weight: bold; color: #0f172a; line-height: 1.2; }
+        .kpi-sub { font-size: 11px; font-weight: bold; margin-top: 2px; }
         .kpi-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            font-size: 18px;
             flex-shrink: 0;
         }
 
-        /* Charts Layout */
+        /* Charts Layout (Compact) */
         .charts-row-top {
             display: grid;
             grid-template-columns: 1.55fr 1fr;
-            gap: 16px;
-            margin-bottom: 16px;
+            gap: 12px;
+            margin-bottom: 12px;
         }
         .charts-row-bottom {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
-        @media (max-width: 960px) {
-            .charts-row-top, .charts-row-bottom { grid-template-columns: 1fr; }
+            gap: 12px;
         }
         .chart-panel {
             background: #fff;
             border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 16px 18px;
-            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            border-radius: 13px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
             display: flex;
             flex-direction: column;
+            min-width: 0;
         }
         .chart-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
+            gap: 8px;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
             border-bottom: 1px solid #f1f5f9;
         }
-        .chart-header h3 { font-size: 14.5px; color: #1e293b; }
+        .chart-header h3 { font-size: 13.5px; color: #1e293b; }
         .chart-tag {
-            font-size: 11px;
+            font-size: 10.5px;
             background: #f1f5f9;
             color: #475569;
-            padding: 3px 10px;
+            padding: 2px 8px;
             border-radius: 999px;
             font-weight: bold;
+            white-space: nowrap;
         }
         .chart-box {
             position: relative;
-            height: 250px;
+            height: 200px;
             width: 100%;
         }
 
@@ -404,37 +451,71 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 9px 12px;
-            border-radius: 10px;
+            padding: 6px 10px;
+            border-radius: 8px;
             background: #f8fafc;
-            margin-bottom: 7px;
-            font-size: 13px;
+            margin-bottom: 5px;
+            font-size: 12.2px;
         }
         .top-st-item:last-child { margin-bottom: 0; }
         .medal-badge {
-            width: 26px;
-            height: 26px;
+            width: 22px;
+            height: 22px;
             border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            font-size: 12px;
-            margin-right: 10px;
+            font-size: 11px;
+            margin-right: 8px;
             flex-shrink: 0;
         }
         .m-gold { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
         .m-silver { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; }
         .m-bronze { background: #ffedd5; color: #9a3412; border: 1px solid #f97316; }
         .m-blue { background: #e0f2fe; color: #0369a1; }
+
+        /* ─── RESPONSIVE BREAKPOINTS (Tablet & Mobile) ─── */
+        @media (max-width: 1100px) {
+            .kpi-cards-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                transform: translateX(-100%);
+                box-shadow: 6px 0 24px rgba(0, 0, 0, 0.25);
+            }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-menu-btn { display: inline-flex; }
+            .close-sidebar-btn { display: inline-flex; align-items: center; justify-content: center; }
+            .charts-row-top, .charts-row-bottom { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .topbar { padding: 8px 12px; }
+            .content-body { padding: 10px 12px 18px 12px; }
+            .kpi-cards-grid { grid-template-columns: 1fr; gap: 8px; }
+            .quick-actions-grid { grid-template-columns: repeat(2, 1fr); }
+            .dash-hero { padding: 12px 14px; }
+            .dash-hero-controls { width: 100%; }
+            .dash-class-select { flex: 1; }
+            .chart-box { height: 185px; }
+            .expiry-pill { display: none; }
+        }
     </style>
 </head>
 <body>
-    <aside class="sidebar">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <aside class="sidebar" id="app-sidebar">
         <div>
             <div class="brand">
-                <h2>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន</h2>
-                <p>សម្រាប់បឋមសិក្សា</p>
+                <div>
+                    <h2>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន</h2>
+                    <p>សម្រាប់បឋមសិក្សា</p>
+                </div>
+                <button type="button" class="close-sidebar-btn" onclick="toggleMobileSidebar(false)">✕</button>
             </div>
         </div>
 
@@ -510,6 +591,7 @@
                         <li><a class="nav-link" onclick="openPanel('subjects-list', this)">• បញ្ជីមុខវិជ្ជា</a></li>
                         <li><a class="nav-link" onclick="openPanel('grades-scale', this)">• បញ្ជីកំណត់និទ្ទេស</a></li>
                         <li><a class="nav-link" onclick="openPanel('scores-ranking', this)">• តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់</a></li>
+                        <li><a class="nav-link" onclick="openPanel('monthly-ranking-templates', this)">• តារាងចំណាត់ថ្នាក់ប្រចាំខែ (២ទម្រង់ថ្មី)</a></li>
                         <li><a class="nav-link" onclick="openPanel('subject-ranking', this)">• តារាងចំណាត់ថ្នាក់តាមមុខវិជ្ជា</a></li>
                         <li><a class="nav-link" onclick="openPanel('honor-roll', this)">• តារាងកិត្តិយស (មាន/គ្មានរូបថត)</a></li>
                         <li><a class="nav-link" onclick="openPanel('semester-annual-rank', this)">• ចំណាត់ថ្នាក់ប្រចាំឆមាស និងប្រចាំឆ្នាំ</a></li>
@@ -574,12 +656,15 @@
 
     <main class="main">
         <header class="topbar">
-            <div>
-                <h1 style="font-size: 18px; color: #0f172a;">ប្រព័ន្ធគ្រប់គ្រងកម្រិតបឋមសិក្សា</h1>
-                <p id="user-subtitle" style="font-size: 12.5px; color: #64748b;">កំពុងផ្ទុកព័ត៌មាន...</p>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" class="mobile-menu-btn" onclick="toggleMobileSidebar(true)" title="បើកម៉ឺនុយ">☰</button>
+                <div>
+                    <h1 style="font-size: 16px; color: #0f172a;">ប្រព័ន្ធគ្រប់គ្រងកម្រិតបឋមសិក្សា</h1>
+                    <p id="user-subtitle" style="font-size: 11.5px; color: #64748b;">កំពុងផ្ទុកព័ត៌មាន...</p>
+                </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <!-- ប្រអប់ប្តូរសាលាសម្រាប់ Platform Admin -->
                 <div id="admin-school-switcher-box" class="school-switcher-box">
                     <span>🏫 ប្តូរសាលា៖</span>
@@ -598,28 +683,28 @@
         </header>
 
         <div class="content-body">
-           <!-- 1. ទំព័រដើម (WEB APP DASHBOARD + CHARTS) -->
+            <!-- 1. ទំព័រដើម (WEB APP DASHBOARD + CHARTS) -->
             <div id="dashboard-home" class="panel active">
                 <div id="dashboard-home-app">កំពុងរៀបចំទិន្នន័យ និងក្រាហ្វិក...</div>
             </div>
 
             <!-- 📩 មជ្ឈមណ្ឌលសំណើសុំច្បាប់ សំណើសុំកែពិន្ទុ និងសារជូនដំណឹង -->
             <div id="requests-center" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="requests-center-frame" src="/requests_center.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="សំណើ និងសារជូនដំណឹង"></iframe>
+                <iframe id="requests-center-frame" data-src="/requests_center.html" style="background: #f8fafc;" title="សំណើ និងសារជូនដំណឹង"></iframe>
             </div>
 
             <!-- 💳 ផ្ទាំងកំណត់សិទ្ធិ តម្លៃ វិក្កយបត្រ និងកាលប្រើប្រាស់ -->
             <div id="admin-subscription" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe src="/admin-access.html" style="width: 100%; min-height: 850px; height: 88vh; border: none; display: block; background: #f1f5f9;" title="កំណត់សិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់"></iframe>
+                <iframe data-src="/admin-access.html" style="background: #f1f5f9;" title="កំណត់សិទ្ធិ តម្លៃ និងកាលប្រើប្រាស់"></iframe>
             </div>
-            
+
             <!-- 🔐 ផ្ទាំងសម្រាប់ Platform Admin ប៉ុណ្ណោះ -->
             <div id="admin-control" class="panel" style="display: none;">
                 <h2>🔐 ផ្ទាំងគ្រប់គ្រងសំខាន់សម្រាប់ Admin បង្កើតកម្មវិធី</h2>
                 <p class="desc">ក្រៅពី Platform Admin អ្នកប្រើប្រាស់ផ្សេងទៀតមិនអាចមើលឃើញ ឬចូលប្រើ Form នេះបានឡើយ។</p>
 
                 <form action="/admin/schools" method="POST" class="form-box">
-                    <h3 style="margin-bottom: 12px; color: #0284c7;">១. បង្កើតសាលា និងកំណត់រយៈកាលប្រើប្រាស់</h3>
+                    <h3 style="margin-bottom: 10px; font-size: 15px; color: #0284c7;">១. បង្កើតសាលា និងកំណត់រយៈកាលប្រើប្រាស់</h3>
                     <div class="grid-inputs">
                         <input type="text" name="school_code" placeholder="លេខកូដសាលា (ឧ. SCH-001)" required>
                         <input type="text" name="school_name" placeholder="ឈ្មោះសាលាបឋមសិក្សា" required>
@@ -635,7 +720,7 @@
                 </form>
 
                 <form action="/admin/assign-role" method="POST" class="form-box">
-                    <h3 style="margin-bottom: 12px; color: #0f766e;">២. កំណត់សិទ្ធិ (Role) និងបែងចែកសាលា/ថ្នាក់</h3>
+                    <h3 style="margin-bottom: 10px; font-size: 15px; color: #0f766e;">២. កំណត់សិទ្ធិ (Role) និងបែងចែកសាលា/ថ្នាក់</h3>
                     <div class="grid-inputs">
                         <select name="user_id" id="admin-user-select" required>
                             <option value="">-- ជ្រើសរើសអ្នកប្រើប្រាស់ --</option>
@@ -659,166 +744,172 @@
 
             <!-- 2. គ្រប់គ្រងព័ត៌មានសាលា/គ្រូ -->
             <div id="school-teachers" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe src="/school_infor.html" style="width: 100%; min-height: 820px; height: 85vh; border: none; display: block; background: #f8fafc;"></iframe>
+                <iframe data-src="/school_infor.html" style="background: #f8fafc;"></iframe>
             </div>
 
             <!-- 3. ព័ត៌មានគ្រូមុខវិជ្ជា -->
             <div id="subject-teachers" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe src="/subject_teacher_infor.html" style="width: 100%; min-height: 820px; height: 85vh; border: none; display: block; background: #f8fafc;"></iframe>
+                <iframe data-src="/subject_teacher_infor.html" style="background: #f8fafc;"></iframe>
             </div>
 
             <!-- 4. គ្រប់គ្រងព័ត៌មានសិស្ស -->
             <div id="students-info" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="student-info-frame" src="/student_infor.html" style="width: 100%; min-height: 860px; height: 88vh; border: none; display: block; background: #f8fafc;" title="គ្រប់គ្រងព័ត៌មានសិស្ស"></iframe>
+                <iframe id="student-info-frame" data-src="/student_infor.html" style="background: #f8fafc;" title="គ្រប់គ្រងព័ត៌មានសិស្ស"></iframe>
             </div>
 
             <!-- 🎓 ផ្ទាំងគ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស -->
             <div id="semester-students" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="semester-students-frame" src="/semester-students.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f1f5f9;" title="គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស"></iframe>
+                <iframe id="semester-students-frame" data-src="/semester-students.html" style="background: #f1f5f9;" title="គ្រប់គ្រងបញ្ជីសិស្សប្រចាំឆមាស"></iframe>
             </div>
 
             <!-- 5. បំណែចែកប្រធានថ្នាក់ -->
             <div id="student-roles" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="student-roles-frame" src="/student_roles.html" style="width: 100%; min-height: 820px; height: 86vh; border: none; display: block; background: #f8fafc;" title="បំណែចែកប្រធានថ្នាក់"></iframe>
+                <iframe id="student-roles-frame" data-src="/student_roles.html" style="background: #f8fafc;" title="បំណែចែកប្រធានថ្នាក់"></iframe>
             </div>
 
             <!-- 6. បញ្ជីមុខវិជ្ជា -->
             <div id="subjects-list" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="subjects-list-frame" src="/subjects_list.html" style="width: 100%; min-height: 780px; height: 85vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីមុខវិជ្ជា"></iframe>
+                <iframe id="subjects-list-frame" data-src="/subjects_list.html" style="background: #f8fafc;" title="បញ្ជីមុខវិជ្ជា"></iframe>
             </div>
 
             <!-- 7. បញ្ជីកំណត់និទ្ទេស -->
             <div id="grades-scale" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="grade-rules-frame" src="/grade_rules.html" style="width: 100%; min-height: 780px; height: 85vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីកំណត់និទ្ទេស"></iframe>
+                <iframe id="grade-rules-frame" data-src="/grade_rules.html" style="background: #f8fafc;" title="បញ្ជីកំណត់និទ្ទេស"></iframe>
             </div>
 
             <div id="scores-ranking" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="scores-ranking-frame" src="/scores_ranking.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់"></iframe>
+                <iframe id="scores-ranking-frame" data-src="/scores_ranking.html" style="background: #f8fafc;" title="តារាងបញ្ចូលពិន្ទុ និងតារាងចំណាត់ថ្នាក់"></iframe>
             </div>
 
             <div id="subject-ranking" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="subject-ranking-frame" src="/subject_ranking.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងចំណាត់ថ្នាក់តាមមុខវិជ្ជា"></iframe>
+                <iframe id="subject-ranking-frame" data-src="/subject_ranking.html" style="background: #f8fafc;" title="តារាងចំណាត់ថ្នាក់តាមមុខវិជ្ជា"></iframe>
+            </div>
+
+            <div id="monthly-ranking-templates" class="panel" style="padding: 0; overflow: hidden; width: 100%;">
+                <iframe id="monthly-ranking-templates-frame" data-src="/ranking-templates.html" style="background: #f1f5f9;" title="តារាងចំណាត់ថ្នាក់ប្រចាំខែ (២ទម្រង់ថ្មី)"></iframe>
             </div>
 
             <div id="honor-roll" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="honor-roll-frame" src="/honor_roll.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងកិត្តិយស"></iframe>
+                <iframe id="honor-roll-frame" data-src="/honor_roll.html" style="background: #f8fafc;" title="តារាងកិត្តិយស"></iframe>
             </div>
 
             <div id="semester-annual-rank" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="semester-annual-rank-frame" src="/semester_annual_rank.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ចំណាត់ថ្នាក់ប្រចាំឆមាស និងប្រចាំឆ្នាំ"></iframe>
+                <iframe id="semester-annual-rank-frame" data-src="/semester_annual_rank.html" style="background: #f8fafc;" title="ចំណាត់ថ្នាក់ប្រចាំឆមាស និងប្រចាំឆ្នាំ"></iframe>
             </div>
 
             <!-- 📉 គ្រប់គ្រងអវត្តមានសិស្ស -->
             <div id="attendance-entry" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="attendance-entry-frame" src="/attendance.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="បញ្ជីបញ្ចូលវត្តមាន"></iframe>
+                <iframe id="attendance-entry-frame" data-src="/attendance.html" style="background: #f8fafc;" title="បញ្ជីបញ្ចូលវត្តមាន"></iframe>
             </div>
 
             <div id="monthly-attendance" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="monthly-attendance-frame" src="/monthly_attendance.html" style="width: 100%; min-height: 820px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)"></iframe>
+                <iframe id="monthly-attendance-frame" data-src="/monthly_attendance.html" style="background: #f8fafc;" title="តារាងអវត្តមានប្រចាំខែ (ច្បាប់/អត់ច្បាប់)"></iframe>
             </div>
 
             <div id="certificates-report" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="certificates-report-frame" src="/certificate.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ព្រឹត្តិបត្រពិន្ទុ"></iframe>
+                <iframe id="certificates-report-frame" data-src="/score_report.html" style="background: #f8fafc;" title="ព្រឹត្តិបត្រពិន្ទុ"></iframe>
             </div>
 
             <div id="honor-certificates" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="honor-certificates-frame" src="/honor_roll.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ប័ណ្ណសរសើរ"></iframe>
+                <iframe id="honor-certificates-frame" data-src="/certificate.html" style="background: #f8fafc;" title="ប័ណ្ណសរសើរ"></iframe>
             </div>
 
             <div id="student-cards" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="student-cards-frame" src="/student-card.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="កាតសិស្ស"></iframe>
+                <iframe id="student-cards-frame" data-src="/student-card.html" style="background: #f8fafc;" title="កាតសិស្ស"></iframe>
             </div>
 
             <div id="class-schedule" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="class-schedule-frame" src="/schedule.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="កាលវិភាគ"></iframe>
+                <iframe id="class-schedule-frame" data-src="/schedule.html" style="background: #f8fafc;" title="កាលវិភាគ"></iframe>
             </div>
 
             <div id="cleaning-duty" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="cleaning-duty-frame" src="/cleaning-duty.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="វេនសម្អាត"></iframe>
+                <iframe id="cleaning-duty-frame" data-src="/cleaning-duty.html" style="background: #f8fafc;" title="វេនសម្អាត"></iframe>
             </div>
 
             <div id="classroom-inventory" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="classroom-inventory-frame" src="/inventory.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសារពើរភណ្ឌ"></iframe>
+                <iframe id="classroom-inventory-frame" data-src="/inventory.html" style="background: #f8fafc;" title="តារាងសារពើរភណ្ឌ"></iframe>
             </div>
 
             <div id="tracking-book" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="tracking-book-frame" src="/tracking-book.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តាមដានការសិក្សា"></iframe>
+                <iframe id="tracking-book-frame" data-src="/tracking-book.html" style="background: #f8fafc;" title="តាមដានការសិក្សា"></iframe>
             </div>
 
             <div id="student-record-book" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="student-record-book-frame" src="/Sekhakirik.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="សិក្ខាគារិក"></iframe>
+                <iframe id="student-record-book-frame" data-src="/Sekhakirik.html" style="background: #f8fafc;" title="សិក្ខាគារិក"></iframe>
             </div>
 
             <div id="pri-table" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="pri-table-frame" src="/pri-class-stats.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាង PRI"></iframe>
+                <iframe id="pri-table-frame" data-src="/pri-class-stats.html" style="background: #f8fafc;" title="តារាង PRI"></iframe>
             </div>
 
             <div id="health-check-list" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="health-check-list-frame" src="/health-check.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពិនិត្យសុខភាព"></iframe>
+                <iframe id="health-check-list-frame" data-src="/health-check.html" style="background: #f8fafc;" title="តារាងពិនិត្យសុខភាព"></iframe>
             </div>
 
             <div id="student-name-list" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="student-name-list-frame" src="/student-roster.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងឈ្មោះសិស្ស"></iframe>
+                <iframe id="student-name-list-frame" data-src="/student-roster.html" style="background: #f8fafc;" title="តារាងឈ្មោះសិស្ស"></iframe>
             </div>
 
             <div id="library-loans" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="library-loans-frame" src="/book-loans.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសិស្សខ្ចីសៀវភៅ"></iframe>
+                <iframe id="library-loans-frame" data-src="/book-loans.html" style="background: #f8fafc;" title="តារាងសិស្សខ្ចីសៀវភៅ"></iframe>
             </div>
 
             <div id="leave-requests" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="leave-requests-frame" src="/leave-request.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពាក្យសុំច្បាប់"></iframe>
+                <iframe id="leave-requests-frame" data-src="/leave-request.html" style="background: #f8fafc;" title="តារាងពាក្យសុំច្បាប់"></iframe>
             </div>
 
             <div id="curriculum-lesson-plans" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="curriculum-lesson-plans-frame" src="/curriculum-lessons.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងគ្រូបង្រៀន"></iframe>
+                <iframe id="curriculum-lesson-plans-frame" data-src="/curriculum-lessons.html" style="background: #f8fafc;" title="តារាងគ្រូបង្រៀន"></iframe>
             </div>
 
             <div id="subject-score-list" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="subject-score-list-frame" src="/subject-score-stats.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងពិន្ទុតាមមុខវិជ្ជា"></iframe>
+                <iframe id="subject-score-list-frame" data-src="/subject-score-stats.html" style="background: #f8fafc;" title="តារាងពិន្ទុតាមមុខវិជ្ជា"></iframe>
             </div>
 
             <div id="promoted-students" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="promoted-students-frame" src="/promoted-students.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="តារាងសិស្សឡើងថ្នាក់"></iframe>
+                <iframe id="promoted-students-frame" data-src="/promoted-students.html" style="background: #f8fafc;" title="តារាងសិស្សឡើងថ្នាក់"></iframe>
             </div>
 
             <div id="seating-chart" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="seating-chart-frame" src="/seating-chart.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ប្លង់តុ"></iframe>
+                <iframe id="seating-chart-frame" data-src="/seating-chart.html" style="background: #f8fafc;" title="ប្លង់តុ"></iframe>
             </div>
 
             <div id="children-council" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="children-council-frame" src="/children-council.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="ក្រុមប្រឹក្សាសិស្ស"></iframe>
+                <iframe id="children-council-frame" data-src="/children-council.html" style="background: #f8fafc;" title="ក្រុមប្រឹក្សាសិស្ស"></iframe>
             </div>
 
             <div id="class-structure" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="class-structure-frame" src="/class-structure.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="រចនាសម្ព័ន្ធ​ថ្នាក់"></iframe>
+                <iframe id="class-structure-frame" data-src="/class-structure.html" style="background: #f8fafc;" title="រចនាសម្ព័ន្ធថ្នាក់"></iframe>
             </div>
 
             <div id="homework-portfolio" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="homework-portfolio-frame" src="/homework-bank.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="Portfolio ការផ្ទះ"></iframe>
+                <iframe id="homework-portfolio-frame" data-src="/homework-bank.html" style="background: #f8fafc;" title="Portfolio ការផ្ទះ"></iframe>
             </div>
 
             <div id="cover-page" class="panel" style="padding: 0; overflow: hidden;">
-                <iframe id="cover-page-frame" src="/cover-page.html" style="width: 100%; min-height: 840px; height: 88vh; border: none; display: block; background: #f8fafc;" title="Cover Page"></iframe>
+                <iframe id="cover-page-frame" data-src="/cover-page.html" style="background: #f8fafc;" title="Cover Page"></iframe>
             </div>
 
             <!-- គណនីក្នុង Supabase -->
             <div id="supabase-users" class="panel">
                 <h2>👤 គណនីអ្នកប្រើប្រាស់ក្នុង Supabase</h2>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ល.រ</th>
-                            <th>ឈ្មោះពេញ</th>
-                            <th>Username</th>
-                            <th>Email</th>
-                            <th>សិទ្ធិ (Role)</th>
-                            <th>សាលា ID</th>
-                        </tr>
-                    </thead>
-                    <tbody id="users-table-body">
-                        <tr><td colspan="6">កំពុងផ្ទុកទិន្នន័យ...</td></tr>
-                    </tbody>
-                </table>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ល.រ</th>
+                                <th>ឈ្មោះពេញ</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>សិទ្ធិ (Role)</th>
+                                <th>សាលា ID</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body">
+                            <tr><td colspan="6">កំពុងផ្ទុកទិន្នន័យ...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
@@ -838,8 +929,11 @@
             gradeRules: [],
             gradeDisplayMode: 'km',
             homeworksCount: 0,
-            school: null
+            school: null,
+            isLoading: false,
+            cache: {}
         };
+        let renewalTimer = null;
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -849,10 +943,65 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function toggleMobileSidebar(forceState) {
+            const sb = document.getElementById('app-sidebar');
+            const bd = document.getElementById('sidebar-backdrop');
+            if (!sb) return;
+            const willOpen = typeof forceState === 'boolean' ? forceState : !sb.classList.contains('open');
+            sb.classList.toggle('open', willOpen);
+            if (bd) bd.classList.toggle('show', willOpen);
+        }
+
         function toggleSub(id) {
             const sub = document.getElementById(id);
             if (sub) sub.classList.toggle('open');
         }
+
+        function ensureIframeLoaded(frame) {
+            if (!frame) return;
+            const lazySrc = frame.getAttribute('data-src');
+            if (lazySrc && !frame.getAttribute('src')) {
+                frame.setAttribute('src', lazySrc);
+                frame.addEventListener('load', () => {
+                    const userObj = window.currentUser || JSON.parse(localStorage.getItem('rc_current_user') || 'null');
+                    if (userObj && frame.contentWindow) {
+                        try {
+                            frame.contentWindow.postMessage({ type: 'SET_RC_USER', user: userObj }, '*');
+                        } catch (_) {}
+                    }
+                }, { once: true });
+            }
+        }
+
+        window.loadAllRequestsCenterData = function () {
+            const panel = document.getElementById('requests-center');
+            if (!panel) return;
+            const iframe = panel.querySelector('iframe');
+            ensureIframeLoaded(iframe);
+
+            const userObj = window.currentUser || JSON.parse(localStorage.getItem('rc_current_user') || 'null');
+            if (iframe && iframe.contentWindow) {
+                if (userObj) {
+                    iframe.contentWindow.postMessage({ type: 'SET_RC_USER', user: userObj }, '*');
+                }
+                try {
+                    if (typeof iframe.contentWindow.loadAllData === 'function' && iframe.contentWindow.isInitialized) {
+                        iframe.contentWindow.loadAllData();
+                    }
+                } catch (_) {}
+            }
+        };
+
+        window.syncSemesterStudentsUser = function () {
+            const iframe = document.getElementById('semester-students-frame');
+            ensureIframeLoaded(iframe);
+            const userObj = window.currentUser || JSON.parse(localStorage.getItem('rc_current_user') || 'null');
+            if (iframe && iframe.contentWindow && userObj) {
+                try {
+                    iframe.contentWindow.postMessage({ type: 'SET_RC_USER', user: userObj }, '*');
+                } catch (_) {}
+            }
+        };
 
         function openPanel(panelId, el) {
             document.querySelectorAll('.panel').forEach(p => {
@@ -860,18 +1009,26 @@
                 p.style.display = 'none';
             });
             document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+
             const target = document.getElementById(panelId);
             if (target) {
                 target.classList.add('active');
                 target.style.display = 'block';
+
                 const frame = target.querySelector('iframe');
-                if (frame && frame.contentWindow) {
-                    try {
-                        frame.contentWindow.dispatchEvent(new Event('focus'));
-                    } catch (_) {}
+                if (frame) {
+                    ensureIframeLoaded(frame);
+                    if (frame.getAttribute('src') && frame.contentWindow) {
+                        try {
+                            frame.contentWindow.dispatchEvent(new Event('focus'));
+                        } catch (_) {}
+                    }
                 }
             }
             if (el) el.classList.add('active');
+
+            // បិទ Sidebar ស្វ័យប្រវត្តិលើទូរស័ព្ទពេលចុចជ្រើសម៉ឺនុយ
+            toggleMobileSidebar(false);
 
             if (panelId === 'dashboard-home') {
                 loadAnalyticsCharts();
@@ -895,8 +1052,9 @@
                     dashState.selectedClassId = null;
                     dashState.selectedPeriod = '';
                     dashState.gradeRules = [];
+                    dashState.cache = {};
                     await initDashboard();
-                    document.querySelectorAll('iframe').forEach(frame => {
+                    document.querySelectorAll('iframe[src]').forEach(frame => {
                         try {
                             frame.contentWindow.location.reload();
                         } catch (e) {}
@@ -909,12 +1067,20 @@
             }
         }
 
-        async function safeFetchJson(url) {
+        async function safeFetchJson(url, timeoutMs = 6000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
+                const res = await fetch(url, {
+                    cache: 'no-store',
+                    credentials: 'include',
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
                 if (!res.ok) return null;
                 return await res.json().catch(() => null);
             } catch (_) {
+                clearTimeout(timer);
                 return null;
             }
         }
@@ -975,93 +1141,128 @@
             return { text: displayText, color: colorHex };
         }
 
-        async function loadAnalyticsCharts() {
-            const d = dashState.dashboardData || {};
-            const u = d.currentUser || {};
-            const activeSchoolId = u.school_id || localStorage.getItem('admin_selected_school_id') || '';
+        async function loadAnalyticsCharts(forceRefresh = false) {
+            if (dashState.isLoading) return;
+            dashState.isLoading = true;
 
-            const p = new URLSearchParams();
-            if (activeSchoolId) p.set('school_id', String(activeSchoolId));
-            if (dashState.selectedClassId) p.set('class_id', String(dashState.selectedClassId));
-            if (dashState.selectedPeriod) {
-                p.set('period_label', String(dashState.selectedPeriod));
-                p.set('period', String(dashState.selectedPeriod));
-            }
-            p.set('_t', String(Date.now()));
+            try {
+                const d = dashState.dashboardData || {};
+                const u = d.currentUser || {};
+                const activeSchoolId = u.school_id || localStorage.getItem('admin_selected_school_id') || '';
+                const cacheKey = `${activeSchoolId}_${dashState.selectedClassId || 'default'}_${dashState.selectedPeriod || 'auto'}`;
 
-            const [priData, scData, grData] = await Promise.all([
-                safeFetchJson('/api/pri-class-stats?' + p.toString()),
-                safeFetchJson('/api/scores?' + p.toString()),
-                safeFetchJson('/api/grade-rules?' + p.toString())
-            ]);
-
-            if (priData?.school || scData?.school) {
-                dashState.school = priData?.school || scData?.school;
-            }
-
-            if (grData) {
-                if (Array.isArray(grData.rules) && grData.rules.length > 0) {
-                    dashState.gradeRules = grData.rules;
+                if (!forceRefresh && dashState.cache[cacheKey]) {
+                    Object.assign(dashState, dashState.cache[cacheKey]);
+                    renderDashboardHomeUI();
+                    dashState.isLoading = false;
+                    return;
                 }
-                if (grData.school) {
-                    dashState.school = { ...(dashState.school || {}), ...grData.school };
+
+                const p = new URLSearchParams();
+                if (activeSchoolId) p.set('school_id', String(activeSchoolId));
+                if (dashState.selectedClassId) p.set('class_id', String(dashState.selectedClassId));
+                if (dashState.selectedPeriod) {
+                    p.set('period_label', String(dashState.selectedPeriod));
+                    p.set('period', String(dashState.selectedPeriod));
                 }
-                dashState.gradeDisplayMode = grData.display_mode
-                    || grData.grade_display_mode
-                    || grData.school?.grade_display_mode
-                    || dashState.school?.grade_display_mode
-                    || 'km';
-            }
 
-            const clsMap = new Map();
-            [...(scData?.classes || []), ...(priData?.classes || [])].forEach(c => {
-                if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
-            });
-            dashState.classes = Array.from(clsMap.values());
+                const hwUrl = dashState.selectedClassId
+                    ? `/api/homeworks?class_id=${dashState.selectedClassId}`
+                    : null;
 
-            if (!dashState.selectedClassId) {
-                dashState.selectedClassId = priData?.selectedClassId || scData?.selectedClassId || (dashState.classes[0]?.id ?? null);
-            }
+                let [scData, priData, grData, hwData] = await Promise.all([
+                    safeFetchJson('/api/scores?' + p.toString()),
+                    safeFetchJson('/api/pri-class-stats?' + p.toString()),
+                    dashState.gradeRules.length > 0 ? Promise.resolve(null) : safeFetchJson('/api/grade-rules?' + p.toString()),
+                    hwUrl ? safeFetchJson(hwUrl) : Promise.resolve(null)
+                ]);
 
-            dashState.students = Array.isArray(scData?.students)
-                ? scData.students
-                : (Array.isArray(priData?.students) ? priData.students : []);
-            dashState.subjects = Array.isArray(scData?.subjects) ? scData.subjects : [];
-            dashState.scores = Array.isArray(scData?.scores) ? scData.scores : [];
-            dashState.periods = Array.isArray(scData?.periods) ? scData.periods : [];
-            dashState.activePeriodLabel = scData?.selectedPeriod || dashState.scores[0]?.period_label || dashState.selectedPeriod || '';
+                if (priData?.school || scData?.school) {
+                    dashState.school = priData?.school || scData?.school;
+                }
 
-            // ប្រសិនបើ /api/scores មិនទាន់បញ្ជូនពិន្ទុមក (ដោយសារអត់ស្គាល់ period_label) សូមស្វែងរកខែ/ឆមាសដែលមានពិន្ទុក្នុង Database
-            if (dashState.scores.length === 0 && dashState.selectedClassId) {
-                const candidatePeriods = [
-                    ...(dashState.periods || []),
-                    'ខែវិច្ឆិកា', 'ខែតុលា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា',
-                    'ឆមាសទី១', 'ឆមាសទី២'
-                ];
-                for (const per of candidatePeriods) {
-                    const pTry = new URLSearchParams(p);
-                    pTry.set('period_label', per);
-                    pTry.set('period', per);
-                    const tryData = await safeFetchJson('/api/scores?' + pTry.toString());
-                    if (Array.isArray(tryData?.scores) && tryData.scores.length > 0) {
-                        dashState.scores = tryData.scores;
-                        dashState.activePeriodLabel = per;
-                        if (Array.isArray(tryData?.subjects) && tryData.subjects.length > 0) {
-                            dashState.subjects = tryData.subjects;
+                if (grData) {
+                    if (Array.isArray(grData.rules) && grData.rules.length > 0) {
+                        dashState.gradeRules = grData.rules;
+                    }
+                    if (grData.school) {
+                        dashState.school = { ...(dashState.school || {}), ...grData.school };
+                    }
+                    dashState.gradeDisplayMode = grData.display_mode
+                        || grData.grade_display_mode
+                        || grData.school?.grade_display_mode
+                        || dashState.school?.grade_display_mode
+                        || 'km';
+                } else if (Array.isArray(scData?.gradeRules) && scData.gradeRules.length > 0) {
+                    dashState.gradeRules = scData.gradeRules;
+                }
+
+                const clsMap = new Map();
+                [...(scData?.classes || []), ...(priData?.classes || [])].forEach(c => {
+                    if (c && c.id !== undefined) clsMap.set(Number(c.id), c);
+                });
+                dashState.classes = Array.from(clsMap.values());
+
+                const resolvedClassId = dashState.selectedClassId
+                    || priData?.selectedClassId
+                    || scData?.selectedClassId
+                    || (dashState.classes[0]?.id ?? null);
+
+                // ទាញ /api/scores ម្តងទៀតដោយភ្ជាប់ class_id ប្រសិនបើលើកទី១អត់ទាន់ស្គាល់ class_id
+                if (!dashState.selectedClassId && resolvedClassId && (!scData?.scores || scData.scores.length === 0)) {
+                    dashState.selectedClassId = resolvedClassId;
+                    const pWithClass = new URLSearchParams(p);
+                    pWithClass.set('class_id', String(resolvedClassId));
+                    const [scRetry, hwRetry] = await Promise.all([
+                        safeFetchJson('/api/scores?' + pWithClass.toString()),
+                        safeFetchJson(`/api/homeworks?class_id=${resolvedClassId}`)
+                    ]);
+                    if (scRetry) scData = scRetry;
+                    if (hwRetry) hwData = hwRetry;
+                } else {
+                    dashState.selectedClassId = resolvedClassId;
+                }
+
+                dashState.students = Array.isArray(scData?.students)
+                    ? scData.students
+                    : (Array.isArray(priData?.students) ? priData.students : []);
+                dashState.subjects = Array.isArray(scData?.subjects) ? scData.subjects : [];
+                dashState.scores = Array.isArray(scData?.scores) ? scData.scores : [];
+                dashState.periods = Array.isArray(scData?.periods) ? scData.periods : [];
+                dashState.activePeriodLabel = scData?.selectedPeriod || dashState.scores[0]?.period_label || dashState.selectedPeriod || '';
+
+                // ស្វែងរកគ្រប់ខែ/ឆមាសព្រមគ្នា ប្រសិនបើមិនទាន់មានពិន្ទុ
+                if (dashState.scores.length === 0 && dashState.selectedClassId && !dashState.selectedPeriod) {
+                    const allCandidates = Array.from(new Set([
+                        ...(dashState.periods || []),
+                        'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា', 'ខែតុលា',
+                        'ឆមាសទី១', 'ឆមាសទី២'
+                    ]));
+
+                    const results = await Promise.all(
+                        allCandidates.map(per => {
+                            const pTry = new URLSearchParams();
+                            if (activeSchoolId) pTry.set('school_id', String(activeSchoolId));
+                            pTry.set('class_id', String(dashState.selectedClassId));
+                            pTry.set('period_label', per);
+                            pTry.set('period', per);
+                            return safeFetchJson('/api/scores?' + pTry.toString()).then(res => ({ per, res }));
+                        })
+                    );
+
+                    const found = results.find(item => Array.isArray(item.res?.scores) && item.res.scores.length > 0);
+                    if (found) {
+                        dashState.scores = found.res.scores;
+                        dashState.activePeriodLabel = found.per;
+                        if (Array.isArray(found.res?.subjects) && found.res.subjects.length > 0) {
+                            dashState.subjects = found.res.subjects;
                         }
-                        if ((!dashState.gradeRules || dashState.gradeRules.length === 0) && Array.isArray(tryData?.gradeRules)) {
-                            dashState.gradeRules = tryData.gradeRules;
-                        }
-                        break;
                     }
                 }
-            }
 
-            if (dashState.selectedClassId) {
-                const hwData = await safeFetchJson(`/api/homeworks?class_id=${dashState.selectedClassId}&_t=${Date.now()}`);
                 if (Array.isArray(hwData?.homeworks)) {
                     dashState.homeworksCount = hwData.homeworks.length;
-                } else {
+                } else if (dashState.selectedClassId) {
                     try {
                         const localRaw = localStorage.getItem(`homework_bank_backup_${dashState.selectedClassId}`);
                         const arr = localRaw ? JSON.parse(localRaw) : [];
@@ -1070,9 +1271,23 @@
                         dashState.homeworksCount = 0;
                     }
                 }
-            }
 
-            renderDashboardHomeUI();
+                dashState.cache[cacheKey] = {
+                    classes: dashState.classes,
+                    selectedClassId: dashState.selectedClassId,
+                    students: dashState.students,
+                    subjects: dashState.subjects,
+                    scores: dashState.scores,
+                    periods: dashState.periods,
+                    activePeriodLabel: dashState.activePeriodLabel,
+                    homeworksCount: dashState.homeworksCount,
+                    school: dashState.school
+                };
+
+                renderDashboardHomeUI();
+            } finally {
+                dashState.isLoading = false;
+            }
         }
 
         function renderDashboardHomeUI() {
@@ -1095,7 +1310,6 @@
             const femaleStudents = dashState.students.filter(s => ['ស្រី', 'F', 'Female', 'female'].includes(String(s.gender || '').trim())).length;
             const maleStudents = classStudentsCount - femaleStudents;
 
-            // ផ្គូផ្គង ID មុខវិជ្ជា -> ឈ្មោះមុខវិជ្ជា
             const subjIdToName = new Map();
             (dashState.subjects || []).forEach(sub => {
                 if (sub && sub.id !== undefined) {
@@ -1123,7 +1337,6 @@
                 }
             });
 
-            // គណនាពិន្ទុពីតារាង student_scores (JSONB scores_by_subject និង average_score)
             dashState.scores.forEach(row => {
                 const stId = Number(row.student_id);
                 const avgVal = Number(row.average_score ?? row.avg_score);
@@ -1138,7 +1351,6 @@
                     entry.hasScore = true;
                 }
 
-                // បំបែកពិន្ទុតាមមុខវិជ្ជាចេញពី scores_by_subject: {"11":{"parts":{...},"total":33}, ...}
                 let bySubj = row.scores_by_subject;
                 if (typeof bySubj === 'string') {
                     try { bySubj = JSON.parse(bySubj); } catch (_) { bySubj = null; }
@@ -1167,7 +1379,6 @@
                 }
             });
 
-            // តម្រៀបសិស្សឆ្នើមតាម rank_order ឬ average_score ពីខ្ពស់ទៅទាប
             const rankedStudents = Array.from(studentScoreMap.values()).sort((a, b) => {
                 if (a.hasScore && b.hasScore) {
                     if (a.rank !== b.rank) return a.rank - b.rank;
@@ -1334,7 +1545,7 @@
                         </div>
                         <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
                             ${top5List.length === 0 ? `
-                                <div style="text-align:center; color:#94a3b8; padding:24px;">មិនទាន់មានទិន្នន័យសិស្ស ឬពិន្ទុនៅឡើយទេ</div>
+                                <div style="text-align:center; color:#94a3b8; padding:18px;">មិនទាន់មានទិន្នន័យសិស្ស ឬពិន្ទុនៅឡើយទេ</div>
                             ` : top5List.map((item, idx) => {
                                 const st = item.student;
                                 const name = st.full_name || st.name || `${st.last_name || ''} ${st.first_name || ''}`.trim();
@@ -1342,9 +1553,9 @@
                                 const mClass = displayRank === 1 ? 'm-gold' : (displayRank === 2 ? 'm-silver' : (displayRank === 3 ? 'm-bronze' : 'm-blue'));
 
                                 const roleTag = st.student_role === 'monitor'
-                                    ? `<span style="background:#fef3c7; color:#b45309; padding:1px 7px; border-radius:999px; font-size:10.5px; margin-left:6px; border:1px solid #fcd34d;">⭐ ប្រធានថ្នាក់</span>`
+                                    ? `<span style="background:#fef3c7; color:#b45309; padding:1px 6px; border-radius:999px; font-size:10px; margin-left:5px; border:1px solid #fcd34d;">⭐ ប្រធានថ្នាក់</span>`
                                     : (st.student_role === 'vice_monitor'
-                                        ? `<span style="background:#e0f2fe; color:#0369a1; padding:1px 7px; border-radius:999px; font-size:10.5px; margin-left:6px; border:1px solid #7dd3fc;">🔹 អនុប្រធានថ្នាក់</span>`
+                                        ? `<span style="background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:999px; font-size:10px; margin-left:5px; border:1px solid #7dd3fc;">🔹 អនុប្រធានថ្នាក់</span>`
                                         : '');
 
                                 const gradeInfo = item.hasScore
@@ -1353,21 +1564,21 @@
 
                                 return `
                                     <div class="top-st-item">
-                                        <div style="display:flex; align-items:center;">
+                                        <div style="display:flex; align-items:center; min-width:0;">
                                             <span class="medal-badge ${mClass}">${displayRank}</span>
-                                            <div>
-                                                <div style="font-weight:bold; color:#0f172a;">${escapeHtml(name)}${roleTag}</div>
-                                                <div style="font-size:11px; color:#64748b;">
+                                            <div style="min-width:0;">
+                                                <div style="font-weight:bold; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(name)}${roleTag}</div>
+                                                <div style="font-size:10.5px; color:#64748b;">
                                                     អត្តលេខ៖ ${escapeHtml(st.student_code || '-')} • ភេទ៖ ${escapeHtml(st.gender || '-')}
                                                     ${gradeInfo.text ? ` • និទ្ទេស៖ <strong style="color:${escapeHtml(gradeInfo.color)};">${escapeHtml(gradeInfo.text)}</strong>` : ''}
                                                 </div>
                                             </div>
                                         </div>
-                                        <div style="text-align:right;">
-                                            <div style="font-weight:bold; color:#0284c7; font-size:14.5px;">
+                                        <div style="text-align:right; flex-shrink:0; margin-left:8px;">
+                                            <div style="font-weight:bold; color:#0284c7; font-size:13.5px;">
                                                 ${item.hasScore ? item.avg.toFixed(2) : '-'}
                                             </div>
-                                            ${item.hasScore ? `<div style="font-size:10.5px; color:#64748b;">សរុប ${item.total}</div>` : ''}
+                                            ${item.hasScore ? `<div style="font-size:10px; color:#64748b;">សរុប ${item.total}</div>` : ''}
                                         </div>
                                     </div>
                                 `;
@@ -1388,6 +1599,8 @@
             if (dashCharts.ageBar) dashCharts.ageBar.destroy();
 
             Chart.defaults.font.family = "'Battambang', 'Siemreap', sans-serif";
+            Chart.defaults.font.size = 11.5;
+            Chart.defaults.animation = { duration: 220 };
 
             // ១. Bar Chart: ពិន្ទុមធ្យមតាមមុខវិជ្ជា
             const subjLabels = subjectStatsMap.size > 0
@@ -1410,8 +1623,8 @@
                             label: 'ពិន្ទុមធ្យមតាមមុខវិជ្ជា',
                             data: subjValues,
                             backgroundColor: ['#0284c7', '#059669', '#7c3aed', '#d97706', '#e11d48', '#0891b2'],
-                            borderRadius: 8,
-                            maxBarThickness: 42
+                            borderRadius: 6,
+                            maxBarThickness: 34
                         }]
                     },
                     options: {
@@ -1445,16 +1658,16 @@
                         maintainAspectRatio: false,
                         cutout: '64%',
                         plugins: {
-                            legend: { position: 'bottom', labels: { padding: 16, font: { size: 13, weight: 'bold' } } }
+                            legend: { position: 'bottom', labels: { padding: 12, font: { size: 12, weight: 'bold' } } }
                         }
                     }
                 });
             }
 
-            // ៣. Bar Chart: ស្ថិតិសិស្សតាមអាយុ (តម្រៀបតាមលេខពីតូចទៅធំ)
+            // ៣. Bar Chart: ស្ថិតិសិស្សតាមអាយុ
             const ageMap = new Map();
             dashState.students.forEach(st => {
-                const age = calcAge(st.date_of_birth);
+                const age = calcAge(st.date_of_birth || st.dob);
                 const sortKey = age !== null ? age : 999;
                 const label = age !== null ? `${age} ឆ្នាំ` : 'មិនមានថ្ងៃកំណើត';
                 if (!ageMap.has(sortKey)) {
@@ -1474,8 +1687,8 @@
                             label: 'ចំនួនសិស្ស (នាក់)',
                             data: sortedAges.length > 0 ? sortedAges.map(x => x[1].count) : [0, 0, 0, 0],
                             backgroundColor: '#10b981',
-                            borderRadius: 8,
-                            maxBarThickness: 38
+                            borderRadius: 6,
+                            maxBarThickness: 32
                         }]
                     },
                     options: {
@@ -1489,6 +1702,24 @@
                     }
                 });
             }
+        }
+
+        async function updateRenewalBadge() {
+            try {
+                const res = await fetch('/api/mobile/admin/renewal-requests', { credentials: 'include' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const count = (data.requests || []).length;
+                const badge = document.getElementById('renewalBadgeCount');
+                if (badge) {
+                    if (count > 0) {
+                        badge.textContent = count;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }
+            } catch (_) {}
         }
 
         async function initDashboard() {
@@ -1508,9 +1739,17 @@
                 window.currentUser = u;
                 localStorage.setItem('rc_current_user', JSON.stringify(u));
 
-                // ─── បង្ហាញ/លាក់ម៉ឺនុយ សំណើ និងសារជូនដំណឹង តាមតួនាទី និងផ្ញើ User ចូល iframe ───
-                const rcMenu = document.getElementById('requestsCenterMenu');
                 const rcRole = (u.role || '').toLowerCase().trim();
+                if (['platform_admin', 'school_admin'].includes(rcRole)) {
+                    const accessMenu = document.getElementById('adminAccessMenu');
+                    if (accessMenu) accessMenu.style.display = 'block';
+                    updateRenewalBadge();
+                    if (!renewalTimer) {
+                        renewalTimer = setInterval(updateRenewalBadge, 30000);
+                    }
+                }
+
+                const rcMenu = document.getElementById('requestsCenterMenu');
                 if (rcMenu) {
                     if (['homeroom_teacher', 'monitor', 'student', 'parent'].includes(rcRole)) {
                         rcMenu.style.display = 'block';
@@ -1522,8 +1761,9 @@
                         rcMenu.style.display = 'none';
                     }
                 }
+
                 const rcFrame = document.getElementById('requests-center-frame');
-                if (rcFrame && rcFrame.contentWindow) {
+                if (rcFrame && rcFrame.getAttribute('src') && rcFrame.contentWindow) {
                     rcFrame.contentWindow.postMessage({ type: 'SET_RC_USER', user: u }, '*');
                 }
 
@@ -1541,17 +1781,16 @@
                 if (bgMatch) badge.style.backgroundColor = bgMatch[1].trim();
                 if (colorMatch) badge.style.color = colorMatch[1].trim();
 
-                // ─── រូបថតប្រូហ្វាល់ (រួមទាំង Google Avatar ជាមួយ referrerpolicy="no-referrer") ───
                 const userBadge = document.getElementById('user-badge');
                 const rawName = u.full_name || u.username || 'User';
                 const initialChar = escapeHtml(String(rawName).charAt(0).toUpperCase() || 'U');
                 const safeName = escapeHtml(rawName);
                 const avatarHtml = u.avatar_url
                     ? `<img src="${escapeHtml(u.avatar_url)}" alt="${safeName}" referrerpolicy="no-referrer"
-                            style="width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid #38bdf8;"
+                            style="width:32px; height:32px; border-radius:50%; object-fit:cover; border:2px solid #38bdf8;"
                             onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
-                       <span style="display:none; width:38px; height:38px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:14px;">${initialChar}</span>`
-                    : `<span style="display:inline-flex; width:38px; height:38px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:14px;">${initialChar}</span>`;
+                       <span style="display:none; width:32px; height:32px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:13px;">${initialChar}</span>`
+                    : `<span style="display:inline-flex; width:32px; height:32px; border-radius:50%; background:#0284c7; color:#fff; align-items:center; justify-content:center; font-weight:bold; font-size:13px;">${initialChar}</span>`;
                 userBadge.innerHTML = `${avatarHtml}<span>${safeName}</span>`;
 
                 if (data.isPlatformAdmin) {
@@ -1611,7 +1850,7 @@
                     `).join('');
                 }
 
-                await loadAnalyticsCharts();
+                loadAnalyticsCharts();
 
             } catch (err) {
                 console.error('initDashboard error:', err);
@@ -1621,51 +1860,11 @@
 
         initDashboard();
 
-        async function updateRenewalBadge() {
-            try {
-                const res = await fetch('/api/mobile/admin/renewal-requests', { credentials: 'include' });
-                if (!res.ok) return;
-                const data = await res.json();
-                const count = (data.requests || []).length;
-                const badge = document.getElementById('renewalBadgeCount');
-                if (badge) {
-                    if (count > 0) {
-                        badge.textContent = count;
-                        badge.style.display = 'inline-block';
-                    } else {
-                        badge.style.display = 'none';
-                    }
-                }
-            } catch (_) {}
-        }
-
-        // បើកបង្ហាញម៉ឺនុយតាមតួនាទី (Web Session)
-        fetch('/api/dashboard-data', { credentials: 'include' })
-            .then(r => r.ok ? r.json() : null)
-            .then(d => {
-                const role = (d?.currentUser?.role || '').toLowerCase().trim();
-                
-                // ១. សម្រាប់ Admin
-                if (['platform_admin', 'school_admin'].includes(role)) {
-                    const accessMenu = document.getElementById('adminAccessMenu');
-                    if (accessMenu) accessMenu.style.display = 'block';
-                    updateRenewalBadge();
-                    setInterval(updateRenewalBadge, 30000);
-                }
-
-                // ២. សម្រាប់ គ្រូបន្ទុកថ្នាក់, ប្រធានថ្នាក់, សិស្ស និងអាណាព្យាបាល
-                const reqMenu = document.getElementById('requestsCenterMenu');
-                if (reqMenu && ['homeroom_teacher', 'monitor', 'student', 'parent'].includes(role)) {
-                    reqMenu.style.display = 'block';
-                    document.getElementById('sidebarRequestsLabel').textContent =
-                        role === 'homeroom_teacher' ? 'សំណើ & សារជូនដំណឹង' : 'សុំច្បាប់ & កែពិន្ទុ';
-                }
-            })
-            .catch(() => {});
-
         const schoolFrame = document.querySelector('#school-teachers iframe');
         if (schoolFrame) {
-            schoolFrame.addEventListener('load', () => initDashboard());
+            schoolFrame.addEventListener('load', () => {
+                if (schoolFrame.getAttribute('src')) initDashboard();
+            });
         }
     </script>
 </body>

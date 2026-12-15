@@ -89,6 +89,11 @@
             font-size: 13px;
             background: #fff;
         }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
 
         /* ប្រអប់ជ្រើសរើសខែ */
         .periods-box {
@@ -205,10 +210,13 @@
         .btn-blue:hover { background: #0369a1; }
         .btn-teal { background: #0f766e; }
         .btn-teal:hover { background: #115e59; }
+        .btn-purple { background: #7c3aed; }
+        .btn-purple:hover { background: #6d28d9; }
         .btn-amber { background: #d97706; }
         .btn-amber:hover { background: #b45309; }
         .btn-slate { background: #475569; }
         .btn-slate:hover { background: #334155; }
+
         .btn-xs-add {
             padding: 5px 10px;
             font-size: 12px;
@@ -252,6 +260,7 @@
             cursor: pointer;
             font-size: 11.5px;
             font-family: inherit;
+            margin-right: 3px;
         }
         .btn-sm-del {
             padding: 4px 8px;
@@ -293,12 +302,134 @@
             font-weight: bold;
             white-space: nowrap;
         }
+        tbody tr:hover {
+            background: #f8fafc;
+        }
         .notice {
             padding: 16px;
             border-radius: 10px;
             background: #fef3c7;
             color: #92400e;
             font-size: 14px;
+        }
+
+        /* Modal Popup */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .modal-backdrop.open {
+            display: flex;
+            animation: modalFadeIn 0.16s ease-out;
+        }
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 880px;
+            max-height: 92vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalSlideUp 0.18s ease-out;
+        }
+        .modal-card.medium {
+            max-width: 680px;
+        }
+        .modal-header {
+            padding: 14px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .modal-header h3 {
+            margin: 0;
+        }
+        .modal-close-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close-btn:hover {
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+        .modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+        }
+        .modal-footer {
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .copy-list-box {
+            margin-top: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            max-height: 290px;
+            overflow-y: auto;
+            background: #f8fafc;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .copy-subj-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .copy-subj-item:hover {
+            border-color: #7c3aed;
+            background: #f5f3ff;
+        }
+        .copy-subj-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #7c3aed;
+            cursor: pointer;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(14px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
     </style>
 </head>
@@ -314,8 +445,8 @@
         let draftSubComponents = [];
 
         const ALL_PERIODS = [
-            'ខែកញ្ញា', 'ខែតុលា', 'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ឆមាសទី១',
-            'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ខែមេសា', 'ខែឧសភា', 'ឆមាសទី២', 'ប្រចាំឆ្នាំ'
+            'ខែកញ្ញា', 'ខែតុលា', 'ខែវិច្ឆិកា', 'ខែធ្នូ', 'ខែមករា', 'ខែកុម្ភៈ', 'ខែមីនា', 'ឆមាសទី១',
+            'ខែមេសា', 'ខែឧសភា', 'ខែមិថុនា', 'ខែកក្កដា', 'ខែសីហា', 'ឆមាសទី២', 'ប្រចាំឆ្នាំ'
         ];
 
         const KHMER_SUB_PRESETS = [
@@ -325,6 +456,238 @@
             { name: 'ការសរសេរ', max_score: 10, coefficient: 1 }
         ];
 
+        function openSubjectModal() {
+            const modal = document.getElementById('subject-modal');
+            if (modal) {
+                modal.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeSubjectModal() {
+            const modal = document.getElementById('subject-modal');
+            if (modal) {
+                modal.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+        }
+
+        function openCreateSubjectModal() {
+            resetSubjectForm();
+            const filterClassId = document.getElementById('filter_subject_class')?.value || '';
+            if (filterClassId && filterClassId !== 'ALL_SCHOOL') {
+                document.getElementById('class_id').value = filterClassId;
+            }
+            openSubjectModal();
+            setTimeout(() => document.getElementById('subject_name')?.focus(), 80);
+        }
+
+        // Modal ចម្លងមុខវិជ្ជាទៅខែថ្មី
+        function openCopyPeriodModal() {
+            const modal = document.getElementById('copy-period-modal');
+            if (!modal) return;
+            const currentFilterClass = document.getElementById('filter_subject_class')?.value || '';
+            const currentFilterPeriod = document.getElementById('filter_subject_period')?.value || '';
+
+            const copyClassSel = document.getElementById('copy_class_id');
+            const fromSel = document.getElementById('copy_from_period');
+            const toSel = document.getElementById('copy_to_period');
+
+            if (copyClassSel) copyClassSel.value = currentFilterClass;
+            if (fromSel && currentFilterPeriod) {
+                fromSel.value = currentFilterPeriod;
+            }
+            if (toSel && fromSel) {
+                const fromIdx = ALL_PERIODS.indexOf(fromSel.value);
+                if (fromIdx >= 0 && fromIdx + 1 < ALL_PERIODS.length) {
+                    toSel.value = ALL_PERIODS[fromIdx + 1];
+                }
+            }
+
+            renderCopySubjectsPreview();
+            modal.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCopyPeriodModal() {
+            const modal = document.getElementById('copy-period-modal');
+            if (modal) {
+                modal.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+        }
+
+        function toggleAllCopySubjects(checked) {
+            document.querySelectorAll('.copy-subj-cb').forEach(cb => {
+                cb.checked = checked;
+            });
+        }
+
+        function renderCopySubjectsPreview() {
+            const listWrap = document.getElementById('copy-subjects-preview');
+            if (!listWrap) return;
+
+            const classFilter = document.getElementById('copy_class_id')?.value || '';
+            const fromPeriod = document.getElementById('copy_from_period')?.value || '';
+            const toPeriod = document.getElementById('copy_to_period')?.value || '';
+
+            const matched = subjectsList.filter(s => {
+                const matchClass = !classFilter ||
+                    (classFilter === 'ALL_SCHOOL' ? !s.class_id : String(s.class_id) === String(classFilter));
+                const appPeriods = Array.isArray(s.applicable_periods) ? s.applicable_periods : [];
+                const matchFrom = !fromPeriod || appPeriods.length === 0 || appPeriods.includes(fromPeriod);
+                return matchClass && matchFrom;
+            });
+
+            if (matched.length === 0) {
+                listWrap.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-size:13px;">មិនមានមុខវិជ្ជាក្នុង «${fromPeriod}» សម្រាប់ចម្លងទេ</div>`;
+                return;
+            }
+
+            listWrap.innerHTML = matched.map(s => {
+                const appPeriods = Array.isArray(s.applicable_periods) ? s.applicable_periods : [];
+                const alreadyInTarget = appPeriods.length === 0 || appPeriods.includes(toPeriod);
+                const cls = classesList.find(c => Number(c.id) === Number(s.class_id));
+                const scopeText = s.class_id ? (cls ? cls.class_name : '#' + s.class_id) : 'គ្រប់ថ្នាក់';
+
+                return `
+                    <label class="copy-subj-item">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <input type="checkbox" class="copy-subj-cb" value="${s.id}" checked>
+                            <div>
+                                <strong>${s.subject_name}</strong>
+                                <span style="font-size:11.5px; color:#64748b;">(${scopeText} • ពិន្ទុពេញ ${s.max_score ?? 10})</span>
+                            </div>
+                        </div>
+                        <div>
+                            ${alreadyInTarget
+                                ? `<span class="month-chip-all">មានក្នុង ${toPeriod} រួចហើយ</span>`
+                                : `<span class="month-chip">+ នឹងបន្ថែម ${toPeriod}</span>`
+                            }
+                        </div>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        async function handleCopyPeriodSubmit(e) {
+            e.preventDefault();
+            const fromPeriod = document.getElementById('copy_from_period')?.value || '';
+            const toPeriod = document.getElementById('copy_to_period')?.value || '';
+            const copyMode = document.getElementById('copy_mode_select')?.value || 'append_period';
+
+            if (!toPeriod) {
+                alert('សូមជ្រើសរើសខែគោលដៅ!');
+                return;
+            }
+            if (fromPeriod === toPeriod && copyMode === 'append_period') {
+                alert('ខែប្រភព និងខែគោលដៅដូចគ្នា! សូមជ្រើសរើសខែថ្មីផ្សេងទៀត។');
+                return;
+            }
+
+            const selectedIds = Array.from(document.querySelectorAll('.copy-subj-cb:checked')).map(cb => Number(cb.value));
+            if (selectedIds.length === 0) {
+                alert('សូមធីកជ្រើសរើសមុខវិជ្ជាយ៉ាងតិច ១ ដើម្បីចម្លង!');
+                return;
+            }
+
+            const btn = document.getElementById('submit-copy-btn');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ កំពុងចម្លងមុខវិជ្ជា...';
+
+            try {
+                let updatedCount = 0;
+
+                for (const id of selectedIds) {
+                    const sub = subjectsList.find(item => Number(item.id) === Number(id));
+                    if (!sub) continue;
+
+                    const existingPeriods = Array.isArray(sub.applicable_periods) ? [...sub.applicable_periods] : [];
+
+                    if (copyMode === 'duplicate_row') {
+                        // បង្កើតជួរមុខវិជ្ជាថ្មីដាច់ដោយឡែកសម្រាប់ខែគោលដៅ
+                        const payload = {
+                            id: null,
+                            school_id: sub.school_id || currentSchool?.id || null,
+                            class_id: sub.class_id || null,
+                            subject_code: sub.subject_code || '',
+                            subject_name: sub.subject_name,
+                            max_score: sub.max_score ?? 10,
+                            coefficient: sub.coefficient ?? 1,
+                            sort_order: sub.sort_order ?? 1,
+                            teacher_name: sub.teacher_name || '',
+                            academic_year: sub.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧',
+                            sub_components: Array.isArray(sub.sub_components) ? sub.sub_components : [],
+                            applicable_periods: [toPeriod]
+                        };
+                        const res = await fetch('/api/subjects/save', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'include',
+                            body: JSON.stringify(payload)
+                        });
+                        if (res.ok) updatedCount++;
+                    } else {
+                        // បន្ថែមខែគោលដៅចូលក្នុង applicable_periods នៃមុខវិជ្ជាដែលមានស្រាប់
+                        if (existingPeriods.length === 0) {
+                            // ប្រសិនបើវាជា "គ្រប់ខែទាំងអស់" រួចហើយ គឺអាចប្រើក្នុងខែថ្មីបានស្រាប់
+                            updatedCount++;
+                            continue;
+                        }
+                        if (!existingPeriods.includes(toPeriod)) {
+                            existingPeriods.push(toPeriod);
+                        }
+                        const finalPeriods = existingPeriods.length >= ALL_PERIODS.length ? [] : existingPeriods;
+
+                        const payload = {
+                            id: sub.id,
+                            school_id: sub.school_id || currentSchool?.id || null,
+                            class_id: sub.class_id || null,
+                            subject_code: sub.subject_code || '',
+                            subject_name: sub.subject_name,
+                            max_score: sub.max_score ?? 10,
+                            coefficient: sub.coefficient ?? 1,
+                            sort_order: sub.sort_order ?? 1,
+                            teacher_name: sub.teacher_name || '',
+                            academic_year: sub.academic_year || currentSchool?.academic_year || '២០២៦-២០២៧',
+                            sub_components: Array.isArray(sub.sub_components) ? sub.sub_components : [],
+                            applicable_periods: finalPeriods
+                        };
+                        const res = await fetch('/api/subjects/save', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'include',
+                            body: JSON.stringify(payload)
+                        });
+                        if (res.ok) updatedCount++;
+                    }
+                }
+
+                closeCopyPeriodModal();
+                alert(`បានចម្លងមុខវិជ្ជាចំនួន ${updatedCount} មុខវិជ្ជាទៅ «${toPeriod}» ជោគជ័យ!`);
+                await loadSubjectsPage();
+                const periodFilterEl = document.getElementById('filter_subject_period');
+                if (periodFilterEl) {
+                    periodFilterEl.value = toPeriod;
+                    renderSubjectsTable();
+                }
+            } catch (err) {
+                console.error(err);
+                alert('ចម្លងមុខវិជ្ជាបរាជ័យ៖ ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSubjectModal();
+                closeCopyPeriodModal();
+            }
+        });
+
         function toggleAllPeriods(checked) {
             document.querySelectorAll('.period-cb').forEach(cb => {
                 cb.checked = checked;
@@ -333,7 +696,6 @@
 
         function getSelectedPeriodsFromForm() {
             const checked = Array.from(document.querySelectorAll('.period-cb:checked')).map(cb => cb.value);
-            // បើធីកទាំងអស់ ឬមិនធីកសោះ រក្សាទុក [] (មានន័យថាអនុវត្តគ្រប់ខែ)
             if (checked.length === 0 || checked.length === ALL_PERIODS.length) {
                 return [];
             }
@@ -362,7 +724,7 @@
             if (!wrap) return;
 
             if (draftSubComponents.length === 0) {
-                wrap.innerHTML = '<div style="font-size:12px; color:#64748b;">មិនទាន់មានផ្នែករង (បើមុខវិជ្ជាមានផ្នែករង ដូចជា ភាសាខ្មែរ៖ ការស្តាប់ ការនិយាយ ការអាន ការសរសេរ សូមចុច «+ បន្ថែមផ្នែករង» ឬ «ផ្ទុក ការស្តាប់/និយាយ/អាន/សរសេរ»)។</div>';
+                wrap.innerHTML = '<div style="font-size:12px; color:#64748b;">មិនទាន់មានផ្នែករង (បើមុខវិជ្ជាមានផ្នែករង ដូចជា ភាសាខ្មែរ៖ ការស្តាប់ ការនិយាយ ការអាន ការសរសេរ សូមចុច «+ បន្ថែមផ្នែករង» ឬ «+ ការស្តាប់ / និយាយ / អាន / សរសេរ»)។</div>';
                 return;
             }
 
@@ -472,7 +834,7 @@
             document.getElementById('subject-form-title').textContent = `✏️ កែប្រែមុខវិជ្ជា (#${sub.id})`;
             document.getElementById('submit-subject-btn').textContent = 'រក្សាទុកការកែប្រែ';
             renderSubComponentRows();
-            document.getElementById('subject-form-box').scrollIntoView({ behavior: 'smooth' });
+            openSubjectModal();
         }
 
         async function handleSubjectSubmit(e) {
@@ -504,19 +866,30 @@
                 applicable_periods: selectedPeriods
             };
 
-            const res = await fetch('/api/subjects/save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(payload)
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                alert('រក្សាទុកបរាជ័យ៖ ' + (data.error || ''));
-                return;
+            const btn = document.getElementById('submit-subject-btn');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ កំពុងរក្សាទុក...';
+
+            try {
+                const res = await fetch('/api/subjects/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert('រក្សាទុកបរាជ័យ៖ ' + (data.error || ''));
+                    return;
+                }
+                closeSubjectModal();
+                alert(editingSubjectId ? 'បានកែប្រែមុខវិជ្ជាជោគជ័យ!' : 'បានបន្ថែមមុខវិជ្ជាជោគជ័យ!');
+                await loadSubjectsPage();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
             }
-            alert(editingSubjectId ? 'បានកែប្រែមុខវិជ្ជាជោគជ័យ!' : 'បានបន្ថែមមុខវិជ្ជាជោគជ័យ!');
-            await loadSubjectsPage();
         }
 
         async function seedPrimarySubjects() {
@@ -628,6 +1001,10 @@
 
         async function loadSubjectsPage() {
             const app = document.getElementById('subjects-app');
+            const prevClassFilter = document.getElementById('filter_subject_class')?.value || '';
+            const prevPeriodFilter = document.getElementById('filter_subject_period')?.value || '';
+            const prevSearch = document.getElementById('search_subject')?.value || '';
+
             try {
                 const params = new URLSearchParams();
                 const activeSchoolId = localStorage.getItem('admin_selected_school_id');
@@ -684,91 +1061,10 @@
                             <span class="school-pill">សាលា៖ ${currentSchool?.school_name || '-'}</span>
                         </div>
                         <div class="toolbar">
+                            <button type="button" class="btn btn-blue" onclick="openCreateSubjectModal()">➕ បន្ថែមមុខវិជ្ជាថ្មី</button>
+                            <button type="button" class="btn btn-purple" onclick="openCopyPeriodModal()">📋 ចម្លងមុខវិជ្ជាទៅខែថ្មី</button>
                             <button type="button" class="btn btn-amber" onclick="seedPrimarySubjects()">⚡ ផ្ទុកមុខវិជ្ជាគំរូបឋម</button>
                         </div>
-                    </div>
-
-                    <div id="subject-form-box" class="box">
-                        <h3 id="subject-form-title">➕ បន្ថែមមុខវិជ្ជាថ្មី</h3>
-                        <form id="subject-form" onsubmit="handleSubjectSubmit(event)">
-                            <input type="hidden" id="subject_id">
-                            <div class="grid">
-                                <div class="field-group">
-                                    <label>វិសាលភាពថ្នាក់រៀន</label>
-                                    <select id="class_id" onchange="onSubjectNameInput()">
-                                        <option value="">គ្រប់ថ្នាក់ទាំងអស់ក្នុងសាលា</option>
-                                        ${classOpts}
-                                    </select>
-                                </div>
-                                <div class="field-group">
-                                    <label>លេខកូដមុខវិជ្ជា</label>
-                                    <input type="text" id="subject_code" placeholder="ឧ. KH-01">
-                                </div>
-                                <div class="field-group">
-                                    <label>ឈ្មោះមុខវិជ្ជា *</label>
-                                    <input type="text" id="subject_name" list="primary-subj-suggestions" oninput="onSubjectNameInput()" placeholder="ឧ. ភាសាខ្មែរ, គណិតវិទ្យា..." required>
-                                    <datalist id="primary-subj-suggestions">
-                                        <option value="ភាសាខ្មែរ">
-                                        <option value="គណិតវិទ្យា">
-                                        <option value="វិទ្យាសាស្ត្រ">
-                                        <option value="សិក្សាសង្គម">
-                                        <option value="អប់រំកាយ និងកីឡា">
-                                        <option value="អប់រំសិល្បៈ">
-                                        <option value="ភាសាអង់គ្លេស">
-                                    </datalist>
-                                </div>
-                                <div class="field-group">
-                                    <label>ពិន្ទុពេញ (Max Score)</label>
-                                    <input type="number" step="0.5" id="max_score" value="10" required>
-                                </div>
-                                <div class="field-group">
-                                    <label>មេគុណ (Coefficient)</label>
-                                    <input type="number" step="0.5" id="coefficient" value="1" required>
-                                </div>
-                                <div class="field-group">
-                                    <label>លំដាប់ (Sort)</label>
-                                    <input type="number" id="sort_order" value="${subjectsList.length + 1}">
-                                </div>
-                                <div class="field-group">
-                                    <label>គ្រូបង្រៀនមុខវិជ្ជា</label>
-                                    <input type="text" id="teacher_name" placeholder="ឈ្មោះគ្រូបង្រៀន">
-                                </div>
-                                <div class="field-group">
-                                    <label>ឆ្នាំសិក្សា</label>
-                                    <input type="text" id="academic_year" value="${currentSchool?.academic_year || '២០២៦-២០២៧'}">
-                                </div>
-                            </div>
-
-                            <!-- ប្រអប់កំណត់ខែដែលត្រូវប្រើមុខវិជ្ជានេះ -->
-                            <div class="periods-box">
-                                <div class="sub-head">
-                                    <span style="font-size:13px; font-weight:bold; color:#b45309;">📅 ខែ / រយៈពេលដែលត្រូវបង្ហាញមុខវិជ្ជានេះ (ដកធីកខែណាដែលមិនប្រឡង)</span>
-                                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                        <button type="button" class="btn-xs-amber" onclick="toggleAllPeriods(true)">✓ ធីកគ្រប់ខែ</button>
-                                        <button type="button" class="btn-xs-rem" onclick="toggleAllPeriods(false)">✕ ដកធីកទាំងអស់</button>
-                                    </div>
-                                </div>
-                                <div class="periods-grid">
-                                    ${periodCheckboxesHtml}
-                                </div>
-                            </div>
-
-                            <div class="sub-box">
-                                <div class="sub-head">
-                                    <span style="font-size:13px; font-weight:bold; color:#0369a1;">🧩 ផ្នែករងនៃមុខវិជ្ជា (ឧ. ភាសាខ្មែរ៖ ការស្តាប់, ការនិយាយ, ការអាន, ការសរសេរ...)</span>
-                                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                        <button type="button" class="btn-xs-add" onclick="applyKhmerSubPresets()">+ ការស្តាប់ / និយាយ / អាន / សរសេរ</button>
-                                        <button type="button" class="btn-xs-add" onclick="addSubComponentRow()">+ បន្ថែមផ្នែករង</button>
-                                    </div>
-                                </div>
-                                <div id="sub-components-list"></div>
-                            </div>
-
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
-                                <button type="submit" id="submit-subject-btn" class="btn btn-teal">រក្សាទុកមុខវិជ្ជា</button>
-                                <button type="button" class="btn btn-slate" onclick="resetSubjectForm()">សម្អាត / បោះបង់</button>
-                            </div>
-                        </form>
                     </div>
 
                     <div class="box">
@@ -807,7 +1103,162 @@
                             </table>
                         </div>
                     </div>
+
+                    <!-- Modal Popup បន្ថែម / កែប្រែមុខវិជ្ជា -->
+                    <div id="subject-modal" class="modal-backdrop" onclick="if(event.target===this) closeSubjectModal()">
+                        <div class="modal-card">
+                            <div class="modal-header">
+                                <h3 id="subject-form-title">➕ បន្ថែមមុខវិជ្ជាថ្មី</h3>
+                                <button type="button" class="modal-close-btn" onclick="closeSubjectModal()" title="បិទ">✕</button>
+                            </div>
+
+                            <form id="subject-form" onsubmit="handleSubjectSubmit(event)" style="display:flex; flex-direction:column; overflow:hidden;">
+                                <div class="modal-body">
+                                    <input type="hidden" id="subject_id">
+                                    <div class="grid">
+                                        <div class="field-group">
+                                            <label>វិសាលភាពថ្នាក់រៀន</label>
+                                            <select id="class_id" onchange="onSubjectNameInput()">
+                                                <option value="">គ្រប់ថ្នាក់ទាំងអស់ក្នុងសាលា</option>
+                                                ${classOpts}
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>លេខកូដមុខវិជ្ជា</label>
+                                            <input type="text" id="subject_code" placeholder="ឧ. KH-01">
+                                        </div>
+                                        <div class="field-group">
+                                            <label>ឈ្មោះមុខវិជ្ជា *</label>
+                                            <input type="text" id="subject_name" list="primary-subj-suggestions" oninput="onSubjectNameInput()" placeholder="ឧ. ភាសាខ្មែរ, គណិតវិទ្យា..." required>
+                                            <datalist id="primary-subj-suggestions">
+                                                <option value="ភាសាខ្មែរ">
+                                                <option value="គណិតវិទ្យា">
+                                                <option value="វិទ្យាសាស្ត្រ">
+                                                <option value="សិក្សាសង្គម">
+                                                <option value="អប់រំកាយ និងកីឡា">
+                                                <option value="អប់រំសិល្បៈ">
+                                                <option value="ភាសាអង់គ្លេស">
+                                            </datalist>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>ពិន្ទុពេញ (Max Score)</label>
+                                            <input type="number" step="0.5" id="max_score" value="10" required>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>មេគុណ (Coefficient)</label>
+                                            <input type="number" step="0.5" id="coefficient" value="1" required>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>លំដាប់ (Sort)</label>
+                                            <input type="number" id="sort_order" value="${subjectsList.length + 1}">
+                                        </div>
+                                        <div class="field-group">
+                                            <label>គ្រូបង្រៀនមុខវិជ្ជា</label>
+                                            <input type="text" id="teacher_name" placeholder="ឈ្មោះគ្រូបង្រៀន">
+                                        </div>
+                                        <div class="field-group">
+                                            <label>ឆ្នាំសិក្សា</label>
+                                            <input type="text" id="academic_year" value="${currentSchool?.academic_year || '២០២៦-២០២៧'}">
+                                        </div>
+                                    </div>
+
+                                    <!-- ប្រអប់កំណត់ខែដែលត្រូវប្រើមុខវិជ្ជានេះ -->
+                                    <div class="periods-box">
+                                        <div class="sub-head">
+                                            <span style="font-size:13px; font-weight:bold; color:#b45309;">📅 ខែ / រយៈពេលដែលត្រូវបង្ហាញមុខវិជ្ជានេះ (ដកធីកខែណាដែលមិនប្រឡង)</span>
+                                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <button type="button" class="btn-xs-amber" onclick="toggleAllPeriods(true)">✓ ធីកគ្រប់ខែ</button>
+                                                <button type="button" class="btn-xs-rem" onclick="toggleAllPeriods(false)">✕ ដកធីកទាំងអស់</button>
+                                            </div>
+                                        </div>
+                                        <div class="periods-grid">
+                                            ${periodCheckboxesHtml}
+                                        </div>
+                                    </div>
+
+                                    <div class="sub-box">
+                                        <div class="sub-head">
+                                            <span style="font-size:13px; font-weight:bold; color:#0369a1;">🧩 ផ្នែករងនៃមុខវិជ្ជា (ឧ. ភាសាខ្មែរ៖ ការស្តាប់, ការនិយាយ, ការអាន, ការសរសេរ...)</span>
+                                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <button type="button" class="btn-xs-add" onclick="applyKhmerSubPresets()">+ ការស្តាប់ / និយាយ / អាន / សរសេរ</button>
+                                                <button type="button" class="btn-xs-add" onclick="addSubComponentRow()">+ បន្ថែមផ្នែករង</button>
+                                            </div>
+                                        </div>
+                                        <div id="sub-components-list"></div>
+                                    </div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="submit" id="submit-subject-btn" class="btn btn-teal">រក្សាទុកមុខវិជ្ជា</button>
+                                    <button type="button" class="btn btn-slate" onclick="closeSubjectModal()">សម្អាត / បោះបង់</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Modal Popup ចម្លងមុខវិជ្ជាទៅខែថ្មី -->
+                    <div id="copy-period-modal" class="modal-backdrop" onclick="if(event.target===this) closeCopyPeriodModal()">
+                        <div class="modal-card medium">
+                            <div class="modal-header">
+                                <h3 style="color:#7c3aed;">📋 ចម្លងមុខវិជ្ជាទៅខែថ្មី</h3>
+                                <button type="button" class="modal-close-btn" onclick="closeCopyPeriodModal()" title="បិទ">✕</button>
+                            </div>
+
+                            <form onsubmit="handleCopyPeriodSubmit(event)" style="display:flex; flex-direction:column; overflow:hidden;">
+                                <div class="modal-body">
+                                    <div class="grid">
+                                        <div class="field-group">
+                                            <label>១. វិសាលភាពថ្នាក់រៀន</label>
+                                            <select id="copy_class_id" onchange="renderCopySubjectsPreview()">
+                                                <option value="">គ្រប់ថ្នាក់ទាំងអស់</option>
+                                                <option value="ALL_SCHOOL">គ្រប់ថ្នាក់ក្នុងសាលា</option>
+                                                ${classOpts}
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>២. ចម្លងពីខែ / រយៈពេល (ប្រភព)</label>
+                                            <select id="copy_from_period" onchange="renderCopySubjectsPreview()">
+                                                ${periodFilterOpts}
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>៣. ទៅកាន់ខែ / រយៈពេល (ថ្មី)</label>
+                                            <select id="copy_to_period" onchange="renderCopySubjectsPreview()">
+                                                ${periodFilterOpts}
+                                            </select>
+                                        </div>
+                                        <div class="field-group">
+                                            <label>៤. របៀបចម្លង</label>
+                                            <select id="copy_mode_select">
+                                                <option value="append_period">បន្ថែមខែថ្មីចូលមុខវិជ្ជាដដែល (ណែនាំ)</option>
+                                                <option value="duplicate_row">បង្កើតមុខវិជ្ជាថ្មីដាច់ដោយឡែក</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+                                        <span style="font-size:12.5px; font-weight:bold; color:#334155;">ជ្រើសរើសមុខវិជ្ជាដែលត្រូវចម្លង៖</span>
+                                        <div style="display:flex; gap:6px;">
+                                            <button type="button" class="btn-xs-add" onclick="toggleAllCopySubjects(true)">✓ ធីកទាំងអស់</button>
+                                            <button type="button" class="btn-xs-rem" onclick="toggleAllCopySubjects(false)">✕ ដកធីកទាំងអស់</button>
+                                        </div>
+                                    </div>
+
+                                    <div id="copy-subjects-preview" class="copy-list-box"></div>
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="submit" id="submit-copy-btn" class="btn btn-purple">📋 ចម្លងមុខវិជ្ជាឥឡូវនេះ</button>
+                                    <button type="button" class="btn btn-slate" onclick="closeCopyPeriodModal()">បោះបង់</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                 `;
+
+                if (prevClassFilter) document.getElementById('filter_subject_class').value = prevClassFilter;
+                if (prevPeriodFilter) document.getElementById('filter_subject_period').value = prevPeriodFilter;
+                if (prevSearch) document.getElementById('search_subject').value = prevSearch;
 
                 renderSubComponentRows();
                 renderSubjectsTable();

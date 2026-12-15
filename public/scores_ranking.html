@@ -364,11 +364,29 @@
         }
 
         @media print {
+            * { box-sizing: border-box !important; }
             .sticky-header, .filter-box, .tabs-bar, .entry-actions-bar { display: none !important; }
-            body { background: #fff; padding: 0; }
-            .box { border: none; box-shadow: none; padding: 0; }
-            table { min-width: 100%; }
-            th, td { border: 1px solid #000; color: #000; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+            .box {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 2px !important;
+                overflow: visible !important;
+            }
+            .table-responsive, .table-wrap, div {
+                overflow: visible !important;
+            }
+            table {
+                width: 100% !important;
+                min-width: 0 !important;
+                border-collapse: collapse !important;
+                border-spacing: 0 !important;
+                border: 1px solid #000 !important;
+            }
+            th, td {
+                border: 1px solid #000 !important;
+                color: #000 !important;
+            }
         }
     </style>
 </head>
@@ -907,7 +925,7 @@
                         ${gradeSummaryRowsHtml.join('')}
 
                         <div class="signatures-sheet-grid">
-                            <div>
+                            <div style="margin-top: 4.5em;">
                                 <div class="sig-bold">បានឃើញ និងឯកភាព</div>
                                 <div class="sig-bold">${escapeHtmlCell(mgmtRoleText)}</div>
                                 <div class="sig-space"></div>

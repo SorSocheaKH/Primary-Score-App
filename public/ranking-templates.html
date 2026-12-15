@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>តារាងចំណាត់ថ្នាក់ និងតារាងសម្រង់ពិន្ទុប្រចាំខែ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet" />
+  <style id="dynamicPageStyle">
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 20px 28px 20px;
+      background: #f1f5f9;
+      font-family: 'Battambang', 'Siemreap', sans-serif;
+      color: #0f172a;
+    }
+
+    /* របារបញ្ជាពេញផ្ទៃខាងលើ (លាក់ពេល Print) */
+    .control-bar {
+      width: 100%;
+      margin: 0 auto 16px auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .control-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 100%;
+    }
+    .control-filters {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      flex: 1;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 155px;
+    }
+    .control-group.wide {
+      min-width: 295px;
+      flex: 1;
+      max-width: 400px;
+    }
+    .control-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .control-group select,
+    .control-group input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #f8fafc;
+      color: #0f172a;
+      transition: all 0.15s ease;
+    }
+    .control-group select:focus,
+    .control-group input:focus {
+      outline: none;
+      border-color: #0284c7;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+    .action-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      height: 38px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: #0284c7; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-print { background: #059669; }
+    .btn-print:hover { background: #047857; }
+    .btn-toggle {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-toggle:hover { background: #e2e8f0; }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 12.5px;
+      color: #475569;
+    }
+
+    /* ផ្ទាំងក្រដាស A4 បញ្ឈរ / ផ្តេក */
+    .sheet-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+    }
+    .a4-paper {
+      width: 210mm;
+      max-width: 100%;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 10mm 10mm 12mm 10mm;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      color: #000;
+      transition: width 0.25s ease;
+    }
+    .a4-paper.landscape-paper {
+      width: 297mm;
+      max-width: none;
+      min-height: 210mm;
+      padding: 8mm 10mm 10mm 10mm;
+    }
+    .a4-paper.full-screen-mode {
+      width: 100%;
+      padding: 12mm 16mm;
+    }
+    .kh-moul { font-family: 'Moul', serif; }
+
+    /* ក្បាលទំព័រផ្លូវការ */
+    .kh-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #1e293b;
+      margin-bottom: 12px;
+    }
+    .kh-school-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .kh-school-logo-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+      overflow: hidden;
+    }
+    .kh-school-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .kh-school-texts {
+      font-size: 12.5px;
+      font-weight: bold;
+      line-height: 1.65;
+      color: #0f172a;
+    }
+    .kh-nation-block {
+      text-align: center;
+      line-height: 1.7;
+      padding-top: 2px;
+    }
+    .kh-nation-stars {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      padding-left: 5px;
+      color: #1e293b;
+      margin-top: 2px;
+      line-height: 1;
+    }
+    .kh-title-block {
+      text-align: center;
+      margin-bottom: 12px;
+      line-height: 1.75;
+    }
+    .kh-subtitle-meta {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #1e293b;
+    }
+
+    /* តារាងផ្លូវការ */
+    .kh-report-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-spacing: 0;
+      font-size: 11px;
+      margin-bottom: 10px;
+      table-layout: fixed;
+    }
+    .kh-report-table th,
+    .kh-report-table td {
+      border: 1px solid #000 !important;
+      padding: 2px 2px;
+      text-align: center;
+      vertical-align: middle;
+      height: 22px;
+      word-wrap: break-word;
+    }
+    .kh-report-table th {
+      background-color: #f8cba6;
+      font-weight: bold;
+      color: #000;
+      height: auto;
+    }
+
+    /* តារាងសម្រង់ពិន្ទុកាត់បិទសៀវភៅ (A4 ផ្តេក) */
+    .book-paste-table th {
+      background-color: #f1f5f9 !important;
+      font-size: 10.5px;
+      padding: 3px 2px;
+    }
+    .book-paste-table td {
+      height: 19px;
+      font-size: 10.5px;
+    }
+    .kh-report-table td.name-col {
+      text-align: left;
+      padding-left: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kh-report-table td.gray-no {
+      background-color: #d9d9d9;
+      font-weight: bold;
+    }
+    .kh-report-table td.split-divider,
+    .kh-report-table th.split-divider {
+      border-left: 2.5px solid #000 !important;
+    }
+
+    .vertical-th {
+      padding: 3px 1px !important;
+      height: 82px !important;
+    }
+    .vertical-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 76px;
+      line-height: 1.05;
+      font-size: 10px;
+      margin: 0 auto;
+    }
+
+    .text-red {
+      color: #dc2626 !important;
+      font-weight: bold;
+    }
+    .grade-badge {
+      font-weight: bold;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    /* ផ្នែកសរុបស្ថិតិ និងនិទ្ទេស ជា ៣ ជួរឈរ */
+    .kh-stats-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px 12px;
+      font-size: 11.5px;
+      line-height: 1.8;
+      margin-top: 8px;
+      padding: 6px 4px;
+    }
+    .kh-stat-item {
+      white-space: nowrap;
+    }
+
+    /* ផ្នែកហត្ថលេខា */
+    .kh-signatures {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 10px;
+      font-size: 12px;
+      break-inside: avoid;
+    }
+    .kh-sig-left {
+      width: 44%;
+      text-align: center;
+      margin-top: 2.6em;
+      line-height: 1.6;
+    }
+    .kh-sig-right {
+      width: 50%;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .kh-sig-space {
+      height: 36px;
+    }
+
+    /* ស្លាកបែងចែកទំព័រឆ្វេង-ស្តាំ សម្រាប់កាត់បិទលើសៀវភៅសម្រង់ពិន្ទុ */
+    .book-page-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      border: 1px dashed #38bdf8;
+    }
+    .book-top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      padding: 0 4px;
+    }
+    .book-summary-box {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+    .book-summary-table {
+      border-collapse: collapse;
+      font-size: 11px;
+      width: 52%;
+    }
+    .book-summary-table td {
+      border: 1px solid #000;
+      padding: 2.5px 6px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .control-bar,
+      .book-page-tag {
+        display: none !important;
+      }
+      .sheet-wrapper {
+        display: block !important;
+        overflow: visible !important;
+      }
+      .a4-paper,
+      .a4-paper.landscape-paper,
+      .a4-paper.full-screen-mode {
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      .page-break-after {
+        page-break-after: always;
+        break-after: page;
+      }
+      .kh-report-table th,
+      .kh-report-table td.gray-no,
+      .grade-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- របារបញ្ជាពេញផ្ទៃខាងលើ -->
+  <div class="control-bar">
+    <div class="control-top-row">
+      <div class="control-filters">
+        <div class="control-group wide">
+          <label>១. ជ្រើសរើសទម្រង់តារាង</label>
+          <select id="templateType" onchange="onTemplateChange()">
+            <option value="split_grade">ទម្រង់ទី១៖ តារាងចំណាត់ថ្នាក់ចែកជាពីរ (មាននិទ្ទេស)</option>
+            <option value="full_attendance">ទម្រង់ទី២៖ តារាងចំណាត់ថ្នាក់ពេញ (មាននិទ្ទេស + អវត្តមាន)</option>
+            <option value="score_book_paste">ទម្រង់ទី៣៖ តារាងសម្រង់ពិន្ទុ (A4 ផ្តេក កាត់បិទសៀវភៅ)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>២. ខែ / ឆមាស</label>
+          <select id="periodSelect" onchange="loadData(false)">
+            <option value="ខែមករា">ខែមករា</option>
+            <option value="ខែកុម្ភៈ">ខែកុម្ភៈ</option>
+            <option value="ខែមីនា">ខែមីនា</option>
+            <option value="ខែមេសា">ខែមេសា</option>
+            <option value="ខែឧសភា">ខែឧសភា</option>
+            <option value="ខែមិថុនា">ខែមិថុនា</option>
+            <option value="ខែកក្កដា">ខែកក្កដា</option>
+            <option value="ខែសីហា">ខែសីហា</option>
+            <option value="ខែកញ្ញា">ខែកញ្ញា</option>
+            <option value="ខែតុលា">ខែតុលា</option>
+            <option value="ខែវិច្ឆិកា">ខែវិច្ឆិកា</option>
+            <option value="ខែធ្នូ" selected>ខែធ្នូ</option>
+            <option value="ឆមាសទី១">ឆមាសទី១</option>
+            <option value="ឆមាសទី២">ឆមាសទី២</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="gradeModeGroup">
+          <label>៣. និទ្ទេស (km / en)</label>
+          <select id="gradeModeSelect" onchange="renderSheet()">
+            <option value="km">ខ្មែរ (ល្អប្រសើរ...)</option>
+            <option value="en">អង់គ្លេស (A, B, C...)</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="leftSubCountGroup" style="display:none;">
+          <label>៣. ចំនួនមុខវិជ្ជាធំទំព័រឆ្វេង</label>
+          <input type="number" id="leftSubCountInput" min="1" max="15" value="2" onchange="renderSheet()" />
+        </div>
+      </div>
+
+      <div class="action-btns">
+        <button type="button" id="widthToggleBtn" class="btn btn-toggle" onclick="togglePaperWidth()">↔️ ពេញផ្ទៃអេក្រង់</button>
+        <button type="button" class="btn btn-primary" onclick="loadData(true)">🔄 ទាញឡើងវិញ</button>
+        <button type="button" class="btn btn-print" onclick="window.print()">🖨️ បោះពុម្ព (Print)</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div id="statusText">⏳ កំពុងទាញទិន្នន័យដោយស្វ័យប្រវត្តិ...</div>
+      <div id="paperHintText" style="font-size:11.5px; color:#64748b;">ទំហំបោះពុម្ព៖ ក្រដាស A4 បញ្ឈរ (Portrait)</div>
+    </div>
+  </div>
+
+  <!-- ផ្ទាំងក្រដាស A4 បញ្ឈរ ឬ ផ្តេក -->
+  <div class="sheet-wrapper" id="sheetWrapper">
+    <div class="a4-paper" id="sheetContainer"></div>
+  </div>
+
+  <script>
+    const API_BASE = window.API_BASE_URL || window.location.origin;
+
+    const MONTH_LABEL_TO_NUM = {
+      'ខែមករា': 1, 'ខែកុម្ភៈ': 2, 'ខែមីនា': 3, 'ខែមេសា': 4,
+      'ខែឧសភា': 5, 'ខែមិថុនា': 6, 'ខែកក្កដា': 7, 'ខែសីហា': 8,
+      'ខែកញ្ញា': 9, 'ខែតុលា': 10, 'ខែវិច្ឆិកា': 11, 'ខែធ្នូ': 12
+    };
+
+    const DEFAULT_GRADE_RULES = [
+      { grade_label: 'ល្អប្រសើរ', grade_code: 'A', min_score: 9.00, max_score: 10.00, color_hex: '#dc2626', sort_order: 1 },
+      { grade_label: 'ល្អណាស់', grade_code: 'B', min_score: 8.00, max_score: 8.99, color_hex: '#c50246', sort_order: 2 },
+      { grade_label: 'ល្អ',       grade_code: 'C', min_score: 7.00, max_score: 7.99, color_hex: '#ae02c5', sort_order: 3 },
+      { grade_label: 'ល្អបង្គួរ',  grade_code: 'D', min_score: 6.00, max_score: 6.99, color_hex: '#15803d', sort_order: 4 },
+      { grade_label: 'មធ្យម',     grade_code: 'E', min_score: 5.00, max_score: 5.99, color_hex: '#4f46e5', sort_order: 5 },
+      { grade_label: 'ខ្សោយ',     grade_code: 'F', min_score: 0.00, max_score: 4.99, color_hex: '#1673a2', sort_order: 6 }
+    ];
+
+    let currentUser = null;
+    let activeSchool = null;
+    let activeClass = null;
+    let gradeRulesList = [];
+    let rawSubjectsCache = [];
+    let subjectHierarchyCache = null;
+    let rawScoreRowsCache = [];
+    let studentsData = [];
+    let isFullWidth = false;
+
+    // ឃ្លាំងផ្ទុកទិន្នន័យបណ្តោះអាសន្ន (Memory Cache) ដើម្បីឱ្យប្តូរខែលឿន 0ms
+    const semesterStudentsCache = new Map();
+    const periodScoreCache = new Map();
+    const periodAttendanceCache = new Map();
+    let workingScoreEndpointTemplate = null;
+    let activeLoadSeq = 0;
+
+    function updatePrintOrientation(isLandscape) {
+      const styleTag = document.getElementById('dynamicPageStyle');
+      if (styleTag) {
+        styleTag.textContent = isLandscape
+          ? '@page { size: A4 landscape; margin: 6mm; }'
+          : '@page { size: A4 portrait; margin: 8mm; }';
+      }
+    }
+
+    function onTemplateChange() {
+      const tpl = document.getElementById('templateType').value;
+      const isBookPaste = tpl === 'score_book_paste';
+      document.getElementById('gradeModeGroup').style.display = isBookPaste ? 'none' : 'flex';
+      document.getElementById('leftSubCountGroup').style.display = isBookPaste ? 'flex' : 'none';
+      document.getElementById('paperHintText').textContent = isBookPaste
+        ? 'ទំហំបោះពុម្ព៖ ក្រដាស A4 ផ្តេក (Landscape) ២ សន្លឹក (ទំព័រឆ្វេង + ទំព័រស្តាំ សម្រាប់កាត់បិទសៀវភៅ)'
+        : 'ទំហំបោះពុម្ព៖ ក្រដាស A4 បញ្ឈរ (Portrait)';
+      updatePrintOrientation(isBookPaste);
+      renderSheet();
+
+      // បើប្តូរមកទម្រង់ទី២ (មានអវត្តមាន) ទាញអវត្តមានបន្ថែមប្រសិនបើមិនទាន់មាន
+      if (tpl === 'full_attendance' && activeClass?.id) {
+        const periodLabel = document.getElementById('periodSelect').value;
+        fetchAttendanceIfNeeded(activeClass.id, periodLabel, false);
+      }
+    }
+
+    function togglePaperWidth() {
+      isFullWidth = !isFullWidth;
+      const btn = document.getElementById('widthToggleBtn');
+      btn.textContent = isFullWidth ? '📄 ទំហំក្រដាស A4' : '↔️ ពេញផ្ទៃអេក្រង់';
+      renderSheet();
+    }
+
+    function escHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDob(raw) {
+      if (!raw) return '';
+      const clean = String(raw).split('T')[0];
+      const parts = clean.split('-');
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      return clean;
+    }
+
+    function shortGender(g) {
+      const s = String(g || '').trim();
+      if (s === 'ប្រុស' || s.toUpperCase() === 'M') return 'ប';
+      if (s === 'ស្រី' || s.toUpperCase() === 'F') return 'ស';
+      return s;
+    }
+
+    function formatScoreVal(v) {
+      if (v === '' || v === null || v === undefined) return '';
+      const n = Number(v);
+      if (Number.isNaN(n)) return String(v);
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function toKhmerDigits(val) {
+      const map = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+      return String(val).replace(/\d/g, d => map[Number(d)]);
+    }
+
+    function getKhmerDateLine() {
+      const months = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+      const now = new Date();
+      const day = toKhmerDigits(String(now.getDate()).padStart(2, '0'));
+      const month = months[now.getMonth()];
+      const year = toKhmerDigits(now.getFullYear());
+      const place = activeSchool?.issued_at || activeSchool?.address || activeSchool?.province || '............';
+      return `ធ្វើនៅ ${place} ថ្ងៃទី${day} ខែ${month} ឆ្នាំ${year}`;
+    }
+
+    function resolveCalendarYearForMonth(monthNum) {
+      const rawYear = String(activeClass?.academic_year || activeSchool?.academic_year || '');
+      const asciiYear = rawYear.replace(/[០-៩]/g, ch => '០១២៣៤៥៦៧៨៩'.indexOf(ch));
+      const match = asciiYear.match(/(20\d{2})\s*[-–]\s*(20\d{2})/);
+      if (match) {
+        const startYear = Number(match[1]);
+        const endYear = Number(match[2]);
+        return monthNum >= 10 ? startYear : endYear;
+      }
+      return new Date().getFullYear();
+    }
+
+    function accumulateAttendanceRecords(recordsObj, targetAccMap) {
+      if (!recordsObj || typeof recordsObj !== 'object') return;
+      Object.entries(recordsObj).forEach(([stuId, cellMap]) => {
+        if (!targetAccMap[stuId]) targetAccMap[stuId] = { excused: 0, unexcused: 0, late: 0 };
+        if (cellMap && typeof cellMap === 'object') {
+          Object.values(cellMap).forEach(code => {
+            const c = String(code || '').toUpperCase().trim();
+            if (c === 'P') targetAccMap[stuId].excused += 1;
+            else if (c === 'A') targetAccMap[stuId].unexcused += 1;
+            else if (c === 'L') targetAccMap[stuId].late += 1;
+          });
+        }
+      });
+    }
+
+    function getActiveRules() {
+      if (Array.isArray(gradeRulesList) && gradeRulesList.length > 0) {
+        return [...gradeRulesList].sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+      }
+      return DEFAULT_GRADE_RULES;
+    }
+
+    function getLetterFromScore(avg) {
+      const n = Number(avg || 0);
+      if (n >= 9.0) return 'A';
+      if (n >= 8.0) return 'B';
+      if (n >= 7.0) return 'C';
+      if (n >= 6.0) return 'D';
+      if (n >= 5.0) return 'E';
+      return 'F';
+    }
+
+    function resolveGradeRule(avg, existingLabel) {
+      const rules = getActiveRules();
+      if (existingLabel) {
+        const byName = rules.find(r =>
+          String(r.grade_label).trim() === String(existingLabel).trim() ||
+          String(r.grade_code || '').trim().toUpperCase() === String(existingLabel).trim().toUpperCase()
+        );
+        if (byName) return byName;
+      }
+      const n = Number(avg || 0);
+      for (const r of rules) {
+        if (n >= Number(r.min_score) && n <= Number(r.max_score) + 0.009) {
+          return r;
+        }
+      }
+      return rules[rules.length - 1] || DEFAULT_GRADE_RULES[DEFAULT_GRADE_RULES.length - 1];
+    }
+
+    // រៀបចំមុខវិជ្ជាធំ និងមុខវិជ្ជារង (sub_components)
+    function buildSubjectHierarchy(rawSubjects, scoreRows) {
+      if (subjectHierarchyCache && subjectHierarchyCache.length > 0) {
+        return subjectHierarchyCache;
+      }
+
+      const groups = [];
+      const groupByTitle = new Map();
+
+      const addItem = (mainTitle, subTitle, lookupKeys, metaInfo = {}) => {
+        const cleanMain = String(mainTitle || '').trim() || 'មុខវិជ្ជា';
+        let grp = groupByTitle.get(cleanMain);
+        if (!grp) {
+          grp = { main_name: cleanMain, children: [] };
+          groupByTitle.set(cleanMain, grp);
+          groups.push(grp);
+        }
+        grp.children.push({
+          main_name: cleanMain,
+          sub_name: subTitle ? String(subTitle).trim() : '',
+          sub_index: metaInfo.subIndex ?? grp.children.length,
+          main_keys: (metaInfo.mainKeys || []).filter(Boolean).map(String),
+          keys: lookupKeys.filter(Boolean).map(String)
+        });
+      };
+
+      if (Array.isArray(rawSubjects) && rawSubjects.length > 0) {
+        const sortedSubjects = [...rawSubjects].sort(
+          (a, b) => Number(a.sort_order ?? 999) - Number(b.sort_order ?? 999) || Number(a.id ?? 0) - Number(b.id ?? 0)
+        );
+
+        sortedSubjects.forEach(s => {
+          const sId = s.id ?? s.subject_id;
+          const sCode = String(s.subject_code || '').trim();
+          const sName = String(s.subject_name || s.name || s.title || '').trim();
+          const mainKeys = [sId, sCode, sName];
+
+          let subArr = s.sub_components || s.sub_subjects || s.subSubjects || s.components || s.children || [];
+          if (typeof subArr === 'string') {
+            try { subArr = JSON.parse(subArr); } catch (_) { subArr = []; }
+          }
+
+          if (Array.isArray(subArr) && subArr.length > 0) {
+            const sortedSubs = [...subArr].sort(
+              (a, b) => Number(a?.sort_order ?? 999) - Number(b?.sort_order ?? 999)
+            );
+            sortedSubs.forEach((sub, subIdx) => {
+              const subId = typeof sub === 'object' ? (sub.id ?? sub.sub_id ?? subIdx) : subIdx;
+              const subCode = typeof sub === 'object' ? (sub.code ?? sub.sub_code ?? '') : '';
+              const subName = typeof sub === 'object' ? (sub.name || sub.sub_name || sub.title || '') : String(sub);
+              addItem(sName, subName, [
+                subCode,
+                `sub_${subId}`,
+                `${sId}_${subId}`,
+                `${sId}_${subIdx}`,
+                `${sId}_${subName}`,
+                `${sId}::${subName}`,
+                `${sCode}_${subName}`,
+                `${sCode}::${subName}`,
+                `${sName}_${subName}`,
+                `${sName}::${subName}`,
+                `${sName} - ${subName}`,
+                `${sName}:${subName}`,
+                `${sName} (${subName})`,
+                subName
+              ], { subIndex: subIdx, mainKeys });
+            });
+          } else {
+            addItem(sName, '', [sId, sCode, sName], { subIndex: 0, mainKeys });
+          }
+        });
+      }
+
+      if (groups.length === 0 && Array.isArray(scoreRows)) {
+        const seenKeys = new Set();
+        scoreRows.forEach(r => {
+          if (r.scores_by_subject && typeof r.scores_by_subject === 'object') {
+            Object.entries(r.scores_by_subject).forEach(([k, valObj]) => {
+              if (valObj && typeof valObj === 'object' && valObj.sub_scores && typeof valObj.sub_scores === 'object') {
+                Object.keys(valObj.sub_scores).forEach((subK, idx) => {
+                  const fullK = `${k}::${subK}`;
+                  if (!seenKeys.has(fullK)) {
+                    seenKeys.add(fullK);
+                    addItem(k, subK, [fullK, `${k} - ${subK}`, subK], { subIndex: idx, mainKeys: [k] });
+                  }
+                });
+              } else if (!seenKeys.has(k)) {
+                seenKeys.add(k);
+                addItem(k, '', [k], { subIndex: 0, mainKeys: [k] });
+              }
+            });
+          }
+        });
+      }
+
+      if (groups.length > 0) {
+        subjectHierarchyCache = groups;
+      }
+      return groups;
+    }
+
+    function extractStudentFlatScores(sc) {
+      const flat = {};
+
+      const put = (key, val) => {
+        if (key === undefined || key === null || key === '') return;
+        if (val === undefined || val === null || val === '') return;
+        if (typeof val === 'object') return;
+        const fmt = formatScoreVal(val);
+        if (fmt !== '') flat[String(key).trim()] = fmt;
+      };
+
+      const scanNestedMap = (mainKey, container) => {
+        if (!container) return;
+        if (Array.isArray(container)) {
+          container.forEach((item, idx) => {
+            if (item !== null && typeof item === 'object') {
+              const v = item.score ?? item.value ?? item.val ?? item.point ?? item.points ?? '';
+              const n = item.name || item.sub_name || item.title || item.code || '';
+              put(`${mainKey}_${idx}`, v);
+              if (n) {
+                put(`${mainKey}_${n}`, v);
+                put(`${mainKey}::${n}`, v);
+                put(`${mainKey} - ${n}`, v);
+                put(n, v);
+              }
+            } else {
+              put(`${mainKey}_${idx}`, item);
+            }
+          });
+          return;
+        }
+        if (typeof container === 'object') {
+          Object.entries(container).forEach(([k, v]) => {
+            if (['total', 'total_score', 'average', 'avg', 'max_score', 'coefficient', 'subject_id', 'subject_name', 'subject_code', 'id'].includes(k)) {
+              return;
+            }
+            const actualVal = (v !== null && typeof v === 'object')
+              ? (v.score ?? v.value ?? v.val ?? v.point ?? v.total ?? '')
+              : v;
+            put(`sub_${k}`, actualVal);
+            put(`${mainKey}_${k}`, actualVal);
+            put(`${mainKey}::${k}`, actualVal);
+            put(`${mainKey} - ${k}`, actualVal);
+            put(k, actualVal);
+          });
+        }
+      };
+
+      if (sc.scores_by_subject && typeof sc.scores_by_subject === 'object') {
+        Object.entries(sc.scores_by_subject).forEach(([mainKey, subObj]) => {
+          const cleanMain = String(mainKey).trim();
+
+          if (subObj !== null && typeof subObj === 'object') {
+            if (subObj.total !== undefined && subObj.total !== null && subObj.total !== '') {
+              put(cleanMain, subObj.total);
+            } else if (subObj.score !== undefined && subObj.score !== null && subObj.score !== '') {
+              put(cleanMain, subObj.score);
+            }
+
+            [
+              subObj.sub_scores,
+              subObj.sub_components,
+              subObj.subComponents,
+              subObj.components,
+              subObj.details,
+              subObj.scores,
+              subObj.parts,
+              subObj.items
+            ].forEach(cand => scanNestedMap(cleanMain, cand));
+
+            scanNestedMap(cleanMain, subObj);
+          } else {
+            put(cleanMain, subObj);
+          }
+        });
+      }
+
+      ['sub_scores', 'sub_components', 'components', 'details', 'scores'].forEach(rootField => {
+        if (sc[rootField] && typeof sc[rootField] === 'object') {
+          scanNestedMap('root', sc[rootField]);
+        }
+      });
+
+      return flat;
+    }
+
+    function resolveUserFromStorage() {
+      try {
+        if (window.parent && window.parent.currentUser && window.parent.currentUser.role) {
+          return window.parent.currentUser;
+        }
+      } catch (_) {}
+
+      for (const k of ['rc_current_user', 'user_session', 'session', 'user', 'currentUser']) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (parsed && (parsed.role || parsed.user?.role)) {
+            return parsed.user || parsed;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'SET_RC_USER' && event.data.user) {
+        currentUser = event.data.user;
+        init();
+      }
+    });
+
+    async function init() {
+      const statusEl = document.getElementById('statusText');
+      if (!currentUser) {
+        currentUser = resolveUserFromStorage();
+      }
+
+      let classesList = [];
+      const urlParams = new URLSearchParams(window.location.search);
+      const querySchoolId = urlParams.get('school_id') || currentUser?.school_id || '';
+      const qsInfo = new URLSearchParams();
+      if (querySchoolId) qsInfo.set('school_id', querySchoolId);
+
+      // ហៅ /api/school-info និង /api/dashboard-data ព្រមគ្នា ដើម្បីចំណេញពេល ៥០%
+      const [infoRes, dashRes] = await Promise.all([
+        fetch(`${API_BASE}/api/school-info?${qsInfo}`, { credentials: 'include' }).catch(() => null),
+        fetch(`${API_BASE}/api/dashboard-data`, { credentials: 'include' }).catch(() => null)
+      ]);
+
+      if (infoRes && infoRes.ok) {
+        const infoData = await infoRes.json();
+        if (infoData.currentUser) currentUser = infoData.currentUser;
+        if (infoData.school) {
+          activeSchool = infoData.school;
+        } else if (Array.isArray(infoData.schools) && infoData.schools.length > 0) {
+          activeSchool = infoData.schools.find(s => Number(s.id) === Number(currentUser?.school_id)) || infoData.schools[0];
+        }
+        if (Array.isArray(infoData.classes) && infoData.classes.length > 0) {
+          classesList = infoData.classes;
+        }
+      }
+
+      if (dashRes && dashRes.ok) {
+        const data = await dashRes.json();
+        if (!currentUser && data.currentUser) currentUser = data.currentUser;
+        if (data.school) activeSchool = { ...data.school, ...(activeSchool || {}) };
+        if (classesList.length === 0 && Array.isArray(data.classes) && data.classes.length > 0) {
+          classesList = data.classes;
+        }
+        if (Array.isArray(data.gradeRules) && data.gradeRules.length > 0) {
+          gradeRulesList = data.gradeRules;
+        }
+      }
+
+      const assignedId = currentUser?.assigned_class_id || currentUser?.class_id || urlParams.get('class_id');
+
+      if (classesList.length === 0) {
+        try {
+          const qs = new URLSearchParams();
+          if (activeSchool?.id || currentUser?.school_id) qs.set('school_id', activeSchool?.id || currentUser?.school_id);
+          if (assignedId) qs.set('class_id', assignedId);
+
+          const cRes = await fetch(`${API_BASE}/api/semester/classes?${qs}`, { credentials: 'include' });
+          if (cRes.ok) {
+            const cData = await cRes.json();
+            if (Array.isArray(cData.classes) && cData.classes.length > 0) {
+              classesList = cData.classes;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const dbMode = String(activeSchool?.grade_display_mode || 'km').trim().toLowerCase();
+      const modeSelect = document.getElementById('gradeModeSelect');
+      if (modeSelect) {
+        modeSelect.value = (dbMode === 'en' || dbMode === 'letter' || dbMode === 'english') ? 'en' : 'km';
+      }
+
+      if (gradeRulesList.length === 0) {
+        try {
+          const qs = new URLSearchParams();
+          if (activeSchool?.id || currentUser?.school_id) qs.set('school_id', activeSchool?.id || currentUser?.school_id);
+          const gRes = await fetch(`${API_BASE}/api/grade-rules?${qs}`, { credentials: 'include' });
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const list = Array.isArray(gData) ? gData : (gData.rules || gData.gradeRules || gData.data || []);
+            if (list.length > 0) gradeRulesList = list;
+          }
+        } catch (_) {}
+      }
+
+      if (classesList.length > 0) {
+        activeClass = classesList.find(c => Number(c.id) === Number(assignedId)) || classesList[0];
+      } else if (assignedId) {
+        activeClass = {
+          id: assignedId,
+          class_name: currentUser?.assigned_class_name || currentUser?.class_name || `ថ្នាក់បន្ទុក (${assignedId})`,
+          academic_year: activeSchool?.academic_year || currentUser?.academic_year || ''
+        };
+      } else {
+        statusEl.textContent = '⚠️ រកមិនឃើញថ្នាក់រៀនរបស់អ្នកប្រើប្រាស់នេះទេ';
+      }
+
+      await loadData(false);
+    }
+
+    function buildMergedStudents(rawStudents, scoreMap, attMap) {
+      const merged = rawStudents.map((s, originalIdx) => {
+        const sc = scoreMap[s.id] || {};
+        const att = attMap[s.id] || attMap[String(s.id)] || {};
+
+        let totalScore = Number(sc.total_score ?? sc.total ?? 0);
+        let subjectCount = Number(sc.subject_count ?? 0);
+
+        if (!sc.total_score && !sc.total && sc.scores_by_subject && typeof sc.scores_by_subject === 'object') {
+          Object.values(sc.scores_by_subject).forEach(subObj => {
+            if (subObj && typeof subObj === 'object' && subObj.total !== undefined && subObj.total !== null && subObj.total !== '') {
+              totalScore += Number(subObj.total) || 0;
+              subjectCount += 1;
+            } else if (subObj !== '' && subObj !== null && subObj !== undefined && typeof subObj !== 'object') {
+              totalScore += Number(subObj) || 0;
+              subjectCount += 1;
+            }
+          });
+        }
+
+        const flatScores = extractStudentFlatScores(sc);
+
+        const average = sc.average !== undefined && sc.average !== null
+          ? Number(sc.average)
+          : (sc.average_score !== undefined && sc.average_score !== null
+            ? Number(sc.average_score)
+            : (subjectCount > 0 ? totalScore / subjectCount : 0));
+
+        const excused = Number(att.excused ?? sc.excused ?? 0);
+        const unexcused = Number(att.unexcused ?? sc.unexcused ?? 0);
+
+        const rule = resolveGradeRule(average, sc.grade || sc.grade_label);
+        const letterG = sc.grade_letter || sc.grade_code || rule.grade_code || getLetterFromScore(average);
+        const khmerG = rule.grade_label;
+        const colorHex = sc.color_hex || rule.color_hex || '#0f172a';
+
+        return {
+          id: s.id,
+          original_order: originalIdx + 1,
+          student_code: s.student_code || '',
+          full_name: s.full_name || '',
+          gender: s.gender || '',
+          dob: formatDob(s.date_of_birth),
+          flat_scores: flatScores,
+          total_score: totalScore ? Number(totalScore.toFixed(2)).toString() : '0',
+          average: average.toFixed(2),
+          raw_avg: average,
+          raw_total: totalScore,
+          rank: Number(sc.rank || sc.rank_no || 0),
+          grade_letter: letterG,
+          grade_kh: khmerG,
+          grade_color: colorHex,
+          excused,
+          unexcused,
+          note: sc.note || ''
+        };
+      });
+
+      const rankedOrder = [...merged].sort((a, b) => b.raw_total - a.raw_total || b.raw_avg - a.raw_avg);
+      rankedOrder.forEach((item, idx) => {
+        if (!item.rank) {
+          if (idx > 0 && rankedOrder[idx - 1].raw_total === item.raw_total) {
+            item.rank = rankedOrder[idx - 1].rank;
+          } else {
+            item.rank = idx + 1;
+          }
+        }
+      });
+
+      return rankedOrder;
+    }
+
+    async function fetchScoresFast(classId, periodLabel, forceRefresh) {
+      const cacheKey = `${classId}::${periodLabel}`;
+      if (!forceRefresh && periodScoreCache.has(cacheKey)) {
+        return periodScoreCache.get(cacheKey);
+      }
+
+      const buildUrl = (tpl) => tpl
+        .replace('{classId}', encodeURIComponent(classId))
+        .replace('{period}', encodeURIComponent(periodLabel));
+
+      const templates = workingScoreEndpointTemplate
+        ? [workingScoreEndpointTemplate]
+        : [
+            '/api/scores?class_id={classId}&period_label={period}',
+            '/api/scores/ranking?class_id={classId}&period_label={period}',
+            '/api/scores?class_id={classId}&month={period}'
+          ];
+
+      // ហៅ Endpoint ទាំងអស់ព្រមគ្នា មិនបាច់រង់ចាំម្តងមួយៗឡើយ
+      const results = await Promise.all(templates.map(async (tpl) => {
+        try {
+          const res = await fetch(`${API_BASE}${buildUrl(tpl)}`, {
+            cache: forceRefresh ? 'no-store' : 'default',
+            credentials: 'include'
+          });
+          if (!res.ok) return null;
+          const data = await res.json();
+          const rows = Array.isArray(data) ? data : (data.scores || data.students || data.rankings || data.data || []);
+          return { tpl, data, rows };
+        } catch (_) {
+          return null;
+        }
+      }));
+
+      let chosen = results.find(r => r && r.rows.length > 0) || results.find(r => r !== null);
+      const scoreMap = {};
+      let rows = [];
+
+      if (chosen) {
+        if (chosen.rows.length > 0) {
+          workingScoreEndpointTemplate = chosen.tpl;
+        }
+        rows = chosen.rows;
+        if (rawSubjectsCache.length === 0 && Array.isArray(chosen.data.subjects) && chosen.data.subjects.length > 0) {
+          rawSubjectsCache = chosen.data.subjects;
+          subjectHierarchyCache = null;
+        }
+        rows.forEach(r => {
+          const sid = r.student_id || r.id;
+          if (sid) scoreMap[sid] = r;
+        });
+      }
+
+      const packed = { scoreMap, rows };
+      periodScoreCache.set(cacheKey, packed);
+      return packed;
+    }
+
+    async function fetchAttendanceIfNeeded(classId, periodLabel, forceRefresh) {
+      const cacheKey = `${classId}::${periodLabel}`;
+      if (!forceRefresh && periodAttendanceCache.has(cacheKey)) {
+        return periodAttendanceCache.get(cacheKey);
+      }
+
+      const schoolId = activeSchool?.id || currentUser?.school_id || '';
+      const targetMonths = periodLabel === 'ឆមាសទី១'
+        ? [10, 11, 12, 1, 2, 3]
+        : (periodLabel === 'ឆមាសទី២'
+          ? [4, 5, 6, 7, 8, 9]
+          : (MONTH_LABEL_TO_NUM[periodLabel] ? [MONTH_LABEL_TO_NUM[periodLabel]] : []));
+
+      const attMap = {};
+      await Promise.all(targetMonths.map(async (mNum) => {
+        const yr = resolveCalendarYearForMonth(mNum);
+        const qsAtt = new URLSearchParams({
+          class_id: String(classId),
+          year: String(yr),
+          month: String(mNum)
+        });
+        if (schoolId) qsAtt.set('school_id', String(schoolId));
+
+        try {
+          const aRes = await fetch(`${API_BASE}/api/attendance?${qsAtt.toString()}`, {
+            cache: forceRefresh ? 'no-store' : 'default',
+            credentials: 'include'
+          });
+          if (aRes.ok) {
+            const aData = await aRes.json();
+            const records = aData.records || aData.attendance?.records || {};
+            accumulateAttendanceRecords(records, attMap);
+          }
+        } catch (_) {}
+      }));
+
+      periodAttendanceCache.set(cacheKey, attMap);
+
+      // បើទិន្នន័យបច្ចុប្បន្ននៅតែជាខែដដែល ធ្វើបច្ចុប្បន្នភាពតួលេខអវត្តមានលើតារាងភ្លាម
+      if (document.getElementById('periodSelect').value === periodLabel && studentsData.length > 0) {
+        studentsData.forEach(st => {
+          const a = attMap[st.id] || attMap[String(st.id)];
+          if (a) {
+            st.excused = a.excused;
+            st.unexcused = a.unexcused;
+          }
+        });
+        if (document.getElementById('templateType').value === 'full_attendance') {
+          renderSheet();
+        }
+      }
+
+      return attMap;
+    }
+
+    async function loadData(forceRefresh = false) {
+      const seq = ++activeLoadSeq;
+      const periodLabel = document.getElementById('periodSelect').value;
+      const statusEl = document.getElementById('statusText');
+
+      if (!activeClass?.id) {
+        studentsData = [];
+        renderSheet();
+        return;
+      }
+
+      const classId = activeClass.id;
+      const schoolId = activeSchool?.id || currentUser?.school_id || '';
+      const semester = periodLabel === 'ឆមាសទី២' ? 'ឆមាសទី២' : 'ឆមាសទី១';
+      const stuCacheKey = `${classId}::${semester}`;
+      const scoreCacheKey = `${classId}::${periodLabel}`;
+
+      // បើមានក្នុង Cache រួចហើយ បង្ហាញភ្លាមៗ 0ms ដោយមិនបាច់បង្ហាញពាក្យ Loading!
+      const isInstantCache = !forceRefresh
+        && semesterStudentsCache.has(stuCacheKey)
+        && periodScoreCache.has(scoreCacheKey)
+        && (rawSubjectsCache.length > 0);
+
+      if (!isInstantCache) {
+        statusEl.textContent = `⏳ កំពុងទាញទិន្នន័យ${periodLabel}...`;
+      }
+
+      try {
+        // ១. ទាញបញ្ជីសិស្ស (Cache តាមឆមាស)
+        const studentsPromise = (async () => {
+          if (!forceRefresh && semesterStudentsCache.has(stuCacheKey)) {
+            return semesterStudentsCache.get(stuCacheKey);
+          }
+          const qsStu = new URLSearchParams({ class_id: classId, semester });
+          let list = [];
+          const stuRes = await fetch(`${API_BASE}/api/semester/students?${qsStu}`, { credentials: 'include' });
+          if (stuRes.ok) {
+            const d = await stuRes.json();
+            list = d.students || [];
+          } else {
+            const fbRes = await fetch(`${API_BASE}/api/students?class_id=${encodeURIComponent(classId)}`, { credentials: 'include' });
+            if (fbRes.ok) {
+              const d = await fbRes.json();
+              list = Array.isArray(d) ? d : (d.students || []);
+            }
+          }
+          semesterStudentsCache.set(stuCacheKey, list);
+          return list;
+        })();
+
+        // ២. ទាញបញ្ជីមុខវិជ្ជា (Cache ពេញមួយ Session មិនទាញឡើងវិញពេលប្តូរខែ)
+        const subjectsPromise = (async () => {
+          if (!forceRefresh && rawSubjectsCache.length > 0) {
+            return rawSubjectsCache;
+          }
+          const qsSub = new URLSearchParams();
+          if (schoolId) qsSub.set('school_id', String(schoolId));
+          const subRes = await fetch(`${API_BASE}/api/subjects?${qsSub.toString()}`, { credentials: 'include' });
+          if (subRes.ok) {
+            const subData = await subRes.json();
+            if (Array.isArray(subData.subjects)) {
+              const classFiltered = subData.subjects.filter(
+                s => !s.class_id || Number(s.class_id) === Number(classId)
+              );
+              rawSubjectsCache = classFiltered.length > 0 ? classFiltered : subData.subjects;
+              subjectHierarchyCache = null;
+            }
+          }
+          return rawSubjectsCache;
+        })();
+
+        // ៣. ទាញពិន្ទុប្រចាំខែ (ហៅស្របគ្នាជាមួយ សិស្ស និង មុខវិជ្ជា)
+        const scoresPromise = fetchScoresFast(classId, periodLabel, forceRefresh);
+
+        const [rawStudents, , scorePack] = await Promise.all([
+          studentsPromise,
+          subjectsPromise,
+          scoresPromise
+        ]);
+
+        // បើអ្នកប្រើប្រាស់ប្តូរទៅខែថ្មីមុនពេលខែចាស់ទាញចប់ បោះបង់លទ្ធផលចាស់ចោល
+        if (seq !== activeLoadSeq) return;
+
+        rawScoreRowsCache = scorePack.rows;
+        const cachedAttMap = periodAttendanceCache.get(scoreCacheKey) || {};
+        studentsData = buildMergedStudents(rawStudents, scorePack.scoreMap, cachedAttMap);
+
+        const clsTitle = activeClass.class_name || activeClass.name || '';
+        statusEl.textContent = `✅ ថ្នាក់៖ ${clsTitle} • សិស្សសរុប ${studentsData.length} នាក់ (${periodLabel})`;
+        renderSheet();
+
+        // ៤. ទាញអវត្តមាននៅផ្ទៃខាងក្រោយ (Background) តែពេលប្រើទម្រង់ទី២ ប៉ុណ្ណោះ
+        if (document.getElementById('templateType').value === 'full_attendance') {
+          fetchAttendanceIfNeeded(classId, periodLabel, forceRefresh);
+        }
+      } catch (err) {
+        if (seq !== activeLoadSeq) return;
+        console.error(err);
+        statusEl.textContent = '❌ មានបញ្ហាក្នុងការទាញទិន្នន័យ៖ ' + err.message;
+        renderSheet();
+      }
+    }
+
+    function renderSheet() {
+      const template = document.getElementById('templateType').value;
+      const period = document.getElementById('periodSelect').value;
+      const gradeDisplayMode = document.getElementById('gradeModeSelect').value;
+
+      const subjectGroups = buildSubjectHierarchy(rawSubjectsCache, rawScoreRowsCache);
+      const leftInput = document.getElementById('leftSubCountInput');
+      if (leftInput && subjectGroups.length > 0) {
+        leftInput.max = subjectGroups.length;
+        if (Number(leftInput.value) > subjectGroups.length) {
+          leftInput.value = Math.ceil(subjectGroups.length / 2);
+        }
+      }
+
+      const className = activeClass?.class_name || activeClass?.name || '............';
+      const academicYear = activeClass?.academic_year || activeSchool?.academic_year || '២០២៦-២០២៧';
+      const province = activeSchool?.province || currentUser?.province || 'បន្ទាយមានជ័យ';
+      const deptName = activeSchool?.office_dep || `មន្ទីរអប់រំ យុវជន និងកីឡា ${province}`;
+      const schoolName = activeSchool?.school_name || currentUser?.school_name || 'សាលាបឋមសិក្សាប៉ោយប៉ែត';
+
+      const rawLogo = String(activeSchool?.logo_url || '').trim();
+      const logoUrl = (rawLogo && rawLogo.toLowerCase() !== 'null' && rawLogo.toLowerCase() !== 'undefined')
+        ? rawLogo
+        : '';
+
+      const principalName = activeSchool?.principal_name || '';
+      const managementRole = activeSchool?.management_role ? `${activeSchool.management_role}សាលា` : 'នាយកសាលា';
+      const teacherName = activeClass?.homeroom_teacher_name || activeClass?.homeroom_teacher || activeClass?.teacher_name || currentUser?.full_name || currentUser?.name || '';
+      const lunarDate = 'ថ្ងៃ......... ខែ......... ឆ្នាំ......... ព.ស.២៥៧០';
+      const solarDate = getKhmerDateLine();
+
+      const reportTitle = period.startsWith('ឆមាស')
+        ? `តារាងចំណាត់ថ្នាក់ប្រឡង${period}`
+        : `តារាងចំណាត់ថ្នាក់ប្រចាំ${period}`;
+
+      const wrapper = document.getElementById('sheetWrapper');
+      const isBookPaste = template === 'score_book_paste';
+      const widthCls = isFullWidth
+        ? 'a4-paper full-screen-mode'
+        : (isBookPaste ? 'a4-paper landscape-paper' : 'a4-paper');
+
+      const opts = {
+        reportTitle, period, className, academicYear, deptName, schoolName, logoUrl,
+        students: studentsData, subjectGroups, lunarDate, solarDate,
+        principalName, managementRole, teacherName, gradeDisplayMode, widthCls
+      };
+
+      if (isBookPaste) {
+        wrapper.innerHTML = buildScoreBookPasteTemplate(opts);
+      } else {
+        const innerHtml = template === 'split_grade'
+          ? buildSplitGradeTemplate(opts)
+          : buildFullAttendanceTemplate(opts);
+        wrapper.innerHTML = `<div class="${widthCls}" id="sheetContainer">${innerHtml}</div>`;
+      }
+    }
+
+    function renderPaperHeader(opts) {
+      const logoHtml = opts.logoUrl
+        ? `<div class="kh-school-logo-box"><img class="kh-school-logo" src="${escHtml(opts.logoUrl)}" alt="Logo សាលា" onerror="this.parentElement.style.display='none'" /></div>`
+        : '';
+
+      return `
+        <div class="kh-header-top">
+          <div class="kh-school-block">
+            ${logoHtml}
+            <div class="kh-school-texts">
+              <div>${escHtml(opts.deptName)}</div>
+              <div>${escHtml(opts.schoolName)}</div>
+            </div>
+          </div>
+          <div class="kh-nation-block">
+            <div class="kh-moul" style="font-size:14px;">ព្រះរាជាណាចក្រកម្ពុជា</div>
+            <div class="kh-moul" style="font-size:12.5px;">ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+            <div class="kh-nation-stars">********</div>
+          </div>
+        </div>
+
+        <div class="kh-title-block">
+          <div class="kh-moul" style="font-size:14.5px;">${escHtml(opts.reportTitle)}</div>
+          <div class="kh-subtitle-meta">ថ្នាក់៖ ${escHtml(opts.className)} &nbsp;|&nbsp; ឆ្នាំសិក្សា៖ ${escHtml(opts.academicYear)}</div>
+        </div>
+      `;
+    }
+
+    function renderStats3Columns(list, gradeDisplayMode) {
+      const total = list.length;
+      const totalF = list.filter(s => s.gender === 'ស្រី').length;
+      const passed = list.filter(s => s.raw_avg >= 5);
+      const passedF = passed.filter(s => s.gender === 'ស្រី').length;
+      const failed = list.filter(s => s.raw_avg < 5);
+      const failedF = failed.filter(s => s.gender === 'ស្រី').length;
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const rules = getActiveRules();
+
+      const gradeStatsHtml = rules.map(r => {
+        const matched = list.filter(s => s.grade_kh === r.grade_label);
+        const fCount = matched.filter(s => s.gender === 'ស្រី').length;
+        const color = r.color_hex || '#dc2626';
+        const dispLabel = gradeDisplayMode === 'en'
+          ? `${r.grade_code || getLetterFromScore(r.min_score)} (${r.grade_label})`
+          : r.grade_label;
+
+        return `
+          <div class="kh-stat-item">
+            និទ្ទេស <span style="font-weight:bold; color:${escHtml(color)};">${escHtml(dispLabel)}</span> ៖
+            <span class="text-red">${pad2(matched.length)}</span> នាក់
+            ស្រី <span class="text-red">${pad2(fCount)}</span> នាក់
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="kh-stats-3col">
+          <div class="kh-stat-item">សិស្សសរុប៖ <span class="text-red">${pad2(total)}</span> នាក់ &nbsp; ស្រី <span class="text-red">${pad2(totalF)}</span> នាក់</div>
+          <div class="kh-stat-item">ជាប់មធ្យមភាគ៖ <span class="text-red">${pad2(passed.length)}</span> នាក់ &nbsp; ស្រី <span class="text-red">${pad2(passedF)}</span> នាក់</div>
+          <div class="kh-stat-item">ក្រោមមធ្យមភាគ៖ <span class="text-red">${pad2(failed.length)}</span> នាក់ &nbsp; ស្រី <span class="text-red">${pad2(failedF)}</span> នាក់</div>
+          ${gradeStatsHtml}
+        </div>
+      `;
+    }
+
+    // ទម្រង់ទី១៖ តារាងចំណាត់ថ្នាក់ចែកជាពីរ
+    function buildSplitGradeTemplate(opts) {
+      const list = opts.students;
+      const rowCount = list.length > 0 ? Math.ceil(list.length / 2) : 1;
+      const leftList = list.slice(0, rowCount);
+      const rightList = list.slice(rowCount);
+
+      const getDispGrade = (item) => opts.gradeDisplayMode === 'en' ? item.grade_letter : item.grade_kh;
+
+      let rowsHtml = '';
+      if (list.length === 0) {
+        rowsHtml = `<tr><td colspan="17" style="color:#64748b; padding:12px;">មិនទាន់មានទិន្នន័យសិស្សសម្រាប់ខែនេះទេ</td></tr>`;
+      } else {
+        for (let i = 0; i < rowCount; i++) {
+          const L = leftList[i] || {};
+          const R = rightList[i] || {};
+          const hasL = Boolean(leftList[i]);
+          const hasR = Boolean(rightList[i]);
+
+          rowsHtml += `
+            <tr>
+              <td class="gray-no">${hasL ? (i + 1) : ''}</td>
+              <td>${escHtml(L.student_code)}</td>
+              <td class="name-col">${escHtml(L.full_name)}</td>
+              <td>${escHtml(L.gender)}</td>
+              <td>${hasL ? escHtml(L.total_score) : ''}</td>
+              <td>${hasL ? escHtml(L.average) : ''}</td>
+              <td class="text-red">${hasL ? escHtml(L.rank) : ''}</td>
+              <td class="grade-badge" style="color:${escHtml(L.grade_color || '#000')};">${hasL ? escHtml(getDispGrade(L)) : ''}</td>
+
+              <td class="gray-no split-divider">${hasR ? (rowCount + i + 1) : ''}</td>
+              <td>${escHtml(R.student_code)}</td>
+              <td class="name-col">${escHtml(R.full_name)}</td>
+              <td>${escHtml(R.gender)}</td>
+              <td>${hasR ? escHtml(R.total_score) : ''}</td>
+              <td>${hasR ? escHtml(R.average) : ''}</td>
+              <td class="text-red">${hasR ? escHtml(R.rank) : ''}</td>
+              <td class="grade-badge" style="color:${escHtml(R.grade_color || '#000')};">${hasR ? escHtml(getDispGrade(R)) : ''}</td>
+              <td>${escHtml(R.note)}</td>
+            </tr>`;
+        }
+      }
+
+      return `
+        ${renderPaperHeader(opts)}
+
+        <table class="kh-report-table">
+          <thead>
+            <tr>
+              <th style="width:26px;">ល.រ</th>
+              <th style="width:52px;">អត្តលេខ</th>
+              <th style="width:110px;">គោត្តនាម និងនាម</th>
+              <th style="width:30px;">ភេទ</th>
+              <th class="vertical-th" style="width:28px;"><div class="vertical-text">ពិន្ទុសរុប</div></th>
+              <th class="vertical-th" style="width:30px;"><div class="vertical-text">ម.ភាគ</div></th>
+              <th class="vertical-th text-red" style="width:26px;"><div class="vertical-text">ចំ.ថ្នាក់</div></th>
+              <th style="width:54px;">និទ្ទេស</th>
+
+              <th class="split-divider" style="width:28px;">ល.រ</th>
+              <th style="width:52px;">អត្តលេខ</th>
+              <th style="width:110px;">គោត្តនាម និងនាម</th>
+              <th style="width:30px;">ភេទ</th>
+              <th class="vertical-th" style="width:28px;"><div class="vertical-text">ពិន្ទុសរុប</div></th>
+              <th class="vertical-th" style="width:30px;"><div class="vertical-text">ម.ភាគ</div></th>
+              <th class="vertical-th text-red" style="width:26px;"><div class="vertical-text">ចំ.ថ្នាក់</div></th>
+              <th style="width:54px;">និទ្ទេស</th>
+              <th class="vertical-th" style="width:24px;"><div class="vertical-text">ផ្សេងៗ</div></th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        ${renderStats3Columns(list, opts.gradeDisplayMode)}
+
+        <div class="kh-signatures">
+          <div class="kh-sig-left">
+            <div>បានឃើញ និង ឯកភាព</div>
+            <div class="kh-moul" style="font-size:12.5px; margin-top:4px;">${escHtml(opts.managementRole)}</div>
+            <div class="kh-sig-space"></div>
+            <div style="font-weight:bold;">${escHtml(opts.principalName)}</div>
+          </div>
+          <div class="kh-sig-right">
+            <div>${escHtml(opts.lunarDate)}</div>
+            <div>${escHtml(opts.solarDate)}</div>
+            <div class="kh-moul" style="font-size:12.5px; margin-top:4px;">គ្រូបន្ទុកថ្នាក់</div>
+            <div class="kh-sig-space"></div>
+            <div style="font-weight:bold;">${escHtml(opts.teacherName)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ទម្រង់ទី២៖ តារាងចំណាត់ថ្នាក់ពេញ (មាននិទ្ទេស + អវត្តមាន)
+    function buildFullAttendanceTemplate(opts) {
+      const list = opts.students;
+      const getDispGrade = (item) => opts.gradeDisplayMode === 'en' ? item.grade_letter : item.grade_kh;
+      let rowsHtml = '';
+
+      if (list.length === 0) {
+        rowsHtml = `<tr><td colspan="12" style="color:#64748b; padding:12px;">មិនទាន់មានទិន្នន័យសិស្សសម្រាប់ខែនេះទេ</td></tr>`;
+      } else {
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          rowsHtml += `
+            <tr>
+              <td class="gray-no">${i + 1}</td>
+              <td>${escHtml(s.student_code)}</td>
+              <td class="name-col">${escHtml(s.full_name)}</td>
+              <td>${escHtml(s.gender)}</td>
+              <td>${escHtml(s.dob)}</td>
+              <td>${escHtml(s.total_score)}</td>
+              <td>${escHtml(s.average)}</td>
+              <td class="text-red">${escHtml(s.rank)}</td>
+              <td class="grade-badge" style="color:${escHtml(s.grade_color || '#000')};">${escHtml(getDispGrade(s))}</td>
+              <td>${escHtml(s.excused)}</td>
+              <td>${escHtml(s.unexcused)}</td>
+              <td>${escHtml(s.note)}</td>
+            </tr>`;
+        }
+      }
+
+      return `
+        ${renderPaperHeader(opts)}
+
+        <table class="kh-report-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="width:28px;">ល.រ</th>
+              <th rowspan="2" style="width:60px;">អត្តលេខ</th>
+              <th rowspan="2" style="width:150px;">គោត្តនាម និង នាម</th>
+              <th rowspan="2" style="width:36px;">ភេទ</th>
+              <th rowspan="2" style="width:82px;">ថ្ងៃខែឆ្នាំកំណើត</th>
+              <th rowspan="2" style="width:50px;">ពិន្ទុសរុប</th>
+              <th rowspan="2" style="width:48px;">ម.ភាគ</th>
+              <th rowspan="2" style="width:46px;">ចំ.ថ្នាក់</th>
+              <th rowspan="2" style="width:68px;">និទ្ទេស</th>
+              <th colspan="2" style="width:88px;">អវត្តមាន</th>
+              <th rowspan="2" style="width:48px;">ផ្សេងៗ</th>
+            </tr>
+            <tr>
+              <th style="width:42px;">ច្បាប់</th>
+              <th style="width:46px;">ឥតច្បាប់</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        ${renderStats3Columns(list, opts.gradeDisplayMode)}
+
+        <div class="kh-signatures">
+          <div class="kh-sig-left">
+            <div>បានឃើញ និង ឯកភាព</div>
+            <div class="kh-moul" style="font-size:12.5px; margin-top:4px;">${escHtml(opts.managementRole)}</div>
+            <div class="kh-sig-space"></div>
+            <div style="font-weight:bold;">${escHtml(opts.principalName)}</div>
+          </div>
+          <div class="kh-sig-right">
+            <div>${escHtml(opts.lunarDate)}</div>
+            <div>${escHtml(opts.solarDate)}</div>
+            <div class="kh-moul" style="font-size:12.5px; margin-top:4px;">គ្រូបន្ទុកថ្នាក់</div>
+            <div class="kh-sig-space"></div>
+            <div style="font-weight:bold;">${escHtml(opts.teacherName)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ទម្រង់ទី៣៖ តារាងសម្រង់ពិន្ទុ (A4 ផ្តេក មានមុខវិជ្ជាធំ + sub_components ២ ជាន់)
+    function buildScoreBookPasteTemplate(opts) {
+      const list = [...opts.students].sort((a, b) => a.original_order - b.original_order);
+      const allGroups = opts.subjectGroups || [];
+      const leftGroupCount = Math.max(1, Math.min(allGroups.length, Number(document.getElementById('leftSubCountInput')?.value || 2)));
+      const leftGroups = allGroups.slice(0, leftGroupCount);
+      const rightGroups = allGroups.slice(leftGroupCount);
+
+      const flattenCols = (groups) => {
+        const cols = [];
+        groups.forEach(g => {
+          g.children.forEach(ch => cols.push(ch));
+        });
+        return cols;
+      };
+
+      const leftCols = flattenCols(leftGroups);
+      const rightCols = flattenCols(rightGroups);
+
+      const getLeafScore = (stu, leafObj) => {
+        if (!stu.flat_scores) return '';
+        for (const k of leafObj.keys) {
+          if (stu.flat_scores[k] !== undefined && stu.flat_scores[k] !== '') {
+            return stu.flat_scores[k];
+          }
+        }
+        for (const mk of (leafObj.main_keys || [])) {
+          const byIdxKey = `${mk}_${leafObj.sub_index}`;
+          if (stu.flat_scores[byIdxKey] !== undefined && stu.flat_scores[byIdxKey] !== '') {
+            return stu.flat_scores[byIdxKey];
+          }
+          if (!leafObj.sub_name && stu.flat_scores[mk] !== undefined && stu.flat_scores[mk] !== '') {
+            return stu.flat_scores[mk];
+          }
+        }
+        return '';
+      };
+
+      const buildTwoTierHeaders = (groups) => {
+        if (groups.length === 0) {
+          return {
+            topRow: `<th rowspan="2" class="vertical-th" style="width:28px;"><div class="vertical-text">មុខវិជ្ជា</div></th>`,
+            subRow: ''
+          };
+        }
+        let topRow = '';
+        let subRow = '';
+        groups.forEach(g => {
+          const hasSub = g.children.length > 1 || Boolean(g.children[0]?.sub_name);
+          if (hasSub) {
+            topRow += `<th colspan="${g.children.length}">${escHtml(g.main_name)}</th>`;
+            g.children.forEach(ch => {
+              subRow += `<th class="vertical-th" style="width:28px;"><div class="vertical-text">${escHtml(ch.sub_name || g.main_name)}</div></th>`;
+            });
+          } else {
+            topRow += `<th rowspan="2" class="vertical-th" style="width:30px;"><div class="vertical-text">${escHtml(g.main_name)}</div></th>`;
+          }
+        });
+        return { topRow, subRow };
+      };
+
+      const leftHeaders = buildTwoTierHeaders(leftGroups);
+      const rightHeaders = buildTwoTierHeaders(rightGroups);
+
+      // ១. សន្លឹកទី១ (ទំព័រខាងឆ្វេង - A4 Landscape)
+      const leftRowsHtml = list.length === 0
+        ? `<tr><td colspan="${3 + Math.max(1, leftCols.length)}">មិនទាន់មានទិន្នន័យសិស្សទេ</td></tr>`
+        : list.map((s, idx) => {
+            const subCells = leftCols.length === 0
+              ? '<td></td>'
+              : leftCols.map(col => `<td>${escHtml(getLeafScore(s, col))}</td>`).join('');
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td class="name-col">${escHtml(s.full_name)}</td>
+                <td>${escHtml(shortGender(s.gender))}</td>
+                ${subCells}
+              </tr>
+            `;
+          }).join('');
+
+      const leftPageHtml = `
+        <div class="${opts.widthCls} page-break-after">
+          <div class="book-page-tag">
+            <span>✂️ សន្លឹកទី១៖ កាត់បិទលើ «ទំព័រខាងឆ្វេង» នៃសៀវភៅសម្រង់ពិន្ទុ (A4 ផ្តេក)</span>
+            <span>ទំព័រ ១ / ២</span>
+          </div>
+
+          <div class="book-top-header">
+            <div class="kh-moul" style="font-size:13px;">តារាងសម្រង់ពិន្ទុប្រចាំ${escHtml(opts.period)}</div>
+            <div>ថ្នាក់៖ ${escHtml(opts.className)} &nbsp;|&nbsp; ឆ្នាំសិក្សា៖ ${escHtml(opts.academicYear)}</div>
+          </div>
+
+          <table class="kh-report-table book-paste-table">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:28px;">ល.រ</th>
+                <th rowspan="2" style="width:140px;">គោត្តនាម និងនាម</th>
+                <th rowspan="2" style="width:28px;">ភេទ</th>
+                ${leftHeaders.topRow}
+              </tr>
+              <tr>
+                ${leftHeaders.subRow}
+              </tr>
+            </thead>
+            <tbody>${leftRowsHtml}</tbody>
+          </table>
+
+          <div class="kh-signatures" style="margin-top:8px;">
+            <div class="kh-sig-left" style="margin-top:2.5em;">
+              <div>បានឃើញ និងឯកភាព</div>
+              <div class="kh-moul" style="font-size:12px; margin-top:3px;">${escHtml(opts.managementRole)}</div>
+              <div class="kh-sig-space" style="height:36px;"></div>
+              <div style="font-weight:bold;">${escHtml(opts.principalName)}</div>
+            </div>
+            <div class="kh-sig-right">
+              <div>${escHtml(opts.lunarDate)}</div>
+              <div>${escHtml(opts.solarDate)}</div>
+              <div class="kh-moul" style="font-size:12px; margin-top:3px;">គ្រូបន្ទុកថ្នាក់</div>
+              <div class="kh-sig-space" style="height:36px;"></div>
+              <div style="font-weight:bold;">${escHtml(opts.teacherName)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // ២. សន្លឹកទី២ (ទំព័រខាងស្តាំ - A4 Landscape)
+      const rightRowsHtml = list.length === 0
+        ? `<tr><td colspan="${4 + Math.max(1, rightCols.length)}">មិនទាន់មានទិន្នន័យសិស្សទេ</td></tr>`
+        : list.map(s => {
+            const subCells = rightCols.length === 0
+              ? '<td></td>'
+              : rightCols.map(col => `<td>${escHtml(getLeafScore(s, col))}</td>`).join('');
+            const isPass = s.raw_avg >= 5.0;
+            const statusText = isPass ? 'ជាប់' : 'ធ្លាក់';
+            const statusStyle = isPass ? '' : 'color:#dc2626; font-weight:bold;';
+            return `
+              <tr>
+                ${subCells}
+                <td style="font-weight:bold;">${escHtml(s.total_score)}</td>
+                <td style="font-weight:bold;">${escHtml(s.average)}</td>
+                <td class="text-red">${escHtml(s.rank)}</td>
+                <td style="${statusStyle}">${statusText}</td>
+              </tr>
+            `;
+          }).join('');
+
+      const totalStu = list.length;
+      const totalMale = list.filter(s => shortGender(s.gender) === 'ប').length;
+      const totalFemale = list.filter(s => shortGender(s.gender) === 'ស').length;
+      const pad2 = (n) => n === 0 ? 'គ្មាន' : String(n).padStart(2, '0');
+      const pct = (n) => totalStu > 0 ? `${Math.round((n / totalStu) * 100)}%` : '0%';
+
+      const bands = [
+        { label: '5,00–6,49', min: 5.00, max: 6.499 },
+        { label: '6,50–7,99', min: 6.50, max: 7.999 },
+        { label: '8,00–9,49', min: 8.00, max: 9.499 },
+        { label: '9,50–10,00', min: 9.50, max: 10.01 },
+        { label: 'ក្រោម 5,00', min: -1, max: 4.999 }
+      ];
+
+      const summaryRowsHtml = bands.map((b, bIdx) => {
+        const matched = list.filter(s => s.raw_avg >= b.min && s.raw_avg <= b.max);
+        const fCount = matched.filter(s => shortGender(s.gender) === 'ស').length;
+        return `
+          <tr>
+            ${bIdx === 0 ? `<td rowspan="5" style="background:#f8fafc; width:130px;">សិស្សសរុបបានមធ្យមភាគ</td>` : ''}
+            <td>${b.label}</td>
+            <td>មាន</td>
+            <td class="text-red">${pad2(matched.length)} នាក់</td>
+            <td>ស្រី</td>
+            <td class="text-red">${pad2(fCount)} នាក់</td>
+            <td>${pct(matched.length)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const rightPageHtml = `
+        <div class="${opts.widthCls}">
+          <div class="book-page-tag">
+            <span>✂️ សន្លឹកទី២៖ កាត់បិទលើ «ទំព័រខាងស្តាំ» នៃសៀវភៅសម្រង់ពិន្ទុ (A4 ផ្តេក)</span>
+            <span>ទំព័រ ២ / ២</span>
+          </div>
+
+          <div class="book-top-header">
+            <div>សិស្សសរុប &nbsp;<span class="text-red">${String(totalStu).padStart(2, '0')}</span>&nbsp; នាក់ &nbsp;&nbsp; ប្រុស &nbsp;<span class="text-red">${String(totalMale).padStart(2, '0')}</span>&nbsp; នាក់ &nbsp;&nbsp; ស្រី &nbsp;<span class="text-red">${String(totalFemale).padStart(2, '0')}</span>&nbsp; នាក់</div>
+            <div>ប្រចាំ${escHtml(opts.period)}</div>
+          </div>
+
+          <table class="kh-report-table book-paste-table">
+            <thead>
+              <tr>
+                ${rightHeaders.topRow}
+                <th colspan="3">លទ្ធផលប្រចាំខែ</th>
+                <th rowspan="2" style="width:46px;">ផ្សេងៗ</th>
+              </tr>
+              <tr>
+                ${rightHeaders.subRow}
+                <th class="vertical-th" style="width:30px;"><div class="vertical-text">ពិន្ទុសរុប</div></th>
+                <th class="vertical-th" style="width:32px;"><div class="vertical-text">មធ្យមភាគ</div></th>
+                <th class="vertical-th text-red" style="width:30px;"><div class="vertical-text">ចំណាត់ថ្នាក់</div></th>
+              </tr>
+            </thead>
+            <tbody>${rightRowsHtml}</tbody>
+          </table>
+
+          <div class="book-summary-box">
+            <table class="book-summary-table">
+              <tbody>${summaryRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      return leftPageHtml + rightPageHtml;
+    }
+
+    init();
+  </script>
+</body>
+</html>

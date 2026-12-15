@@ -277,6 +277,17 @@
     }
 
     async function loadAllAdminData() {
+      // ពិនិត្យសិទ្ធិអ្នកប្រើប្រាស់ជាមុន៖ បើមិនមែន Admin ទេ មិនបាច់ហៅ API របស់ Admin ឡើយ
+      const role =
+        window.currentUser?.role ||
+        (typeof currentUser !== 'undefined' && currentUser?.role) ||
+        JSON.parse(localStorage.getItem('rc_current_user') || 'null')?.role ||
+        '';
+
+      if (role !== 'platform_admin' && role !== 'school_admin') {
+        return;
+      }
+
       const tBody = document.getElementById('teachersBody');
       try {
         // ១. ទាញសំណើសុំបន្តសិទ្ធិ
@@ -292,7 +303,7 @@
         if (tRes.ok) {
           const tData = await tRes.json();
           renderTeachers(tData.teachers || []);
-        } else {
+        } else if (tBody) {
           const errData = await tRes.json().catch(() => ({}));
           tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">⚠️ ${errData.error || 'មិនអាចទាញទិន្នន័យបានទេ (សូមពិនិត្យសិទ្ធិ Admin ឬ Backend)'}</td></tr>`;
         }
@@ -302,20 +313,22 @@
         if (sRes.ok) {
           const sData = await sRes.json();
           const sch = sData.schedule || {};
-          document.getElementById('schIsOpen').value = String(sch.is_open ?? true);
-          if (sch.active_period) document.getElementById('schPeriod').value = sch.active_period;
-          document.getElementById('schStart').value = sch.start_date || '';
-          document.getElementById('schEnd').value = sch.end_date || '';
-          document.getElementById('schNote').value = sch.note || '';
-          document.getElementById('schBankAccount').value = sch.bank_account_info || '';
-          if (sch.price_1m) document.getElementById('schPrice1M').value = sch.price_1m;
-          if (sch.price_3m) document.getElementById('schPrice3M').value = sch.price_3m;
-          if (sch.price_1y) document.getElementById('schPrice1Y').value = sch.price_1y;
-          document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
-          previewQrImage(sch.payment_qr_url || '');
+          if (document.getElementById('schIsOpen')) document.getElementById('schIsOpen').value = String(sch.is_open ?? true);
+          if (sch.active_period && document.getElementById('schPeriod')) document.getElementById('schPeriod').value = sch.active_period;
+          if (document.getElementById('schStart')) document.getElementById('schStart').value = sch.start_date || '';
+          if (document.getElementById('schEnd')) document.getElementById('schEnd').value = sch.end_date || '';
+          if (document.getElementById('schNote')) document.getElementById('schNote').value = sch.note || '';
+          if (document.getElementById('schBankAccount')) document.getElementById('schBankAccount').value = sch.bank_account_info || '';
+          if (sch.price_1m && document.getElementById('schPrice1M')) document.getElementById('schPrice1M').value = sch.price_1m;
+          if (sch.price_3m && document.getElementById('schPrice3M')) document.getElementById('schPrice3M').value = sch.price_3m;
+          if (sch.price_1y && document.getElementById('schPrice1Y')) document.getElementById('schPrice1Y').value = sch.price_1y;
+          if (document.getElementById('schQrUrl')) document.getElementById('schQrUrl').value = sch.payment_qr_url || '';
+          if (typeof previewQrImage === 'function') previewQrImage(sch.payment_qr_url || '');
         }
       } catch (err) {
-        tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">❌ មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ</td></tr>`;
+        if (tBody) {
+          tBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#dc2626;">❌ មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ</td></tr>`;
+        }
       }
     }
 
