@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ប័ណ្ណសរសើរសិស្ស</title>
-    <link rel="stylesheet" href="/print-global.css" />
+    
     <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -284,7 +284,7 @@
             margin-top: -2px;
         }
 
-        /* ─── ចំណងជើងកណ្ដាល៖ ប័ណ្ណសរសើរ + នាយក/នាយិកានៃសាលា + សូមសរសើរ (បន្ថែមគម្លាតរវាង ៣ ជួរនេះ) ─── */
+        /* ─── ចំណងជើងកណ្ដាល៖ ប័ណ្ណសរសើរ + នាយក/នាយិកានៃសាលា + សូមសរសើរ ─── */
         .cert-title-wrap {
             text-align: center;
             margin-top: -16px;
@@ -445,26 +445,57 @@
         }
 
         @media print {
-            @page { size: A4 landscape; margin: 0; }
-            .sticky-header, .control-panel { display: none !important; }
-            body {
-                background: #fff;
-                padding: 0;
+            @page {
+                size: A4 landscape !important;
+                margin: 0 !important;
+            }
+            html, body {
+                width: 297mm !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-            .certificates-stack { gap: 0; }
+            .sticky-header, .control-panel {
+                display: none !important;
+            }
+            .certificates-stack {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+                gap: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
             .cert-sheet {
-                width: 297mm;
-                height: 210mm;
-                max-width: none;
-                box-shadow: none;
-                page-break-after: always;
-                break-after: page;
+                display: block !important;
+                position: relative !important;
+                width: 297mm !important;
+                height: 209.5mm !important;
+                max-width: none !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                overflow: hidden !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: always !important;
+                break-after: page !important;
             }
             .cert-sheet:last-child {
-                page-break-after: auto;
-                break-after: auto;
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            .cert-photo-box {
+                width: 66px !important;
+                height: 84px !important;
+            }
+            .cert-photo-box img {
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: cover !important;
             }
         }
     </style>
@@ -968,7 +999,7 @@
                         </div>
                         <div class="toolbar">
                             <button type="button" class="btn btn-blue" onclick="loadCertificatePage()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
-                            <button type="button" class="btn btn-amber" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពប័ណ្ណសរសើរ (A4 ផ្ដេក)</button>
+                            <button type="button" class="btn btn-amber" onclick="window.electronAPI ? window.electronAPI.printPDF() : window.print()">🖨️ បោះពុម្ពប័ណ្ណសរសើរ (A4 ផ្ដេក)</button>
                         </div>
                     </div>
 
