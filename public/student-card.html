@@ -681,7 +681,7 @@
                         </div>
                         <div class="toolbar">
                             <button type="button" class="btn btn-blue" onclick="loadStudentCardPage()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
-                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ពកាតសិស្ស (A4 ឈរ - ៤ កាត/ទំព័រ)</button>
+                            <button type="button" class="btn btn-amber" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពកាតសិស្ស (A4 ឈរ - ៤ កាត/ទំព័រ)</button>
                         </div>
                     </div>
 

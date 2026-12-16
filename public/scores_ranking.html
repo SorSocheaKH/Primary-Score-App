@@ -1818,7 +1818,7 @@
                         </div>
                         <div class="toolbar">
                             <button type="button" class="btn btn-teal" onclick="saveAllScores()">💾 រក្សាទុកពិន្ទុ</button>
-                            <button type="button" class="btn btn-slate" onclick="window.print()">🖨️ បោះពុម្ព</button>
+                            <button type="button" class="btn btn-slate" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព</button>
                         </div>
                     </div>
 

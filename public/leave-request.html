@@ -562,7 +562,7 @@
                     <div class="toolbar">
                         <button type="button" class="btn btn-slate" onclick="createNewForm()">+ បង្កើតពាក្យថ្មី</button>
                         <button type="button" class="btn btn-sky" onclick="saveLeaveRequestToDb()">💾 រក្សាទុកចូល Database</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព (A4)</button>
                     </div>
                 </div>
 

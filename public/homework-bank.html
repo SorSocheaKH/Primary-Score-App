@@ -875,7 +875,7 @@
                             ${previewItem.file_data_url ? `
                                 <a href="${previewItem.file_data_url}" download="${escapeHtml(previewItem.file_name || 'homework.pdf')}" class="btn btn-amber">⬇️ ទាញយកឯកសារ</a>
                             ` : ''}
-                            <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4)</button>
+                            <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព / Save PDF (A4)</button>
                         </div>
                     </div>
 
@@ -957,7 +957,7 @@
                         </div>
                     </div>
                     <div class="toolbar">
-                        ${activeView === 'preview' ? `<button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព</button>` : ''}
+                        ${activeView === 'preview' ? `<button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព</button>` : ''}
                     </div>
                 </div>
                 ${bodyHtml}

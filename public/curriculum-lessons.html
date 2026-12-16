@@ -1024,12 +1024,12 @@
             if (activeTab === 'curriculum') {
                 topActionHtml = `
                     <button type="button" class="btn btn-sky" onclick="saveCurriculumToDb()">💾 រក្សាទុកកម្មវិធីសិក្សា</button>
-                    <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                    <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព (A4)</button>
                 `;
             } else if (activeTab === 'lesson_plan') {
                 topActionHtml = `
                     <button type="button" class="btn btn-sky" onclick="saveLessonPlanToDb()">💾 រក្សាទុកកិច្ចតែងការ</button>
-                    <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                    <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព (A4)</button>
                 `;
             }
 

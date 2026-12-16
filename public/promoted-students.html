@@ -447,7 +447,7 @@
                         <button type="button" id="btn-reload-promo" class="btn btn-sky" ${isReloading ? 'disabled' : ''} onclick="handleManualReload()">
                             ${isReloading ? '⏳ កំពុងទាញទិន្នន័យ...' : '🔄 ទាញទិន្នន័យឡើងវិញ'}
                         </button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព / Save PDF (A4)</button>
                     </div>
                 </div>
 

@@ -599,7 +599,7 @@
                     <div class="toolbar">
                         <button type="button" class="btn btn-sky" onclick="saveHealthRecordsToDb(true)">💾 រក្សាទុកទិន្នន័យ</button>
                         <button type="button" class="btn btn-rose" onclick="clearCurrentSemesterData()">🗑️ សម្អាតឆមាសនេះ</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពតារាង (A4)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពតារាង (A4)</button>
                     </div>
                 </div>
 

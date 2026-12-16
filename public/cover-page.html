@@ -385,7 +385,7 @@
                         <span class="school-pill">សាលា៖ ${escapeHtml(schoolName)}</span>
                     </div>
                     <div class="toolbar">
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4 ក្រប)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព / Save PDF (A4 ក្រប)</button>
                     </div>
                 </div>
 

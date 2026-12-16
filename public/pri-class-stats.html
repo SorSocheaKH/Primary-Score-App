@@ -763,7 +763,7 @@
                     </div>
                     <div class="toolbar">
                         <button type="button" id="btn-reset-auto" class="btn btn-rose" onclick="resetToSystemAuto()">↺ ទាញទិន្នន័យតាមប្រព័ន្ធឡើងវិញ</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពតារាង (A4)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពតារាង (A4)</button>
                     </div>
                 </div>
 

@@ -565,7 +565,7 @@
                         <button type="button" class="btn btn-amber" onclick="fillOneBookForAll()">⚡ បំពេញ ១ ក្បាលគ្រប់សិស្ស</button>
                         <button type="button" class="btn btn-sky" onclick="saveBookLoansToDb(true)">💾 រក្សាទុក</button>
                         <button type="button" class="btn btn-rose" onclick="clearAllBooksData()">🗑️ សម្អាត</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព (A4)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព (A4)</button>
                     </div>
                 </div>
 

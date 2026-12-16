@@ -1149,7 +1149,7 @@
                         <div class="toolbar">
                             <button type="button" class="btn btn-green" onclick="saveRankingsToDatabase()">💾 រក្សាទុកក្នុង Database</button>
                             <button type="button" class="btn btn-blue" onclick="loadSemesterAnnualPage()">🔄 ផ្ទុកឡើងវិញ</button>
-                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ព</button>
+                            <button type="button" class="btn btn-amber" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព</button>
                         </div>
                     </div>
 

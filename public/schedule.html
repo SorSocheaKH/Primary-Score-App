@@ -481,7 +481,7 @@
                             <title>បោះពុម្ពកាលវិភាគ</title>
                             ${stylesHtml}
                         </head>
-                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
+                        <body onload="setTimeout(function(){ (window.electronAPI ? window.electronAPI.printPDF() : window.print())(); window.close(); }, 300);">
                             ${sheetEl.outerHTML}
                         </body>
                         </html>
@@ -490,7 +490,7 @@
                     return;
                 }
             }
-            window.print();
+            (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
         }
 
         function getStructuredSubjectGroups() {

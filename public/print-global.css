@@ -1,0 +1,57 @@
+/* =========================================================
+   GLOBAL PRINT STYLES FOR ALL PAGES (PMS SYSTEM)
+   ========================================================= */
+@media print {
+  @page {
+    size: A4;
+    margin: 6mm;
+  }
+
+  /* លាក់ម៉ឺនុយ របារខាងលើ ប៊ូតុង និងប្រអប់ជ្រើសរើសទាំងអស់ */
+  aside, nav, header, footer, .sidebar, .navbar, .topbar,
+  .no-print, button, select, input, textarea,
+  .filter-box, .filter-bar, .toolbar, .controls, .action-buttons {
+    display: none !important;
+  }
+
+  /* បើកទំហំ និងបំបាត់ Scrollbar គ្រប់ប្រអប់ទាំងអស់ */
+  html, body, main, .main-content, .content-wrapper, .container, .container-fluid,
+  .card, .card-body, .table-responsive, div, section {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* តារាង៖ ឱ្យពេញទទឹងក្រដាស និងកុំឱ្យដាច់ជួរ */
+  table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  thead {
+    display: table-header-group !important;
+  }
+  tr, img {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

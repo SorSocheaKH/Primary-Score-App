@@ -624,7 +624,7 @@
             } else {
                 styleTag.textContent = '@media print { @page { size: A4 portrait; margin: 8mm 10mm; } }';
             }
-            window.print();
+            (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
         }
 
         function buildOfficialHeaderHtml(schoolName, logoUrl) {

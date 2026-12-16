@@ -416,7 +416,7 @@
                     </div>
                     <div class="toolbar">
                         <button type="button" class="btn btn-sky" onclick="loadScoresData()">🔄 ទាញពិន្ទុឡើងវិញ</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF (A4 ផ្ដេក)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព / Save PDF (A4 ផ្ដេក)</button>
                     </div>
                 </div>
 

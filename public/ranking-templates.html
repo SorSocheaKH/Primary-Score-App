@@ -475,7 +475,7 @@
       <div class="action-btns">
         <button type="button" id="widthToggleBtn" class="btn btn-toggle" onclick="togglePaperWidth()">↔️ ពេញផ្ទៃអេក្រង់</button>
         <button type="button" class="btn btn-primary" onclick="loadData(true)">🔄 ទាញឡើងវិញ</button>
-        <button type="button" class="btn btn-print" onclick="window.print()">🖨️ បោះពុម្ព (Print)</button>
+        <button type="button" class="btn btn-print" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ព (Print)</button>
       </div>
     </div>
 

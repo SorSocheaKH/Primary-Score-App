@@ -594,7 +594,7 @@
                     </div>
                     <div class="toolbar">
                         <button type="button" class="btn btn-rose" onclick="resetOverrides()">↺ ទាញទិន្នន័យដើមឡើងវិញ</button>
-                        <button type="button" class="btn btn-emerald" onclick="window.print()">🖨️ បោះពុម្ពបញ្ជី (A4 ផ្តេក)</button>
+                        <button type="button" class="btn btn-emerald" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពបញ្ជី (A4 ផ្តេក)</button>
                     </div>
                 </div>
 

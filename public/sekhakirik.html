@@ -1393,14 +1393,14 @@
 
         function printSingleStudent() {
             renderRecordView(false);
-            setTimeout(() => window.print(), 150);
+            setTimeout(() => (window.electronAPI ? window.electronAPI.printPDF() : window.print())(), 150);
         }
 
         function printAllStudents() {
             if (!studentsList.length) return;
             renderRecordView(true);
             setTimeout(() => {
-                window.print();
+                (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
                 setTimeout(() => renderRecordView(false), 500);
             }, 250);
         }

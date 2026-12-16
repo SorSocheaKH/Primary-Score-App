@@ -1206,14 +1206,14 @@
 
         function printSingleStudent() {
             renderCurrentTrackingView(false);
-            setTimeout(() => window.print(), 150);
+            setTimeout(() => (window.electronAPI ? window.electronAPI.printPDF() : window.print())(), 150);
         }
 
         function printAllStudentsInClass() {
             if (!studentsList || studentsList.length === 0) return;
             renderCurrentTrackingView(true);
             setTimeout(() => {
-                window.print();
+                (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
                 setTimeout(() => renderCurrentTrackingView(false), 500);
             }, 250);
         }

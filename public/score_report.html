@@ -1174,7 +1174,7 @@
                         </div>
                         <div class="toolbar">
                             <button type="button" class="btn btn-blue" onclick="loadScoreReportPage()">🔄 ផ្ទុកទិន្នន័យឡើងវិញ</button>
-                            <button type="button" class="btn btn-amber" onclick="window.print()">🖨️ បោះពុម្ពព្រឹត្តិបត្រពិន្ទុ</button>
+                            <button type="button" class="btn btn-amber" onclick="(window.electronAPI ? window.electronAPI.printPDF() : window.print())()">🖨️ បោះពុម្ពព្រឹត្តិបត្រពិន្ទុ</button>
                         </div>
                     </div>
 
