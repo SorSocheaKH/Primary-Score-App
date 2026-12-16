@@ -464,7 +464,13 @@
         }
 
         function printScheduleClean() {
-            // ប្រសិនបើកំពុងស្ថិតក្នុង iframe របស់ Dashboard បើកផ្ទាំង Print ស្អាតដាច់ដោយឡែកកុំឱ្យដាច់តារាង
+            // ១. ប្រសិនបើកំពុងប្រើក្នុងកម្មវិធី Electron ឱ្យបើកផ្ទាំង PDF Preview A4 ផ្តេកភ្លាមៗ
+            if (window.electronAPI) {
+                window.electronAPI.printPDF();
+                return;
+            }
+
+            // ២. សម្រាប់ Browser ធម្មតា៖ ប្រសិនបើស្ថិតក្នុង iframe បើកផ្ទាំង Print ដាច់ដោយឡែក
             if (window.self !== window.top) {
                 const sheetEl = document.querySelector('.schedule-sheet');
                 if (!sheetEl) return;
@@ -478,10 +484,10 @@
                         <html lang="km">
                         <head>
                             <meta charset="UTF-8">
-                            <title>បោះពុម្ពកាលវិភាគ</title>
+                            <title>បោះពុម្ពកាលវិភាគ (A4 ផ្ដេក)</title>
                             ${stylesHtml}
                         </head>
-                        <body onload="setTimeout(function(){ (window.electronAPI ? window.electronAPI.printPDF() : window.print())(); window.close(); }, 300);">
+                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
                             ${sheetEl.outerHTML}
                         </body>
                         </html>
@@ -490,7 +496,7 @@
                     return;
                 }
             }
-            (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
+            window.print();
         }
 
         function getStructuredSubjectGroups() {
