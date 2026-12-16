@@ -471,6 +471,13 @@
         }
 
         function printDutyClean() {
+            // ១. ប្រសិនបើកំពុងប្រើក្នុងកម្មវិធី Electron ឱ្យបើកផ្ទាំង PDF Preview ភ្លាមៗ
+            if (window.electronAPI) {
+                window.electronAPI.printPDF();
+                return;
+            }
+
+            // ២. សម្រាប់ Browser ធម្មតា៖ ប្រសិនបើស្ថិតក្នុង iframe បើកផ្ទាំង Print ដាច់ដោយឡែក
             if (window.self !== window.top) {
                 const sheetEl = document.querySelector('.duty-sheet');
                 if (!sheetEl) return;
@@ -487,7 +494,7 @@
                             <title>បោះពុម្ពតារាងវេនសម្អាត</title>
                             ${stylesHtml}
                         </head>
-                        <body onload="setTimeout(function(){ (window.electronAPI ? window.electronAPI.printPDF() : window.print())(); window.close(); }, 300);">
+                        <body onload="setTimeout(function(){ window.print(); window.close(); }, 300);">
                             ${sheetEl.outerHTML}
                         </body>
                         </html>
@@ -496,7 +503,7 @@
                     return;
                 }
             }
-            (window.electronAPI ? window.electronAPI.printPDF() : window.print())();
+            window.print();
         }
 
         function formatProvinceEducationHeader(school) {
