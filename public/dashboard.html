@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមានបឋមសិក្សា</title>
+    <title>PMS System - ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមានបឋមសិក្សា</title>
     <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
+   <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Battambang', 'Siemreap', sans-serif;
@@ -45,15 +45,45 @@
         .sidebar-backdrop.show { display: block; }
 
         .brand {
-            padding: 12px 16px;
-            min-height: 58px;
+            padding: 12px 14px;
+            min-height: 62px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 10px;
             border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .brand h2 { font-size: 15px; color: #38bdf8; line-height: 1.3; }
-        .brand p { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+        .brand-logo-wrap {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: #ffffff;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .brand-logo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .brand-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .brand-text h2 {
+            margin: 0;
+            font-size: 14px;
+            color: #38bdf8;
+            line-height: 1.3;
+        }
+        .brand-text p {
+            margin: 2px 0 0;
+            font-size: 11px;
+            color: #94a3b8;
+        }
         .close-sidebar-btn {
             display: none;
             background: rgba(255,255,255,0.1);
@@ -64,6 +94,7 @@
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
+            flex-shrink: 0;
         }
 
         .nav-scroll { overflow-y: auto; flex: 1; padding: 6px 0; }
@@ -98,23 +129,154 @@
             border-left-color: #38bdf8;
         }
 
+        /* ─── SIDEBAR FOOTER (Profile Card + Role Theme + Logout) ─── */
         .logout-box {
-            padding: 10px 14px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            background: #0f172a;
+            padding: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            background: #0b1120;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
-        .logout-btn {
-            display: block;
-            text-align: center;
-            background: #ef4444;
-            color: #fff;
-            text-decoration: none;
-            padding: 7px;
-            border-radius: 7px;
-            font-weight: bold;
+        .user-card {
+            border-radius: 12px;
+            padding: 10px;
+            transition: all 0.25s ease;
+        }
+        .uc-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .uc-avatar-wrap {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+        .uc-avatar-wrap img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        .uc-status-dot {
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            width: 10px;
+            height: 10px;
+            background: #22c55e;
+            border: 2px solid #0f172a;
+            border-radius: 50%;
+        }
+        .uc-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .profile-name {
             font-size: 13px;
+            font-weight: 700;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
         }
-        .logout-btn:hover { background: #dc2626; }
+        .profile-email {
+            font-size: 11px;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .uc-role-badge {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            margin-top: 2px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .uc-expiry {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #cbd5e1;
+        }
+        .uc-expiry strong {
+            font-weight: 700;
+        }
+
+        /* 👑 Theme សម្រាប់ Admin (ពណ៌មាស) */
+        .user-card.role-admin {
+            background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.1);
+        }
+        .user-card.role-admin .uc-avatar-wrap img {
+            border-color: #fbbf24;
+        }
+        .user-card.role-admin .uc-role-badge {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fde047;
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        .user-card.role-admin .uc-expiry strong {
+            color: #fde047;
+        }
+
+        /* 👨‍🏫 Theme សម្រាប់ គ្រូបន្ទុកថ្នាក់ (ពណ៌ខៀវ) */
+        .user-card.role-teacher {
+            background: linear-gradient(145deg, rgba(14, 165, 233, 0.15), rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.08);
+        }
+        .user-card.role-teacher .uc-avatar-wrap img {
+            border-color: #38bdf8;
+        }
+        .user-card.role-teacher .uc-role-badge {
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+        .user-card.role-teacher .uc-expiry strong {
+            color: #7dd3fc;
+        }
+
+        /* ប៊ូតុង Logout ទំនើប */
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            text-decoration: none;
+            padding: 8px;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 12.5px;
+            transition: all 0.2s ease;
+        }
+        .logout-btn:hover {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
 
         /* ─── MAIN CONTENT ─── */
         .main {
@@ -511,7 +673,15 @@
     <aside class="sidebar" id="app-sidebar">
         <div>
             <div class="brand">
-                <div>
+                <div class="brand-logo-wrap">
+                    <img 
+                        src="assets/logo.png" 
+                        alt="PMS Logo" 
+                        class="brand-logo"
+                        onerror="this.onerror=null; this.src='asset/icon_app.png';"
+                    >
+                </div>
+                <div class="brand-text">
                     <h2>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងអវត្តមាន</h2>
                     <p>សម្រាប់បឋមសិក្សា</p>
                 </div>
@@ -650,8 +820,39 @@
         </div>
 
         <div class="logout-box">
-            <a href="/logout" class="logout-btn">ចាកចេញ (Logout)</a>
+            <!-- កាត Profile + Role + Expiry (ប្តូរពណ៌ស្វ័យប្រវត្តិតាម Admin ឬ គ្រូបន្ទុកថ្នាក់) -->
+            <div class="user-card role-teacher" id="sidebarUserCard">
+                <div class="uc-top">
+                    <div class="uc-avatar-wrap">
+                        <img 
+                            src="/asset/icon_app.png" 
+                            alt="Avatar"
+                            id="sidebarAvatarImg"
+                            onerror="this.onerror=null; this.src='/asset/icon_app.png';"
+                        >
+                        <span class="uc-status-dot"></span>
+                    </div>
+                    <div class="uc-info">
+                        <div class="uc-name-row">
+                            <span class="profile-name" id="sidebarUserName">កំពុងទាញយក...</span>
+                        </div>
+                        <div class="profile-email" id="sidebarUserEmail">...</div>
+                        <span class="uc-role-badge" id="sidebarRoleBadge">👨‍🏫 គ្រូបន្ទុកថ្នាក់</span>
+                    </div>
+                </div>
+
+                <div class="uc-expiry">
+                    <span>⏳ ផុតកំណត់៖</span>
+                    <strong id="sidebarExpiryDate">--/--/----</strong>
+                </div>
+            </div>
+
+            <!-- ប៊ូតុង Logout រចនាបែបទំនើប -->
+            <a href="/logout" class="logout-btn">
+                <span>🚪 ចាកចេញ (Logout)</span>
+            </a>
         </div>
+
     </aside>
 
     <main class="main">
@@ -1866,6 +2067,83 @@
                 if (schoolFrame.getAttribute('src')) initDashboard();
             });
         }
+
+        function applySidebarRoleTheme(roleStr) {
+            const card = document.getElementById('sidebarUserCard');
+            const badge = document.getElementById('sidebarRoleBadge');
+            if (!card || !badge) return;
+
+            const r = String(roleStr || '').toLowerCase();
+            const isAdmin = r.includes('admin') || r.includes('platform');
+
+            if (isAdmin) {
+                card.classList.remove('role-teacher');
+                card.classList.add('role-admin');
+                badge.textContent = '👑 អ្នកគ្រប់គ្រង (Admin)';
+            } else {
+                card.classList.remove('role-admin');
+                card.classList.add('role-teacher');
+                badge.textContent = '👨‍🏫 គ្រូបន្ទុកថ្នាក់';
+            }
+        }
+        // មុខងារបំប្លែងទម្រង់ថ្ងៃពី YYYY-MM-DD (ឬ ISO string) ទៅ DD-MM-YYYY ដោយមិនខុស Timezone
+        function formatKhmerDate(dateStr) {
+            if (!dateStr) return 'គ្មានកំណត់';
+            const datePart = String(dateStr).split('T')[0].split(' ')[0];
+            const parts = datePart.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return dateStr;
+        }
+
+        // ទាញទិន្នន័យមកបង្ហាញលើ Sidebar
+        async function loadSidebarProfile() {
+            try {
+                const res = await fetch('/api/user-profile-summary');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                const nameEl = document.getElementById('sidebarUserName');
+                const emailEl = document.getElementById('sidebarUserEmail');
+                const expiryEl = document.getElementById('sidebarExpiryDate');
+                const avatarEl = document.getElementById('sidebarAvatarImg');
+
+                if (nameEl) nameEl.textContent = data.username || 'អ្នកប្រើប្រាស់';
+                if (emailEl) emailEl.textContent = data.email || '';
+                if (expiryEl) expiryEl.textContent = formatKhmerDate(data.expiryDate);
+
+                // បង្ហាញរូប Profile ពិតពី Google (ឬប្រើ icon_app.png បើគ្មាន)
+                if (avatarEl && data.avatarUrl) {
+                    avatarEl.src = data.avatarUrl;
+                }
+
+                // ប្តូរពណ៌កាត និង Role Badge ដោយស្វ័យប្រវត្តិ
+                applySidebarRoleTheme(data.role);
+
+                // ប្រសិនបើមាន input #schEnd នៅលើទំព័រនោះដែរ បង្ហាញតម្លៃឱ្យវាដែរ
+                const schEndInput = document.getElementById('schEnd');
+                if (schEndInput && data.expiryDate) {
+                    schEndInput.value = String(data.expiryDate).split('T')[0].split(' ')[0];
+                }
+            } catch (err) {
+                console.error('Error loading profile:', err);
+            }
+        }
+
+        // អាប់ដេតភ្លាមៗពេលអ្នកប្រើប្រាស់ប្តូរថ្ងៃនៅលើ <input type="date" id="schEnd" />
+        const schEndEl = document.getElementById('schEnd');
+        if (schEndEl) {
+            schEndEl.addEventListener('change', (e) => {
+                const expiryEl = document.getElementById('sidebarExpiryDate');
+                if (expiryEl) {
+                    expiryEl.textContent = formatKhmerDate(e.target.value);
+                }
+            });
+        }
+
+        // ហៅឱ្យដំណើរការពេលបើកទំព័រ
+        document.addEventListener('DOMContentLoaded', loadSidebarProfile);
     </script>
 </body>
 </html>

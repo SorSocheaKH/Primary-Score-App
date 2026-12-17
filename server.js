@@ -26,6 +26,8 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/asset', express.static(path.join(__dirname, '../asset')));
+app.use('/assets', express.static(path.join(__dirname, '../assets')));
 
 app.set('trust proxy', 1);
 app.use(session({
@@ -44,6 +46,10 @@ app.use((req, res, next) => {
         return origSend(body);
     };
     next();
+});
+
+app.get('/api/ping', (req, res) => {
+    res.status(200).send('OK');
 });
 
 app.use(passport.initialize());
@@ -111,6 +117,47 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         }
     }));
 }
+
+app.get('/api/user-profile-summary', async (req, res) => {
+    try {
+        const userId = req.session?.userId || req.session?.user_id || req.session?.user?.id || req.user?.id;
+        
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        // ១. ទាញព័ត៌មានអ្នកប្រើប្រាស់ពីតារាង users
+        const { data: user, error: userErr } = await supabase
+            .from('users')
+            .select('username, full_name, email, role, avatar_url, school_id')
+            .eq('id', userId)
+            .single();
+
+        if (userErr) throw userErr;
+
+        // ២. ទាញថ្ងៃផុតកំណត់ expires_at ពីតារាង schools
+        let expiryDate = null;
+        if (user?.school_id) {
+            const { data: school } = await supabase
+                .from('schools')
+                .select('expires_at')
+                .eq('id', user.school_id)
+                .single();
+            expiryDate = school?.expires_at || null;
+        }
+
+        res.json({
+            username: user?.username || 'អ្នកប្រើប្រាស់',
+            email: user?.email || '',
+            role: user?.role || 'teacher',
+            avatarUrl: user?.avatar_url || null,
+            expiryDate: expiryDate
+        });
+    } catch (err) {
+        console.error('user-profile-summary error:', err.message);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
 
 app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
 
