@@ -2052,19 +2052,29 @@ app.post('/admin/assign-role', requirePlatformAdmin, async (req, res) => {
 
 // Helper ស្វែងរក និងធ្វើសមកាលកម្មរូបថតគ្រូបន្ទុកថ្នាក់ទៅតារាង users (ទោះគ្មាន User ID ក៏រកតាម Email ឬ ឈ្មោះពេញដែរ)
 async function syncTeacherAvatarToUsers(req, { teacherId, classId, schoolId, email, fullName, photoUrl }) {
-    if (!photoUrl) return;
+    if (!photoUrl || !String(photoUrl).trim()) return;
 
     let targetUserId = teacherId ? Number(teacherId) : null;
 
     if (!targetUserId && email) {
-        let q = supabase.from('users').select('id').ilike('email', String(email).trim()).limit(1);
+        let q = supabase
+            .from('users')
+            .select('id, role')
+            .ilike('email', String(email).trim())
+            .neq('role', 'platform_admin') // ការពារកុំឱ្យប៉ះ Admin
+            .limit(1);
         if (schoolId) q = q.eq('school_id', Number(schoolId));
         const { data: byEmail } = await q.maybeSingle();
         if (byEmail?.id) targetUserId = Number(byEmail.id);
     }
 
     if (!targetUserId && fullName) {
-        let q = supabase.from('users').select('id').eq('full_name', String(fullName).trim()).limit(1);
+        let q = supabase
+            .from('users')
+            .select('id, role')
+            .eq('full_name', String(fullName).trim())
+            .neq('role', 'platform_admin') // ការពារកុំឱ្យប៉ះ Admin
+            .limit(1);
         if (schoolId) q = q.eq('school_id', Number(schoolId));
         const { data: byName } = await q.maybeSingle();
         if (byName?.id) targetUserId = Number(byName.id);
@@ -2072,14 +2082,23 @@ async function syncTeacherAvatarToUsers(req, { teacherId, classId, schoolId, ema
 
     if (!targetUserId) return;
 
-    const updateFields = { avatar_url: photoUrl };
+    // ពិនិត្យបញ្ជាក់ម្តងទៀតថា targetUserId មិនមែនជា platform_admin
+    const { data: targetUser } = await supabase
+        .from('users')
+        .select('id, role')
+        .eq('id', targetUserId)
+        .maybeSingle();
+
+    if (!targetUser || targetUser.role === 'platform_admin') return;
+
+    const updateFields = { avatar_url: String(photoUrl).trim() };
     if (classId) updateFields.assigned_class_id = Number(classId);
 
     await supabase.from('users').update(updateFields).eq('id', targetUserId);
 
     // បើគណនីដែលកំពុង Login ជាគ្រូម្នាក់នេះផ្ទាល់ សូមអាប់ដេត Session ភ្លាមៗ
     if (req.session?.user && Number(req.session.user.id) === targetUserId) {
-        req.session.user.avatar_url = photoUrl;
+        req.session.user.avatar_url = String(photoUrl).trim();
         if (classId) req.session.user.assigned_class_id = Number(classId);
     }
 }
