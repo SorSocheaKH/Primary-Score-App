@@ -2098,7 +2098,7 @@
         }
 
         // ទាញទិន្នន័យមកបង្ហាញលើ Sidebar
-        async function loadSidebarProfile() {
+       async function loadSidebarProfile() {
             try {
                 const res = await fetch('/api/user-profile-summary');
                 if (!res.ok) return;
@@ -2113,9 +2113,16 @@
                 if (emailEl) emailEl.textContent = data.email || '';
                 if (expiryEl) expiryEl.textContent = formatKhmerDate(data.expiryDate);
 
-                // បង្ហាញរូប Profile ពិតពី Google (ឬប្រើ icon_app.png បើគ្មាន)
-                if (avatarEl && data.avatarUrl) {
-                    avatarEl.src = data.avatarUrl;
+                // បង្ហាញរូប Profile ពិតពី Google ឬប្រើ icon_app.png / SVG Fallback បើគ្មាន (ការពារកុំឱ្យបែក ១០០%)
+                if (avatarEl) {
+                    const fallbackSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231e293b'/><text x='50%25' y='54%25' font-size='46' fill='%2338bdf8' text-anchor='middle' dominant-baseline='middle'>👤</text></svg>";
+
+                    avatarEl.onerror = function () {
+                        this.onerror = null;
+                        this.src = fallbackSvg;
+                    };
+
+                    avatarEl.src = data.avatarUrl ? data.avatarUrl : '/asset/icon_app.png';
                 }
 
                 // ប្តូរពណ៌កាត និង Role Badge ដោយស្វ័យប្រវត្តិ

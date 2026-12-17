@@ -580,6 +580,14 @@
                 } catch (_) {}
             }
         });
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const firstInput = document.querySelector('input[type="email"], input[type="text"], input[name="username"]');
+                if (firstInput) {
+                    firstInput.focus();
+                }
+            }, 200);
+        });
     </script>
 </body>
 </html>
